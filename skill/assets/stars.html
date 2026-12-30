@@ -51,8 +51,8 @@ footer:before{content:"✧";position:absolute;right:-7px;line-height:1;top:calc(
 .sum .heat-key{display:flex;align-items:center;justify-content:flex-end;gap:.32em;margin-bottom:6px;font:500 12px/1.4 var(--sans);letter-spacing:0;white-space:nowrap}
 .sum .heat-key span{margin-right:.85em}
 .sum .heat-key i{width:.83em;height:.83em;border-radius:1.5px}
-.sum.k-codex-1 .in .western,#tip .western{position:static;display:inline;font-size:1.05em;line-height:0;font-weight:inherit;font-family:var(--sans);vertical-align:-.02em;margin:0;opacity:1}
-.sum.k-codex-1 .in :is(.ft b,.w b) .western{font:400 1.23em/0 var(--serif);vertical-align:-.065em}
+.sum.k-stars .in .western,#tip .western{position:static;display:inline;font-size:1.05em;line-height:0;font-weight:inherit;font-family:var(--sans);vertical-align:-.02em;margin:0;opacity:1}
+.sum.k-stars .in :is(.ft b,.w b) .western{font:400 1.23em/0 var(--serif);vertical-align:-.065em}
 /* share.js replaces the canvas with an image of the last frame. */
 #app:is(.daylight,.ending:has(img#art)) header{color:#502226}
 #app:is(.daylight,.ending:has(img#art)) #brand{color:#a3422b}
@@ -321,7 +321,7 @@ function mixText(root){
  for(const node of nodes)node.replaceWith(...node.data.split(western).map((s,i)=>i%2?el('span','western',s):s))
 }
 addEventListener('DOMContentLoaded',()=>{
- const card=document.querySelector('.sum.k-codex-1 .in')
+ const card=document.querySelector('.sum.k-stars .in')
  if(card)mixText(card)
 })
 // Centre capitals and figures on 中. Lowercase and punctuation share their baseline.

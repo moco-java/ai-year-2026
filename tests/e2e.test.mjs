@@ -61,7 +61,7 @@ const PEOPLE = {
 };
 for (const [who, [files, tools]] of Object.entries(PEOPLE)) test(`${who}：从头走到网页，一个目录参数都不用写`, () => {
   const pc = computer(files), before = print(path.join(pc.home, tools[0] === 'Codex' ? '.codex' : '.claude')), a = pc.scan(); assert.equal(a.code, 0, a.text); assert.ok(a.out.includes(pc.work), '要打印材料放在哪'); assert.doesNotMatch(a.text, /提醒/);
-  story(pc); const b = pc.build(); assert.equal(b.code, 0, b.text); assert.equal(b.out.trim().split('\n').at(-1).includes(path.join(pc.report, 'codex-3.html')), true, b.out);
+  story(pc); const b = pc.build(); assert.equal(b.code, 0, b.text); assert.equal(b.out.trim().split('\n').at(-1).includes(path.join(pc.report, 'flow.html')), true, b.out);
   const c = pc.content(); assert.deepEqual(c.tools, tools); assert.equal(c.days.count, 24); assert.equal(c.rewind.total, 72 * Object.keys(files).length / 24);
   for (const k of ['cover', 'rewind', 'days', 'best', 'tokens', 'weeks', 'done', 'ending']) assert.ok(c.order.includes(k), `少了 ${k}`); assert.equal(c.order[0], 'cover'); assert.equal(c.order.at(-1), 'ending');
   if (tools.length === 1) assert.ok(!JSON.stringify(c).includes(tools[0] === 'Claude' ? 'Codex' : 'Claude'), '页面里提到了没用过的那个工具');
@@ -129,7 +129,7 @@ test('默认位置写不了：两步都自己换地方，第二步认得第一�
 test('只剩系统临时目录能写：也做得出来', { skip: !POSIX }, () => {
   const pc = computer(under(claudeYear(), '.claude'), { cwd: '只读' }); fs.mkdirSync(path.join(pc.home, '.cache'), { mode: 0o500 }); fs.chmodSync(path.join(pc.home, '只读'), 0o500); fs.chmodSync(pc.home, 0o500);
   const a = pc.scan(); assert.equal(a.code, 0, a.text); const [dir] = fs.readdirSync(path.join(pc.home, 'tmp')).filter((x) => x.startsWith('year-2026-')); assert.ok(dir && a.out.includes(dir)); story(pc, {}, path.join(pc.home, 'tmp', dir)); const b = pc.build(); assert.equal(b.code, 0, b.text);
-  const file = /\S*2026-ai-report\/codex-3\.html/.exec(b.out.split('\n').filter((l) => l.includes('codex-3.html')).at(-1))[0]; assert.ok(tree(path.join(pc.home, 'tmp')).some((f) => f.endsWith(file.split('/tmp/').at(-1))), file);
+  const file = /\S*2026-ai-report\/flow\.html/.exec(b.out.split('\n').filter((l) => l.includes('flow.html')).at(-1))[0]; assert.ok(tree(path.join(pc.home, 'tmp')).some((f) => f.endsWith(file.split('/tmp/').at(-1))), file);
 });
 
 test('一处都写不了：两步都退 1，说清楚试过哪里、怎么办，不留半份', { skip: !POSIX }, () => {

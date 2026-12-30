@@ -57,7 +57,7 @@ const ACTS = {
   },
   放到一半显卡掉线: async (go, style) => {
     const p = await go({ page: 2, before: `{window.GPU=[];const f=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){const c=f.call(this,k,...a);if(c&&/webgl/.test(k)&&!GPU.includes(c))GPU.push(c);return c}}` });
-    await ready(p); await sleep(1500); const had = await p.ev(`GPU.map(g=>g.getExtension('WEBGL_lose_context')?.loseContext()).length`); if (/codex-3|claude-3/.test(style)) want(had, '这种风格应该用到显卡，检查没起作用');
+    await ready(p); await sleep(1500); const had = await p.ev(`GPU.map(g=>g.getExtension('WEBGL_lose_context')?.loseContext()).length`); if (/flow|candy/.test(style)) want(had, '这种风格应该用到显卡，检查没起作用');
     await sleep(1500); const n = await next(p, style, '显卡掉线以后，这一页的字不全'); for (let i = n; i < LAST; i++) { await p.key('ArrowRight'); await sleep(900); } want(await p.at() === LAST, `没走到最后，停在第 ${await p.at() + 1} 页`); await sleep(2500); await sum(p); return p;
   },
   左右键翻页: async (go) => { const p = await go({ page: 2 }); await ready(p); await sleep(500); await p.key('ArrowRight'); want(await p.until(`/s=3\\b/.test(location.hash)`, 3000), '右键没有往后翻'); await sleep(900); await p.key('ArrowLeft'); want(await p.until(`/s=2\\b/.test(location.hash)`, 3000), '左键没有往前翻'); return p; },

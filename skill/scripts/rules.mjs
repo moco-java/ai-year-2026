@@ -59,7 +59,9 @@ export const kinIll = (t) => (GRAVE_HINT.test(t) && KIN_ILL.test(t)) || KIN_ILL_
 export const grave = (t) => (GRAVE_HINT.test(t) && GRAVE.test(t)) || GRAVE_EN.test(t) || kinIll(t);
 
 // 原话里提到别人的一律不放：同一个人在这句里开心，在另一段对话里可能正生病
-export const TOOLS = new Set('Claude Codex Cursor Copilot Gemini Siri Python React Java Node Docker Git Swift Rust Vue Excel Word Office Outlook Keynote Notion Obsidian Markdown Figma Photoshop Chrome Safari Windows Android Linux Mac Slack Teams Zoom Canva Sketch Blender Unity Google Apple Microsoft Adobe Spotify Netflix Kindle Steam Switch Xbox Bug Demo Logo App Web Token Agent Skill Prompt'.split(' ')); // 首字母大写但不是人
+// 只会是软件、公司的名字，说得再多也不是口头禅。Sketch、Play、Switch、Word 这些平常也说，不在这里
+export const APPS = new Set('claude codex cursor copilot gemini siri python java docker git github vue excel powerpoint outlook keynote notion obsidian markdown figma photoshop illustrator chrome safari windows android iphone linux canva blender google microsoft adobe spotify netflix kindle xbox'.split(' '));
+export const TOOLS = new Set('Claude Codex Cursor Copilot Gemini Siri Python React Java Node Docker Git Swift Rust Vue Excel Word Office Outlook Keynote Notion Obsidian Markdown Figma Photoshop Chrome Safari Windows Android Linux Mac Slack Teams Zoom Canva Sketch Blender Unity Google Apple Microsoft Adobe Spotify Netflix Kindle Steam Switch Xbox Bug Demo Logo App Store Play Web Token Agent Skill Prompt'.split(' ')); // 首字母大写但不是人
 const SOMEONE = `(?!(?:${[...TOOLS].join('|')})\\b)([A-Z][a-z]+)\\b`, ASKED = `\\b(?:[Aa]sk|[Tt]ell|[Pp]ing|[Tt]old|[Aa]sked|with) ${SOMEONE}`;
 export const OTHERS = whole(new RegExp(`(?<![其吉])他(?!妈)|她|\\bTA\\b|家里人|家人|亲戚|朋友|同学|(?:(?:找|处|谈)[个了到着]?|相亲|[^自]我)对象(?![的属])|^我对象|[给和跟陪带]对象(?=买|送|过|准备|去|吃|看|庆|吵)|对象(?:过?生日|吵架)|闺蜜|兄弟|室友|邻居|前任(?![务何意])|前男友|前女友|相亲|婆婆|岳父|岳母|丈母娘|舅舅|舅妈|姑姑|姨妈|叔叔|侄|外甥|表[哥姐弟妹]|堂[哥姐弟妹]|幼儿园|托儿所|奶粉|尿裤|尿不湿|绘本|睡前故事|放学|接送|养老院|[父母]亲(?!节)|${KIN.join('|')}`
   + '|\\b([Hh]e|[Ss]he|[Hh]is|[Hh]er|[Hh]im|[Hh]ers)\\b|\\b[Mm]y (mom|mum|mother|dad|father|parents|wife|husband|partner|girlfriend|boyfriend|son|daughter|kids?|child(ren)?|brother|sister|boss|manager|friends?|roommate|family)\\b|' + ASKED));
@@ -73,9 +75,15 @@ const SURNAMES = '赵钱孙李周吴郑王冯陈蒋沈韩杨朱秦许何吕张�
 const NAMES = new Set('Aaron Abby Alan Albert Alex Alexander Alice Allen Amanda Amelia Amy Andrea Andrew Andy Angela Angie Anita Ann Anna Anne Annie Anthony Arthur Ashley Barbara Barry Becky Ben Benjamin Betty Bob Bobby Brenda Brian Bruce Bryan Calvin Carl Carlos Caroline Catherine Cathy Charles Charlie Charlotte Chloe Chris Christina Christine Christopher Cindy Claire Dan Daniel Danny David Dennis Derek Diana Diane Donald Donna Doris Doug Edward Eileen Elaine Elena Elizabeth Ella Ellen Emily Emma Eric Erica Erin Ethan Eva Evan Evelyn Fiona Fred Gary George Gina Greg Hannah Harry Helen Henry Howard Ian Irene Isaac Ivan Jack Jackie Jacob Jake James Jamie Jane Janet Jason Jean Jeff Jeffrey Jennifer Jenny Jeremy Jerry Jessica Jessie Jill Jim Jimmy Joan Joanna Joe John Joseph Josh Joyce Judy Julian Julie Justin Karen Kate Katherine Kathy Katie Keith Kelly Ken Kenneth Kenny Kevin Kim Kyle Larry Laura Lauren Leo Leon Leslie Liam Linda Lisa Liz Louis Louise Lucas Lucy Luke Lynn Maggie Margaret Maria Marie Martha Martin Mary Matt Matthew Megan Michael Michelle Mike Molly Monica Nancy Natalie Nathan Neil Nicholas Nicole Noah Oliver Olivia Patrick Paul Peggy Peter Phil Philip Priya Rachel Rahul Raj Raymond Richard Rick Robert Roger Roy Ryan Sally Sam Samantha Samuel Sara Sarah Scott Sean Sharon Shirley Simon Sophia Sophie Stephen Steve Steven Susan Ted Terry Thomas Tiffany Tim Timothy Tina Todd Tom Tommy Tony Vanessa Vicky Vincent Vivian Walter Wayne Wendy William Winnie Yuki Yvonne Zoe'.split(' '));
 const CALL_ON = new RegExp(ASKED, 'g'), MET = new RegExp(`\\b(?:[Aa]sk|[Tt]ell|[Pp]ing|[Tt]old|[Aa]sked|(?:[Mm]et|[Mm]eet(?:ing)?|[Tt]alk(?:ed|ing)?|[Ss]p(?:oke|eak|eaking)|[Cc]hat(?:ted|ting)?|[Cc]all|[Ll]unch|[Dd]inner|[Cc]offee|[Tt]ogether) with) ${SOMEONE}`, 'g'), ALSO = 'Ada|Adam|Amber|Angel|April|Art|August|Austin|Autumn|Bill|Carol|Carter|Chase|Cherry|Christian|Coco|Cooper|Crystal|Daisy|Dawn|Dean|Drew|Faith|Felix|Florence|Frank|Gene|Georgia|Grace|Grant|Guy|Harper|Heather|Holly|Hope|Hugo|Hunter|Iris|Ivy|Jade|Jasmine|Jay|Jordan|Joy|Julia|June|Lance|Lily|Logan|Mark|Mario|Mason|Max|May|Melody|Miles|Morgan|Nick|Nova|Olive|Oscar|Parker|Pat|Penny|Ray|Rich|Rob|Robin|Rose|Sandy|Stella|Sue|Summer|Taylor|Theo|Travis|Victor|Victoria|Violet|Virginia|Will';
 const EN_CALLED = new RegExp(`(?:\\b(?:[Aa]sk(?:ed)?|[Tt]ell|[Tt]old|[Pp]ing|[Ee]mail(?:ed)?|[Cc]all(?:ed)?|[Rr]emind|[Ii]nvite|[Tt]hanks?,?|[Hh]i|[Hh]ey|[Dd]ear|with) |(?:[跟和给找问让叫等帮陪约请替@]|告诉|转告|通知|联系|收到|发给) ?)(${ALSO})(?![A-Za-z])`
-  + `|(?<![A-Za-z])(${ALSO})(?= (?:said|says|confirmed|replied|agreed|asked|told|thinks|wants)\\b| ?(?:说(?!明)|确认|回复|回了|那边|觉得|同意))`, 'g');
+  + `|(?<![A-Za-z])(${ALSO})(?= (?:said|says|confirmed|replied|agreed|asked|told|thinks|wants)\\b| ?(?:说(?!明)|确认|回复|回了|那边|觉得|同意))`
+  + `|\\b(?:[Ss]en[dt]|[Gg]ive|[Gg]ave) (${ALSO})(?= (?:the|a|an|my|our|your|this|that|it|some|all|another|one)\\b|[.,!?]|$)|\\b(?:[Ss]en[dt]|[Ff]orward(?:ed)?|[Gg]ive|[Gg]ave|[Ss]how(?:ed|n)?|[Hh]and(?:ed)?)\\b[^.!?\\n]{0,30} to (${ALSO})(?![A-Za-z])|\\b(?:[Aa]sk(?:ed)?|[Tt]ell|[Tt]old|[Pp]ing|[Ee]mail(?:ed)?|[Ii]nvite|with|[Tt]hanks?,?) [A-Z][a-z]+(?:, [A-Z][a-z]+)*,? and (${ALSO})(?![A-Za-z])`, 'g');
+// 发给谁、转给谁：一个或并列的几个。名单里没有的名字也算；软件、月份不是人
+const LIST = '[A-Z][a-z]+(?:(?:,? and |, | & )[A-Z][a-z]+)*', THINGS = new Set('Kafka Sentry Redis Stripe Grafana Jenkins Postgres Mongo Firebase Vercel Netlify Discord Telegram Asana Linear Jira Trello Dropbox Airtable Production Staging Main Master Tailwind English Chinese January February March July September October November December Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split(' '));
+const SEND = new RegExp(`\\b(?:[Ss]en[dt]|[Gg]ive|[Gg]ave|[Ee]mail(?:ed)?|[Ff]orward(?:ed)?|[Aa]sk(?:ed)?|[Tt]ell|[Tt]old|[Ii]nvite|[Rr]emind) (${LIST})(?= (?:the|an?|my|our|your|this|that|these|those|it|some|all|another|one|both|two|three|to|about|if|for)\\b(?! (?:try|shot|go)\\b)|[.,!?\\n]|$)|\\b(?:[Ss]en[dt]|[Ff]orward(?:ed)?|[Gg]ive|[Gg]ave|[Ss]how(?:ed|n)?|[Hh]and(?:ed)?)\\b[^.!?\\n]{0,60}? to (${LIST})(?![A-Za-z])`, 'g');
+const sentTo = (t) => [...t.matchAll(SEND)].flatMap((m) => (m[1] || m[2]).split(/,? and |, | & /)).filter((x) => !TOOLS.has(x) && !APPS.has(x.toLowerCase()) && !THINGS.has(x));
 export const isName = (w) => NAMES.has(w[0].toUpperCase() + w.slice(1));
-const english = (t) => (t.match(/(?<![A-Za-z])[A-Z][a-z]+(?![A-Za-z])/g) || []).find((x) => NAMES.has(x)) || [...t.matchAll(EN_CALLED), ...t.matchAll(MET)].map((m) => m[1] || m[2])[0];
+export const englishNames = (t) => [...(t.match(/(?<![A-Za-z])[A-Z][a-z]+(?![A-Za-z])/g) || []).filter((x) => NAMES.has(x)), ...[...t.matchAll(EN_CALLED), ...t.matchAll(MET)].map((m) => m.slice(1).find(Boolean)), ...sentTo(t)];
+const english = (t) => englishNames(t)[0];
 // 分词常把「跟小周说一声」「小周已经确认」切散，小名前面或后面有这些字的直接看原文
 const CALLED = /(?:[跟和给找问让叫等帮陪约请替]|告诉|转告|通知)([小阿老][\u4e00-\u9fa5])(?=[的说讲聊问看要来去发回催对确改做]|一[下声起]|$|[，。！？,.!?\s])/g;
 const SAYS = /(?<![\u4e00-\u9fa5])([小阿老][\u4e00-\u9fa5])(?=(已经?|刚刚?|又|也|都|还|会|要)*(说(?!明)|讲|确认|那边|觉得|回复|回了|同意|答应|反馈|问))/g;
@@ -122,7 +130,7 @@ export function calls(t) {
 // 一句话里认出来的名字，切成词，都小写：年度词要避开它们
 export function names(t, who = calls(t)) {
   const k = t.indexOf(who), hit = who ? [...cutter.segment(t)].filter((x) => x.index < k + who.length && x.index + x.segment.length > k).map((x) => x.segment) : [];
-  return [...new Set([who, ...hit, ...[...t.matchAll(EN_CALLED), ...t.matchAll(CALL_ON)].map((m) => m[1] || m[2])].filter(Boolean).map((x) => x.toLowerCase()))];
+  return [...new Set([who, ...hit, ...[...t.matchAll(EN_CALLED), ...t.matchAll(CALL_ON)].map((m) => m.slice(1).find(Boolean))].filter(Boolean).map((x) => x.toLowerCase()))];
 }
 export const isNick = (w) => /^[小阿老][\u4e00-\u9fa5]{1,2}$/.test(w) && !NOT_NAME.has(w); // 像小名的词，例如小满、阿宝、老周
 
@@ -137,30 +145,44 @@ export const MONEY = new RegExp([
   `${NUM}\\s?[多来]?\\s?[百千万亿]*\\s?[多来]?\\s?(?:元(?!一次|复始|[素件组旦音宵老首帅气年月祖宇运表方函数论])|[块毛]钱|人民币|美元|美金|美刀|欧元|日元|港币|港元|英镑|韩元)`,
   `(?<!成\\s?|[\\d０-９])(?:[\\d０-９]{2,}|[\\d０-９][\\d０-９.]*\\s?[百千万]+|[一二两三四五六七八九几]?[十百千万][零一二三四五六七八九十百千万几]*)\\s?[多来]?\\s?块${STOP}`,
   `${NUM}\\s?块\\s?(?:一[个张份斤束只盒件本瓶杯支朵条次]|[1-9五]${STOP})`,
-  '(?:预算|营业额|销售额|流水|利润|售价|单价|报价|定金|尾款|房租|货款)(?:大概|大约|总共|一共|只有|[是为到约共有就：:\\s])*[\\d０-９][\\d０-９,.]*(?!\\s?(?:[\\d０-９,.%％成倍分秒小个天周月年号点次版页项条张份种行列家句]))',
-  '\\b(?:rmb|cny|usd|hkd)\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?k?\\s?(?:rmb|cny|usd|dollars?|bucks|yuan|euros?)\\b',
+  '(?:预算|营业额|销售额|流水|利润|售价|单价|报价|定金|尾款|房租|货款|费用|价格|定价|总价|押金|工资|月薪|首付)(?:大概|大约|总共|一共|只有|(?:改|调|加|提|降|涨|压|减)(?:整|高|低)?[成到为至]|定[在为]|控制在|[是为到约共有就：:\\s])*[\\d０-９][\\d０-９,.]*(?!\\s?(?:(?:[\\d０-９,.%％成倍分秒小个天周月年号点次版页项条张份种行列家句a-jl-vx-z]|ki?b)))',
+  '\\b(?:rmb|cny|usd|hkd|gbp|eur|jpy|aud|cad|sgd|twd|krw|inr|chf)\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?k?\\s?(?:rmb|cny|usd|hkd|gbp|eur|jpy|aud|cad|sgd|twd|krw|inr|chf|dollars?|bucks|yuan|euros?)\\b',
+  '\\b(?:budget|fee|salary|rent|price|deposit)(?: (?:is|was|to|at|of|as|up|down|now|about|around))+ \\d[\\d,.]*(?![\\d,.]|\\s?(?:%|[a-jl-z]|ki?b))',
 ].join('|'), 'i');
 
 // 材料的编号：scan 按内容算，build 照着再算一遍，不一样就是文件被改过或没写完
 export const idOf = (content, c) => crypto.createHash('sha256').update(JSON.stringify([content, c.quotes, c.sessions, c.words, c.longest, c.avoid])).digest('hex').slice(0, 12);
 
 // 去掉首尾空白和标点，剩下的一样就算同一句话
+export const hasWord = (t, w) => (/^[\x00-\x7f]+$/.test(w) // 英文按整词比，免得要避开的 Tim 误伤 time
+  ? new RegExp(`(?<![a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i').test(t) : t.includes(w));
 export const core = (t) => t.replace(/^[\s\p{P}\p{S}]+|[\s\p{P}\p{S}]+$/gu, '') || t.trim();
 
 // 只用来提高入选机会，最后由 AI 挑
 export const LIFE = /电影|电视剧|综艺|动漫|追剧|反派|主角|结局|游戏|通关|小说|看书|读书|书里|歌词|音乐|演唱会|乐队|吉他|钢琴|画画|咖啡豆|手冲|奶茶|好吃|做饭|菜谱|烘焙|旅行|旅游|景点|周末去|相机|拍照|摄影|骑行|自行车|爬山|徒步|露营|钓鱼|滑雪|游泳|养猫|小猫|猫咪|小狗|遛狗|种花|养花|礼物|生日|好听|好看吗|\b(movies?|recipes?|travel|trip|video games?|music|songs?|weekend|novel|cook|bake|hiking|camping|birthday|gift|garden|guitar)\b/i;
 // 本人说过做好了。道谢不算；问的（弄好了吗）、否定的（还没好）、还没发生的（弄好了告诉我）也不算，一小句一小句地看
 // 光夸一句「不错」「looks good」不算，多半说的是方案；后面又说先别做、还没完的也不算
-const DONE = /搞定|可以了|好了|成功了|上线了|发布了|没问题了|跑通|就用这[一]?[版个张稿份](?!方案|思路)|\b(works now|it works|shipped|launched)\b/i, HOLD = /先别|先不|暂时不|还没|没完|没做|再想想|\b(not (yet|done)|still|hold off)\b/i;
-const NOT_DONE = /[?？吗么吧呢别未]|没(?!问题)|不(?!错)|如果|要是|的话|^等|[告喊叫]诉?我|说一声|再说|\b(not|never|if|when|once|until)\b|n't\b/i;
-export const saidDone = (t) => t.length < 60 && !HOLD.test(t) && t.split(/(?<=[，。！？；,.!?;\n])/).some((x) => DONE.test(x) && !NOT_DONE.test(x));
+const DONE = /(?:搞定|跑通)(?=了|\s*$|[！!。，,～~])|可以了|(?<![太准备])好了|成功了|上线了|发布了|没问题了|就用这[一]?[版个张稿份](?!方案|思路)|\b(works now|it works|shipped|launched)\b/i, HOLD = /先别|先不|暂时不|还没|没完|没做|再想想|\b(not (yet|done)|still|hold off)\b/i;
+const NOT_DONE = /[?？吗么吧呢别未]|没(?!问题)|不(?!错)|如果|要是|的话|^等|[告喊叫]诉?我|通知我|请|帮|麻烦|怎么|如何|^\s*(?:先|要|得|去|想|争取|尽快)|了(?:就|再|后|之后|以后|的时候)|说一声|再说|\b(not|never|nothing|none|nobody|if|when|once|until|please|check|whether|make sure|can|should|let'?s|want|need)\b|n't\b/i;
+export const saidDone = (t) => t.length < 60 && !HOLD.test(t) && !undone(t) && t.split(/(?<=[，。！？；,.!?;\n])/).some((x) => DONE.test(x) && !NOT_DONE.test(x));
+// AI 说事情有了结果的那一句，给「做成的事」当证据：2 交出去、用上了，1 做完了一步，0 不算（还没做的、问的、有条件的）
+const LANDED = /(已经?|都|全部|正式|全量|成功)(上线|发布|交付|投入使用|用上)|(上线|发布|交付|用上)(了|完|成功|完成|完毕)|全部(做完|完成|跑通)|\b(shipped|launched|released|deployed|went live|is live|(?:has|have|had|was|were|is|are|now|just|been|we|i) (?:published|delivered))\b/i, STEP = /(?<!未)完成|做完|做好|弄好|修好|写好|改好|好了|跑通|(都|全部?|已|测试)通过|(已|都)?(合并|合进|推送)(了|到)|能用了|可以用了|\b(done|completed?|merged|fixed|finished|works|passed)\b/i;
+const NOT_YET = /[?？]|[吗么]。?$|(?:取消|暂停|停止|推迟|无法|不能)[^，。]{0,3}(?:上线|发布|交付)|完成了?一[半部]|完成后|\balmost\b|还[差剩]|没(?!问题|错|事|剩)|未|尚|不(?!错)|(?<![接招对看期善厚])待(?![遇客])|等[你他她它]|如果|要是|才能|就能(上线|发布|交付)|[完好过](就|后|时|再)|需要|准备|打算|预计|下一步|接下来|之后再|我会[^，。]{0,5}(?:完成|做完|上线|发布|交付)|(?:完成|做完)(?:之|以)?后[^，。]{0,3}[我会再就请]|(上线|发布|交付)(前|之前|清单|步骤|计划|方案|时间)|\b(not|never|nothing|none|if|once|until|before (?:we|you|i|it|that|launch\w*|release|ship\w*|deploy\w*|going)|todo|pending|will|cannot|failed|to be|let me|(?:going|about) to)\b|['’]ll\b|n't\b/i;
+// 「已经上线」后面又说「已回滚」「结果失败了」的，前面那句不算数；「没有回滚」「0 个失败」「回滚方案写好了」不是这回事
+const BACK = /(已经?|完成|执行|被|都|又|全部|紧急|只好|所以|先|随后|之后|后来)(回滚|回退|撤回|撤下|撤销|作废)|撤下来|(回滚|回退|撤回|撤下|撤销|作废)(了|掉|完成|成功|完毕)|下线了|失败(了|[，。！,.!]|$)|\b(reverted|reverting|roll(ed|ing) (it )?back|undone|rollback (?:is |was )?(?:complete|completed|done|finished)|(it|but|then|tests?|build|deploy(ment)?)( then| has)? failed)\b/i;
+const CALM = /(没有?|未|无需?|不用|不再|不会|零|[0０] ?[个条处次项])(?:发生|出现|任何|需要|触发|测试|用例|再|被|过){0,2}(回滚|回退|撤回|撤下|撤销|作废|失败)了?|\b(no|without|zero|0|nothing|never)(?: \w+){0,2} (fail\w*|roll\w* ?back|revert\w*)/gi;
+export const undone = (t) => BACK.test(t.replace(CALM, ''));
+// 写给 AI 看的只要明说撤了的：「失败」多半说的是测试、一次请求，不是整件事
+const GONE = /(已经?|完成|执行|被|又|全部|紧急|只好|所以)(回滚|回退|撤回|撤下)|(回滚|回退|撤下)(了|掉|完成|成功|完毕)|下线了|\b(reverted|roll(ed|ing) (it )?back|had to (?:roll (?:it )?back|revert)|taken down|rollback (?:is |was )?(?:complete|completed|done|finished))\b/i;
+export const gone = (t) => GONE.test(t.replace(CALM, '')) && !/如果|要是|一旦|可以下线|[吗么][?？。]*\s*$|[?？]\s*$|\bif\b/i.test(t);
+export const landed = (t) => (NOT_YET.test(t) || undone(t) ? 0 : LANDED.test(t) ? 2 : STEP.test(t) ? 1 : 0);
 // 早先不放心 / 后来放手，用来给「相处方式变了」那页找材料
 export const DOUBT = /会不会|能不能先|先给我看|先别|别动|不要(动|改|删)|你确定|靠谱吗|还有吗|还在吗|会丢|安全吗|为什么要|先告诉我|\b(are you sure|don'?t (touch|change|delete)|before you (change|edit|do)|show me first|is (it|this) safe|will (it|this|you) (break|delete|lose))\b/i;
 // 走之前的交代
 export const HANDOFF = /(我|先)(要|得|准备|先)?(睡|去睡|下班|走了|撤了|回家|出门|去吃饭|休息)|晚安|你(先|就|自己)?(继续|接着(做|干|弄|跑)|全权|自己(决定|推进|处理|看着))|(明早|明天早上|明天|回头|晚点)我?(再)?来?(看结果|验收|看)|等我(回来|到家|醒)|\b(good ?night|going to (bed|sleep)|off to bed|heading (out|home)|signing off|keep going|carry on|(i'?ll|i will) (check|be back|review)|brb|afk)\b/i;
 
 export const STOPWORDS = new Set(('如何 一次 我的 你的 他的 说的 做的 的是 是的 有的 完了 做了 具体 这些 其它 实际 同时 正常 好好 聊聊 试试 想想 慢慢 刚刚 常常 天天 往往 明明 谢谢 这个 那个 什么 怎么 现在 然后 可以 需要 没有 不是 就是 还是 还有 是否 如果 因为 所以 但是 不过 已经 直接 一下 一个 我们 你们 他们 自己 时候 问题 看看 看下 这里 那里 这样 那样 哪些 哪个 为什么 是不是 有没有 不要 不用 应该 可能 感觉 知道 觉得 之前 之后 刚才 目前 里面 上面 下面 其他 另外 以及 或者 并且 而且 只有 只是 都是 也是 多少 几个 两个 三个 第一 第二 第三 今天 明天 昨天 时间 东西 事情 情况 方式 内容 部分 一些 一直 一样 不能 不会 不了 出来 起来 进行 使用 处理 相关 对应 根据 通过 按照 关于 其中 所有 每个 每次 这次 上次 下次 用户 数据 代码 文件 接口 分支 文档 线上 配置 日志 参数 字段 数据库 服务 项目 技能 会话 版本 环境 测试 方案 需求 功能 逻辑 页面 系统 应用 工具 命令 脚本 任务 消息 信息 结果 类型 状态 名称 链接 报告 默认 本地 远程 主干 执行 修改 更新 删除 添加 查询 提交 推送 合并 发布 上线 部署 安装 生成 实现 调用 返回 记录 设置 创建 打开 关闭 查看 显示 选择 输入 输出 你好 好的 只要 包括 当前 新增 对吗 比如 来说 的话 什么样 怎么样 为啥 有些 那些 地方 公司 同事 老师 学生 客户 客服 领导 合同 发票 预算 价格 金额 商品 订单 库存 物流 支付 退款 优惠 会员 课程 作业 考试 表格 图表 文案 邮件 会议 周报 微信 钉钉 飞书 公众号 '
-  + 'claude codex the and for you that this with have are not can but from was were has had its into about what when where which who why how all any some there here then than them they your our out get got just like also need want use using used make made does did done will would could should let see now one two new more only very same other after before over under been being each code file files line lines error test tests function data text page user users add change update set run read write name type value list first last next still back please okay yes').split(' '));
+  + 'claude codex whether while until though although because since unless either neither the and for you that this with have are not can but from was were has had its into about what when where which who why how all any some there here then than them they your our out get got just like also need want use using used make made does did done will would could should let see now one two new more only very same other after before over under been being each code file files line lines error test tests function data text page user users add change update set run read write name type value list first last next still back please okay yes').split(' '));
 
 // ---------- 不是本人说的 ----------
 // 软件自动插入的定时任务和转述、导入时重放的旧消息、改名和调档位这类界面命令
@@ -208,7 +230,9 @@ export const lone = (t) => { const x = t.trim().replace(/^```[\w-]*\s*\n|\n\s*``
 // 下面这些只用来猜里面哪一串是密码，别处再出现时也打码。「好的」「晚点再给」「npm run dev」这种一看就是平常话的不猜
 const CHAT = /^(好|行|可以|嗯|对|是|不|没|别|先|等|晚|稍|马上|我|你|它|他|这|那|帮|请|把|用|按|直接|继续|算了|换|改|加|删|去|看|再|已经|都|在|给|发|就|还|有|重新|怎么|为什么|什么|哪|能|要|如果)|[吗呢吧了啊？?]$|^\/\w|^(i|we|you|it|no|not|nope|yes|yep|ok|okay|sure|later|wait|done|thanks|let|can|could|please|how|what|why|where|when|use|just|the|this|that|skip|go|stop|never|don'?t|do|continue|npm|npx|pnpm|yarn|git|docker|curl|cd|ls|python3?|node|sudo|brew|pip3?|make|bash|sh|run|fix|check|test|start|try|add|change|remove|delete|update|move|show|write|rename|commit|push|deploy|build|look|keep|put|and|but|so|then|now|next)\b/i;
 // AI 是不是在要密码。只少一句原话，所以放宽：前面有要的说法（隔着几行清单也算），或者后面跟着问号、「是什么」。token 多半在说用量，只认明说要的
-export const KEYS = '(?:密码|密钥|秘钥|口令|令牌|凭证|验证码|secret|passw(?:or)?d|pass(?:phrase|code)|credentials?|(?:api|access|app)[ _-]?key)', TOKEN = `(?:${KEYS}|tokens?(?![a-z]))`;
+const OWN = '密[码碼]|口令|暗号|驗證碼|\\bpwd\\b(?=\\s*(?:[:：=是]|is\\b))|\\bpin\\b(?=\\s*[:：=是]?\\s*\\d)|(?:验证|解压|提取|取件|访问|解锁|开机|登录|动态|校验)码|(?:verification|one-time|security|access) (?:pass)?code|\\botp\\b|pin ?码|\\bpin (?:code|number)|\\b(?:the|your|my|a|new|digit) pin\\b|passw(?:or)?d|pass(?:phrase|code)', TOPIC = new RegExp(OWN, 'i'); // 人自己起的，长什么样都有可能；密钥、令牌这些是一长串，照样子就认得出来
+const PROOF = '(?<!(?:付款|支付|转账|汇款|收款|缴费|扣款|退款|退货|交易|报销|会计|记账|原始|消费|购买|购物|银行|抵扣|完税)(?:的|用|电子|纸质|类|相关){0,3})凭证(?!件)'; // 报销用的那种凭证不是密码
+export const KEYS = `(?:${OWN}|密钥|秘钥|令牌|${PROOF}|secret(?!ar|ly)|credentials?|(?:api|access|app)[ _-]?key)`, ANY = new RegExp(`${KEYS.replace(PROOF, '(?:登录|访问|身份|账号|数据库|服务器?|压缩包|云)[^，。]{0,3}凭证(?!件)')}|(?:webhook|access|api|bot|auth|bearer|refresh|personal|git\\w*)(?: ?的)? ?token(?!s)|token(?!s)[^，。！\\n]{0,6}(?:我|下一条|稍后|等会|一会|发你|给你|贴)|(?:send|paste|share|give)[^.\\n]{0,20}\\btoken(?!s)`, 'i'), TOKEN = `(?:${KEYS}|tokens?(?![a-z]))`;
 // 写明了是密码、值是好几个单词的（空格或连字符隔开，没有数字）：上面只认得到第一个空格，整个短语要单独认，别处再出现才盖得住
 const PHRASE = new RegExp(`${KEYS}[^\\S\\n]*[*_\`]*[^\\S\\n]*(?:[:：=|]|是|为|is\\b)[*_\\s]{0,4}(?:\`{3}[\\w-]*\\s*)?[\`「『“"'(（]*([a-z][a-z']*(?:[ _-][a-z][a-z']*){2,9})`, 'gi');
 const phrases = (t) => [...t.matchAll(PHRASE)].map((m) => m[1]).filter((v) => !CHAT.test(v) && v.length >= 12);
@@ -218,6 +242,17 @@ const WANTS = new RegExp([
   `${KEYS}(?:(?!${END})[^。！\\n]){0,30}(?:[?？]|是什么|是多少|是啥|呢|提供|发[我给来]|贴|给我|告诉)`,
   `(?:提供|发[我给来]|贴|输入|给我|告诉我|paste|provide|enter|share|send|give me|tell me|what(?:'s|’s| is) (?:the|your))[^。！\\n]{0,30}${TOKEN}(?!\\s*(?:usage|count|limit|cost|用量|数|消耗))|${TOKEN}[^。！\\n]{0,15}(?:是什么|是多少|提供|发[我给来]|贴|给我|告诉我)`,
 ].join('|'), 'i');
+// 说到了密码没有。值能写成什么样、话能怎么说都猜不全，所以只看这几个名词：两边谁提到，前后几句都不用
+// AI 说到的只看人自己起的那些；本人说到的，密钥、API key 也算（all）：后面多半就是贴过来
+// 本人说了「密码我下一条发你」。接着那句可以是任何话，后面还会再提，认不出哪句是，所以这场从这里往后的原话都不用
+const FIELD = '(?!.{0,4}(?:页|框|栏|按钮|功能|接口|字段|规则|逻辑|流程|提示|报错|错误|截图|图片|样式|设计|文案|模板|格式|field|page|form|box|error))', NOTE = '[^，。！？\\n]', THING = `(?!${NOTE}{0,8}(?:图|文件|设计|样式|链接))`, WHEN = `(?:下一?[条句]|等会儿?|等下|稍后|马上|待会儿?|一会儿?|接下来|这就|单独|随后|另外?|晚点|过会儿?|回头)${THING}`, HAND_OVER = '(?:发(?!送)|给|贴|告诉)';
+const SOON = `(?:${WHEN}${NOTE}{0,6}${HAND_OVER}${NOTE}{0,3}你|下一?[条句]${THING}${NOTE}{0,4}${HAND_OVER})`, SHALL = "\\b(?:i.?ll|i will|let me|i.?m (?:going|about) to|i.?m gonna) (?:send|paste|share|give|post|tell)", NEXT = `(?:${SHALL}|\\bnext (?:message|one)\\b)`, SECRET = KEYS + FIELD;
+const PROMISE = new RegExp([`${SECRET}[，,\\s]?${NOTE}{0,12}${SOON}`, `${SOON}${NOTE}{0,8}${SECRET}`, `${WHEN}${NOTE}{0,6}${SECRET}${NOTE}{0,4}${HAND_OVER}${NOTE}{0,3}你`, `下一?[条句]${NOTE}{0,6}是${NOTE}{0,8}${SECRET}`, `${SECRET}${NOTE}{0,2}我${NOTE}{0,2}发你[，,\\s]{0,2}稍等`, `${SECRET}${NOTE}{0,6}[在见]下一?[条句]`, `${SECRET}[^.!?\\n]{0,30}${NEXT}`, `${NEXT}[^.!?\\n]{0,30}${SECRET}`].join('|'), 'i'); // 得是发给 AI 的：「点了以后马上发送验证码」「我下一条发截图给你」说的是功能
+// AI 要密码时回的那句，原样再说一遍也认得出：「我爱阅读」看着像平常话，也可能就是口令。只排除应一声的
+export const told = (t) => [...issued(t), ...exact(t).filter((v) => [...v].length > 3 && !NOT_PASS.test(v) && !/^(?:好|行|可以|嗯|对|不|没|先|等|晚|稍|马上|继续|算了|直接|帮|请|把|ok|okay|sure|later|wait|done|thanks|continue|go|no|not|yes|yep|skip)/i.test(v))];
+export const exact = (t) => { const v = t.trim().replace(/^[\s「『“"'`]+|[\s」』”"'`。.！!]+$/g, ''), n = [...v].length; return n > 2 && n <= 40 && !v.includes('\n') ? [v] : []; };
+export const promised = (t) => PROMISE.test(t);
+export const touchy = (t, all) => (all ? ANY : TOPIC).test(t) || (all && promised(t)) || /\bPIN\b/.test(t);
 export const wants = (t) => WANTS.test(t.replace(/(?<!请|请先|重新|再)(?:输入|输出)\s*tokens?(?![a-z])/gi, '')); // 「输入 token」多半在说用量
 // 回的话里像密码的几串：带数字的。模型名、版本号、尺寸、日期、文件名、网址不算
 const NOT_PASS = /^(?:[\w-]+\/)?(?:(?:claude|gpt|gemini|codex|opus|sonnet|haiku|o\d)\b|[a-z]*-?[a-z]?\d+(?:\.\d+)+)|^\d+(?:[x*:.,%~/-]+\d*)+$|^\d+(?:px|[kmg]b|ms|fps)$|\.(?:html?|m?[jt]sx?|css|py|md|json|ya?ml|sh|java|go|rs|txt|csv|xlsx?|docx?|pptx?|pdf|png|jpe?g|gif|svg|mp4|zip)$|:\/\/|^\/\w/i;
@@ -241,7 +276,7 @@ export const given = (x) => [...new Set([x, x.includes('\n') ? '' : phrase(x), .
 const AFTER = new RegExp(`${KEYS}[*_"'\`”’」』]*(?:\\s*(?:[:：=|]|是|为|is\\b)|\\s)[\\s*_"'\`“‘「『]*([^\\s，,。；;！!]{2,40})`, 'gi'); // 中间可能隔着加粗、引号、表格的竖线
 export const pieces = (t) => {
   const x = t.trim(), said = answer(x), parts = said && [...x].length <= 40 ? x.split(/[\s，,。；;：:！!「」『』“”"'`()（）]+/).map((v) => v.replace(OPEN, '')) : [];
-  const nums = (x.match(/[!-~]*\d[!-~]*/g) || []).flatMap((v) => [v, ...v.split(/[:/,;|=]/)]).map((v) => v.replace(/^\W+|\W+$/g, '')).filter((v) => /\d/.test(v) && v.length > 2);
+  const nums = (x.match(/[!-~]+/g) || []).filter((v) => /\d/.test(v)).flatMap((v) => [v, ...v.split(/[:/,;|=]/)]).map((v) => v.replace(/^\W+|\W+$/g, '')).filter((v) => /\d/.test(v) && v.length > 2);
   return [...new Set([said.length > 80 ? '' : said, phrase(x), ...parts, ...[...x.matchAll(AFTER)].map((m) => m[1]), ...nums])].filter((v) => !/^[ -~]{0,2}$|^.$|^(?:账号|账户|用户名?|user(?:name)?|account)$/iu.test(v) && !CHAT.test(v) && !NOT_PASS.test(v));
 };
 // 没人问、自己写明是密码的（「解压口令 plum-77」「密码：bluebird」）：这一场里别处再出现也盖住。带数字的隔个空格就算（「密码 8 位」不到三个字符，不算）；
@@ -249,8 +284,17 @@ export const pieces = (t) => {
 const NAMED = new RegExp(`${KEYS}[*_"'\`”’」』]*\\s*(?:[:：=|]|就?是|为|is\\b)[\\s*_"'\`“‘「『]*([A-Za-z][A-Za-z_-]{3,39}|\\p{Script=Han}{3,8})(?![\\w.(\\p{Script=Han}])`, 'giu');
 const VOID = /^(?:string|text|number|bool(?:ean)?|integer|true|false|null|none|undefined|required|optional|hidden|input|pass|secret|token|key|value|empty|blank|wrong|correct|incorrect|invalid|valid|missing|expired|needed|being|stored|saved|encrypted|hashed|visible|shown|your|here|same|still|already|also|process|config|request|props|this|self|data|form|user|example|x+$|多少|必[填选须要]|选填|可选|空|错|正确|无效|过期|明文|加密|默认|随机|同一|一样|最|为|放|存|写|从|由|跟|和|当|太|很|旧|新|原)|[的了吗呢吧啊]$/i, CAMEL = /[a-z][A-Z]/;
 export const labelled = (t) => [...(/\d/.test(t) ? [...t.matchAll(AFTER)].map((m) => m[1].replace(/^[^\w]+|[^\w]+$/g, '')).filter((v) => /^(?=.*\d)[!-~]{3,}$/.test(v) && !NOT_PASS.test(v)) : []), ...[...t.matchAll(NAMED)].map((m) => m[1]).filter((v) => !VOID.test(v) && !CAMEL.test(v) && !CHAT.test(v))];
-// 本人让 AI 生成密码：AI 接着给的那几句不当这场的结尾，里面短的也盖住
-export const makes = (t) => new RegExp(`(?:生成|随机|[想起编来设]一?[个串]|generate|create|make|suggest|random)[^，,。！？\\n]{0,30}${KEYS}|${KEYS}[^，,。！？\\n]{0,8}(?:生成|generat)`, 'i').test(t);
+// 本人让 AI 生成、重置密码：AI 接着给的那几句不当这场的结尾，里面短的也盖住
+export const makes = (t) => new RegExp(`(?:生成|随机|[想起编来设改换]一?[个串]|重置|重设|设置|修改|更换|generate|create|make|suggest|random|reset|set|change)[^，,。！？\\n]{0,30}${KEYS}(?!.{0,4}(?:页|框|栏|按钮|功能|接口|字段|规则|逻辑|流程|field|page|form|box))|${KEYS}(?!.{0,4}(?:页|框|栏|按钮|功能|接口|字段|规则|逻辑|流程|field|page|form|box))[^，,。！？\\n]{0,8}(?:生成|重置|重设|修改|改一下|换一|generat|reset)`, 'i').test(t);
+// 叫 AI 编密码时它回的那句：「请用 velvet 登录」这种没有数字、也没写明是密码的，把「用」「输入」后面的词、引号里的那段也算上
+const ISSUED = /(?:请用|使用|[用填]|输入|\b(?:with|use|enter|type|is|be|try|how about)\b)[\s*_"'`“‘「『:：]*(([A-Za-z][\w-]{3,39})(?: [a-z][\w-]{2,}){0,5})(?![\w-])/gi, QUOTED = /[「『“"'`]([^」』”"'`\n]{3,40})[」』”"'`]/g;
+// AI 说「用 velvet 登录」「log in with velvet」，说的就是密码；提到密码那几句里单独发的一个词也是。后面再提到都盖住
+const HAND = /(?:[用填]|使用|输入)[\s*_"'`“‘「]*([A-Za-z][\w-]{3,39})[\s*_"'`”’」]*(?:来|去|就能|就可以|即可)?(?:登录|登陆|解压|解锁)|\b(?:use|enter|type|try)\s+["'`*]*([A-Za-z][\w-]{3,39})["'`*]*\s+(?:to|and) (?:(?:log|sign) ?in|unlock|unzip)|\b(?:log|sign)(?:ged)? ?in (?:with|using)\s+["'`*]*([A-Za-z][\w-]{3,39})/gi;
+const plainWord = (v) => TOOLS.has(v) || APPS.has(v.toLowerCase()) || STOPWORDS.has(v.toLowerCase()) || VOID.test(v) || CHAT.test(v) || NOT_PASS.test(v) || /^(?:admin|root|guest|demo|email|phone|wechat|apple|username|great|perfect|nice|cool|good|hello|thx)$/i.test(v);
+// 没提过密码的，只认「登录」：「用 WinRAR 解压」「use Preview to sign」说的是软件
+export const handed = (t, about) => [...t.matchAll(HAND)].filter((m) => about || /登[录陆]|log ?in/i.test(m[0])).map((m) => m.slice(1).find(Boolean)).filter((v) => !plainWord(v));
+export const single = (t) => { const v = t.trim().replace(OPEN, '').replace(/[\s」』”"'`。.！!]+$/, ''); return /^[!-~]{4,64}$/.test(v) && !plainWord(v) ? [v] : []; };
+export const issued = (t) => [...pieces(t), ...[...[...t.matchAll(ISSUED)].flatMap((m) => [m[1], m[2]]), ...[...t.matchAll(QUOTED)].map((m) => m[1].trim())].filter((v) => v.length > 2 &&  !STOPWORDS.has(v.toLowerCase()) && !VOID.test(v))];
 export function mask(t) {
   if (lone(t)) return '［已隐去］';
   return cover(t)

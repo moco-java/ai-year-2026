@@ -121,6 +121,14 @@ const RULES = [
   ['中文大数字', (s) => { s.done[0].detail = '三百多个客人在用'; }, /「三百多」在证据里找不到/, (s) => { s.done[0].detail = '以前两天，现在喝杯茶的工夫'; }],
   ['几倍', (s) => { s.done[0].detail = '快了十倍'; }, /「十倍」在证据里找不到/, (s) => { s.done[0].detail = '客人千万别再等了'; }],
   ['数字带逗号', (s, k) => { k.cand.sessions[0].end = '1,200 张'; s.done[0].detail = '出了 1,200 张'; }, /^done\[0\]\.detail：数字不加逗号/, (s, k) => { k.cand.sessions[0].end = '1,200 张'; s.done[0].detail = '出了 1200 张'; }],
+  ['进展里没有的数字', (s, k) => { k.cand.sessions[0].steps = [['2026-04-05', '报价单上线，86 家店在用']]; s.done[0].detail = '已经有 68 家店在用'; }, /^done\[0\]\.detail：「68」在证据里找不到/, (s, k) => { k.cand.sessions[0].steps = [['2026-04-05', '报价单上线，86 家店在用']]; s.done[0].detail = '已经有 86 家店在用'; }],
+  ['数字只是进展前面的日期', (s, k) => { k.cand.sessions[0].steps = [['2026-04-15', '报价单已经上线']]; s.done[0].detail = '已经有 15 家店在用'; }, /^done\[0\]\.detail：「15」在证据里找不到/, (s, k) => { k.cand.sessions[0].steps = [['2026-04-05', '报价单已经上线，15 家店在用']]; s.done[0].detail = '已经有 15 家店在用'; }],
+  ['数字不在分出去那支里', (s, k) => { k.cand.sessions[0].sides = [{ title: '', first: '', last: '', end: '', steps: [['2026-04-05', '报价单上线，86 家店在用']] }]; s.done[0].detail = '已经有 68 家店在用'; }, /^done\[0\]\.detail：「68」在证据里找不到/, (s, k) => { k.cand.sessions[0].sides = [{ title: '', first: '', last: '', end: '', steps: [['2026-04-05', '报价单上线，86 家店在用']] }]; s.done[0].detail = '已经有 86 家店在用'; }],
+  ['数字只是分出去那支的日期', (s, k) => { k.cand.sessions[0].sides = [{ from: '2026-04-15', n: 15, title: '', first: '', last: '', end: '', doneSaid: '04-15 报价单可以了', steps: [['2026-04-15', '报价单已经上线']] }]; s.done[0].detail = '已经有 15 家店在用'; }, /^done\[0\]\.detail：「15」在证据里找不到/, (s, k) => { k.cand.sessions[0].sides = [{ title: '', first: '', last: '', end: '15 家店都换上了' }]; s.done[0].detail = '已经有 15 家店在用'; }],
+  ['数字在别的对话的进展里', (s, k) => { k.cand.sessions[1].steps = [['2026-05-06', '备货表上线，86 家店在用']]; s.done[0].detail = '已经有 86 家店在用'; }, /^done\[0\]\.detail：「86」在证据里找不到/, (s, k) => { k.cand.sessions[1].steps = [['2026-05-06', '备货表上线，86 家店在用']]; s.done[0] = { ...s.done[0], detail: '已经有 86 家店在用', evidence: ['s1', 's2'] }; }],
+  ['数字在别的对话的原话里', (s, k) => { k.cand.quotes[1].text = '备货表里列了 68 种花'; s.done[0].detail = '客人能看 68 种花的报价'; }, /^done\[0\]\.detail：「68」在证据里找不到/, (s, k) => { k.cand.quotes[7].text = '报价单里列了 68 种花'; s.done[0].detail = '客人能看 68 种花的报价'; }],
+  ['数字在说了不放的那句里', (s, k) => { k.cand.quotes[13].text = '按 68 种来备'; s.drop = ['longQuote']; s.done[0] = { title: '备货不再靠猜', detail: '节日能备 68 样花', evidence: ['s2'] }; }, /^done\[0\]\.detail：「68」在证据里找不到/, (s, k) => { k.cand.quotes[13].text = '按 68 种来备'; s.done[0] = { title: '备货不再靠猜', detail: '节日能备 68 样花', evidence: ['s2'] }; }],
+  ['数字只是做好了那句前面的日期', (s, k) => { k.cand.sessions[0].doneSaid = '04-08 第 47 版可以了'; s.done[0].detail = '前后改了 8 版，08 月定的'; }, /^done\[0\]\.detail：「8」「08」在证据里找不到/, (s, k) => { k.cand.sessions[0].doneSaid = '04-08 第 47 版可以了'; s.done[0].detail = '前后改了 47 版'; }],
   ['自己写的话涉及私事', (s) => { s.wish = '愿你早日还清房贷'; }, /^wish：涉及私事（「房贷」）/, null],
   ['提到家人', (s) => { s.wish = '愿你多陪陪孩子'; }, /^wish：提到了家人（「孩子」）/, null],
   ['采集给的人名', (s) => { s.done[0].title = '阿梅的报价单'; }, /^done\[0\]\.title：有要避开的「阿梅」/, null],
@@ -131,6 +139,9 @@ const RULES = [
   ['最长那场的结尾没用后来开头', (s) => { s.longEnd = '每个节日都照它备货。'; }, /^longEnd：要用「后来」开头/, (s) => { s.longEnd = null; }],
   ['没有最长那页却写了结尾', (s, k) => { delete k.data.content.long; }, /^longEnd：这次没有.*写 null/, (s, k) => { delete k.data.content.long; s.longEnd = null; }],
   ['结尾的数字没有证据', (s) => { s.longEnd = '后来，备了 80 种花。'; }, /^longEnd：「80」在证据里找不到/, (s) => { s.longEnd = '后来，备了 12 种花。'; }],
+  ['结尾的数字不在进展里', (s, k) => { k.cand.sessions[1].steps = [['2026-05-20', '备货表上线，86 家店在用']]; s.longEnd = '后来，它有 20 家店在用。'; }, /^longEnd：「20」在证据里找不到/, (s, k) => { k.cand.sessions[1].steps = [['2026-05-20', '备货表上线，86 家店在用']]; s.longEnd = '后来，它有 86 家店在用。'; }],
+  ['第一句不上屏，结尾却用它开头', (s) => { s.drop = ['longQuote']; s.longEnd = '后来，它每个节日都用得上。'; }, /^longEnd：那场的第一句不上屏/, (s) => { s.longEnd = '后来，它每个节日都用得上。'; }],
+  ['第一句放不了，结尾却用那开头', (s, k) => { delete k.cand.longest.quote; s.longEnd = '后来那成了每个节日都用的表。'; }, /^longEnd：那场的第一句不上屏/, (s, k) => { delete k.cand.longest.quote; s.longEnd = '后来，那张表每个节日都用。'; }],
   ['祝愿没用愿开头', (s) => { s.wish = '希望花开得快'; }, /^wish：要用「愿」开头/, (s) => { s.wish = '愿 2027 年，花开得比订单还快'; }],
   ['祝愿空着', (s) => { s.wish = null; }, /^wish：是空的/, null],
   ['祝愿超长', (s) => { s.wish = `愿${'花'.repeat(24)}`; }, /^wish：有 25 个字，最多 24 个/, (s) => { s.wish = `愿${'花'.repeat(23)}`; }],
@@ -180,6 +191,7 @@ test('问题一次列全，不是改一条再报一条', () => {
 const TABOO = '春季活动暂缓公布', HIDE = {
   全年第一句: (s, k, t) => { k.data.content.rewind.first[1] = t; s.drop = ['first']; }, 全年最后一句: (s, k, t) => { k.data.content.rewind.end[1] = t; s.drop = ['end']; }, 最长那场的开头: (s, k, t) => { k.cand.quotes[13].text = t; s.drop = ['longQuote']; },
   整场不用的一句: (s, k, t) => { k.cand.quotes[7].text = t; s.dropSessions = ['s1']; }, 整场不用的第一句: (s, k, t) => { k.cand.sessions[0].first = t; s.dropSessions = ['s1']; }, 整场不用的最后一句: (s, k, t) => { k.cand.sessions[0].last = `${t}…`; s.dropSessions = ['s1']; },
+  整场不用的做好了那句: (s, k, t) => { k.cand.sessions[0].doneSaid = `04-08 ${t}`; s.dropSessions = ['s1']; }, 整场不用的分支: (s, k, t) => { k.cand.sessions[0].sides = [{ title: '', first: '', last: '', end: t, steps: [] }]; s.dropSessions = ['s1']; }, 整场不用的分支里的进展: (s, k, t) => { k.cand.sessions[0].sides = [{ title: '', first: '', last: '', end: '', steps: [['2026-04-08', t]] }]; s.dropSessions = ['s1']; }, 整场不用的进展: (s, k, t) => { k.cand.sessions[0].steps = [['2026-04-05', '价目表改好了'], ['2026-04-08', t]]; s.dropSessions = ['s1']; },
 };
 const FIELDS = { 'done[0].title': (s, t) => { s.done[0].title = t; }, 'done[0].detail': (s, t) => { s.done[0].detail = t; }, longEnd: (s, t) => { s.longEnd = `后来，${t}。`; }, wish: (s, t) => { s.wish = `愿${t}`; } };
 const taboo = (where, at, hide, write) => (s, k) => { s.done[0] = { title: '备货不再靠猜', detail: '指南今天印好了', evidence: ['s2'] }; where?.(s, k, hide); FIELDS[at](s, write); };
@@ -196,6 +208,12 @@ test('说了不放的话：只抄了一大段也算，英文也一样；那场�
   for (const [hide, write] of [['春季活动暂缓公布的事先别往外说', '春季活动暂缓公布'], ['就这周五之前，把海报贴到店门口', '周五之前把海报贴好'], ['Please keep the Spring Sale on hold', 'spring sale on hold 了'], ['现在能用了', '现在能用了，随时打印']]) { const e = back(hide, write); assert.equal(e.length, 1, write); assert.match(e[0], hit); }
   for (const [hide, write] of [['春季活动暂缓公布的事先别往外说', '春季活动暂缓公'], ['可以用了', '可以用了，随时打印']]) assert.deepEqual(back(hide, write), [], `${write}：刚好差一个字，不拦`);
   for (const f of ['title', 'end']) { const e = check((s, k) => { k.cand.sessions[0][f] = '报价单已经能用，客人扫码就能看'; s.dropSessions = ['s1']; s.done = [{ title: '备货不再靠猜', detail: '报价单已经能用，客人都会扫', evidence: ['s2'] }]; }); assert.equal(e.length, 1, f); assert.match(e[0], hit); }
+});
+test('去掉的那场里的进展、做好了那句：抄一大段就拦，做好了那句短的整句也拦；没写原话、形状不对的不崩', () => {
+  const go = (more, detail) => check((s, k) => { Object.assign(k.cand.sessions[0], more); s.dropSessions = ['s1']; s.done = [{ title: '备货不再靠猜', detail, evidence: ['s2'] }]; }), hit = /^done\[0\]\.detail：把说了不放的话又写进来了/, steps = [['2026-04-05', '春季活动暂缓公布，先别往外说']];
+  for (const [more, detail] of [[{ steps }, '听说春季活动暂缓公布了'], [{ doneSaid: '04-08 春季活动暂缓公布，好了' }, '听说春季活动暂缓公布了'], [{ doneSaid: '04-08 抽奖页好了' }, '抽奖页好了，都能玩']]) { const e = go(more, detail); assert.equal(e.length, 1, detail); assert.match(e[0], hit); }
+  for (const [more, detail] of [[{ steps }, '春季活动定下来了'], [{ doneSaid: '04-08 好了' }, '备货表好了'], [{ doneSaid: true }, '备货表好了'], [{ doneSaid: '04-08 抽奖页好了' }, '那天就印好了']]) assert.deepEqual(go(more, detail), [], detail);
+  for (const x of [null, 'x', 3, {}, [null], ['x'], [[]], [['2026-04-05']], [['2026-04-05', 3]]]) for (const more of [{ steps: x }, { doneSaid: x }, { sides: x }, { sides: [{ steps: x, doneSaid: x }] }]) { assert.deepEqual(go(more, '备货表好了'), [], JSON.stringify(more)); assert.deepEqual(check((s, k) => { Object.assign(k.cand.sessions[0], more); }), [], JSON.stringify(more)); }
 });
 test('说了不放的话：短句、碰巧几个字一样的不误伤', () => {
   const ok = (hide, title, detail) => assert.deepEqual(check((s, k) => { hide.forEach((t, i) => { k.cand.quotes[6 + i].text = t; }); k.cand.sessions[0].last = '可以用了'; s.dropSessions = ['s1']; s.done = [{ title, detail, evidence: ['s2'] }]; }), [], title + detail);
@@ -237,8 +255,8 @@ const ONLY = [
   [{}, ['倒带太少', '有个月一条没选', '去掉几场以后剩得不够', '有个月全是要避开的']], // 只是不够好，照样放
   [{ html: undefined }, ['多字段']], [{ say: () => [] }, ['列表写成了别的']], [{ say: less('q900', 'q901') }, ['倒带编号不存在']], [{ say: () => good.say }, ['倒带编号重复']], [{ say: (x) => x.slice(0, 75) }, ['倒带太多']], [{ say: less('q13', 'q16') }, ['有个月全是提到别人的']],
   [{ done: (x) => x.slice(0, 3) }, ['事情太多']], [{ done: () => good.done }, ['事情多一项']],
-  [{ done: () => [] }, ['证据是去掉的那场', '事情不是对象', '事情少一项', '没有证据', '证据不存在', '句子空着', '标题超长', '说明超长', '写了 HTML', '和别人比', '证据里没有的数字', '数字只对上一半', '全角数字', '中文大数字', '几倍', '数字带逗号', '采集给的人名', '手机号', '网址']],
-  [{ longEnd: () => null }, ['最长那场去掉了还写结尾', '最长那场的结尾没用后来开头', '没有最长那页却写了结尾', '结尾的数字没有证据', '结尾里有别人']],
+  [{ done: () => [] }, ['证据是去掉的那场', '事情不是对象', '事情少一项', '没有证据', '证据不存在', '句子空着', '标题超长', '说明超长', '写了 HTML', '和别人比', '证据里没有的数字', '数字只对上一半', '全角数字', '中文大数字', '几倍', '数字带逗号', '进展里没有的数字', '数字只是进展前面的日期', '数字不在分出去那支里', '数字只是分出去那支的日期', '数字在别的对话的进展里', '数字在别的对话的原话里', '数字在说了不放的那句里', '数字只是做好了那句前面的日期', '采集给的人名', '手机号', '网址']],
+  [{ longEnd: () => null }, ['最长那场去掉了还写结尾', '最长那场的结尾没用后来开头', '没有最长那页却写了结尾', '结尾的数字没有证据', '结尾的数字不在进展里', '第一句不上屏，结尾却用它开头', '第一句放不了，结尾却用那开头', '结尾里有别人']],
   [{ wish: () => WISH }, ['写了 Markdown', '有换行', '有表情', '共用的空话', '自己写的话涉及私事', '提到家人', 'AI 补的人名', '祝愿没用愿开头', '祝愿空着', '祝愿超长', '祝愿里有全名', '祝愿里有别人']],
   [{ life: () => null }, ['少字段', '生活那句编号不存在', '生活那句太长', '和脚本放的那句重复', '最长那场的开头说了不放，又选来用', '选的原话里有别人']], [{ life: () => null, done: () => [] }, ['生活那句在去掉的那场里', '生活那句也出现在去掉的那场里']],
   [{ trust: () => null }, ['相处那对缺一句', '相处那对编号不存在', '相处那对隔得太近', '相处那对写反了', '同一句用在两页']], [{ trust: () => null, life: () => null }, ['相处那句在去掉的那场里']], [{ say: less('q1'), trust: () => null }, ['原话里混进私事']],
@@ -503,7 +521,7 @@ test('总结图里坏掉的那几项去掉，不带进页面', () => {
   Object.assign(m.data.content.summary, { stats: Array(4).fill(['90', '天', 'x']), best: Array(5).fill(['a', 'b', 'c']), instead: ['a', 'b', 'c'], cost: '约 2830 元' }); const s = pages(m, good).summary; assert.deepEqual([s.stats.length, s.best.length, s.instead, s.cost], [3, 4, ['a', 'b', 'c'], '约 2830 元']);
 });
 test('打开方式：三种系统都有，路径单独传，不拼进命令', () => {
-  const f = 'C:\\Users\\a b&c\\2026-ai-report\\codex-3.html';
+  const f = 'C:\\Users\\a b&c\\2026-ai-report\\flow.html';
   assert.deepEqual(openers(f, 'win32'), [['rundll32.exe', ['url.dll,FileProtocolHandler', f]]]);
   assert.deepEqual(openers('/x y.html', 'darwin', '/Applications/B.app'), [['open', ['-a', '/Applications/B.app', '/x y.html']], ['open', ['/x y.html']]]);
   assert.deepEqual(openers('/x', 'linux')[0], ['xdg-open', ['/x']]);
@@ -512,7 +530,7 @@ test('打开方式：三种系统都有，路径单独传，不拼进命令', ()
 // ---------- 从命令行走一遍：脚本复制到临时目录，配一份假模板 ----------
 const SKILL = path.join(TMP, 'skill');
 fs.cpSync(SCRIPTS, path.join(SKILL, 'scripts'), { recursive: true });
-for (const n of ['codex-3.html', 'claude-2.html', 'claude-3.html', 'codex-1.html', 'codex-2.html', 'guard.js', 'styles.js', 'share.js', 'art.js', 'thumbs/a.jpg', '.DS_Store']) { const f = path.join(SKILL, 'assets', n); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, n); }
+for (const n of ['flow.html', 'blocks.html', 'candy.html', 'stars.html', 'cat.html', 'guard.js', 'styles.js', 'share.js', 'art.js', 'thumbs/a.jpg', '.DS_Store']) { const f = path.join(SKILL, 'assets', n); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, n); }
 fs.writeFileSync(path.join(SKILL, 'assets', 'content.js'), 'window.CONTENT={"别人的数据":1}');
 // 假的打开命令：只记下叫了谁、带了什么，默认都打不开。WORKS 里列出打得开的，BROWSER_APP 是 osascript 报的默认浏览器
 const OPENERS = ['open', 'xdg-open', 'gio', 'wslview', 'osascript', 'rundll32.exe'];
@@ -544,7 +562,7 @@ const tree = (d) => fs.readdirSync(d, { recursive: true }).filter((f) => fs.stat
 
 test('做好了：退出码 0，最后一行是网页地址，模板里别人的数据没带出来', () => {
   const r = room(), x = r.run(); assert.equal(x.code, 0, x.text);
-  assert.equal(x.last, path.join(r.out, 'codex-3.html')); assert.ok(fs.existsSync(path.join(r.out, 'thumbs', 'a.jpg')));
+  assert.equal(x.last, path.join(r.out, 'flow.html')); assert.ok(fs.existsSync(path.join(r.out, 'thumbs', 'a.jpg')));
   assert.equal(r.content().days.count, 90); assert.ok(!fs.existsSync(path.join(r.out, '.DS_Store')));
   assert.doesNotMatch(x.text, /丢掉|提醒|没有这几页/, '没出问题就别提');
   assert.deepEqual(fs.readdirSync(r.dir).sort(), ['out put', 'sys', 'work'], '临时目录没清掉');
@@ -554,7 +572,7 @@ test('校验没过：退出码 4，逐条列出，输出目录一个字节都没
   const r = room(); r.run(); const before = tree(r.out);
   r.put('story.json', { ...good, wish: '希望发财', life: 'q999' }); const x = r.run();
   assert.equal(x.code, 4); assert.match(x.text, /没有生成网页：story\.json 有 2 处要改/); assert.match(x.text, /- life：/); assert.match(x.text, /- wish：/);
-  assert.ok(!x.text.includes('codex-3.html'), '不能给出旧网页的地址'); assert.deepEqual(tree(r.out), before);
+  assert.ok(!x.text.includes('flow.html'), '不能给出旧网页的地址'); assert.deepEqual(tree(r.out), before);
 });
 test('story.json 没写、写坏了：退出码 4，说清楚是哪种', () => {
   const a = room(base, null).run(); assert.equal(a.code, 4); assert.match(a.text, /还没有 .*story\.json/);
@@ -579,7 +597,7 @@ test('做过完整的，再说只要数字：整个输出目录里没有上一�
 });
 test('--final：不合格的丢掉并说出来；整份没法用就只放数字', () => {
   const r = room(); r.put('story.json', { ...good, life: 'q999' }); assert.equal(r.run().code, 4);
-  const x = r.run(['--final', '--no-open']); assert.equal(x.code, 0, x.text); assert.match(x.text, /不合格的已经丢掉：\n- life：没有 "q999"/); assert.ok(!r.content().life && r.content().word); assert.equal(x.last, path.join(r.out, 'codex-3.html'));
+  const x = r.run(['--final', '--no-open']); assert.equal(x.code, 0, x.text); assert.match(x.text, /不合格的已经丢掉：\n- life：没有 "q999"/); assert.ok(!r.content().life && r.content().word); assert.equal(x.last, path.join(r.out, 'flow.html'));
   for (const v of ['{坏的', { ...good, id: '000000000000' }, []]) { r.put('story.json', v); const y = r.run(['--final', '--no-open']); assert.equal(y.code, 0, y.text); assert.match(y.text, /这一份只有数字/); assert.ok(!r.content().rewind); }
   for (const v of [[['first']], [{ toString: 'first' }], [null]]) for (const k of ['drop', 'avoid', 'dropSessions']) { r.put('story.json', { ...good, [k]: v }); const at = `${k} ${JSON.stringify(v)}`, y = r.run(); assert.equal(y.code, 4, `${at}${y.text}`); const z = r.run(['--final', '--no-open']); assert.equal(z.code, 0, `${at}${z.text}`); assert.match(z.text, /这一份只有数字/); assert.ok(!r.content().rewind, at); }
   fs.rmSync(path.join(r.work, 'story.json')); assert.equal(r.run(['--final', '--no-open']).code, 0);
@@ -594,9 +612,9 @@ test('拼某一页时脚本出错：网页照样做好，说得出少了哪页',
 });
 test('输出位置写不了：依次换下一个，说清楚用了哪个', () => {
   const r = room(); fs.mkdirSync(r.out); fs.writeFileSync(path.join(r.out, '论文.docx'), 'x');
-  const cache = path.join(r.sys('home'), '.cache', '2026-ai-report'), a = r.run(); assert.equal(a.code, 0, a.text); assert.equal(a.last, path.join(cache, 'codex-3.html')); assert.match(a.text, /提醒：.*里有别的东西，不往里写。网页改放到/); assert.deepEqual(tree(r.out), [['论文.docx', 'x']]);
-  fs.rmSync(cache, { recursive: true }); fs.writeFileSync(cache, '占着'); const b = r.run(); assert.equal(b.last, path.join(r.sys('cwd'), '2026-ai-report', 'codex-3.html')); assert.equal(fs.readFileSync(path.join(r.sys('cwd'), '2026-ai-report', '.gitignore'), 'utf8'), '*\n');
-  fs.rmSync(path.join(r.sys('cwd'), '2026-ai-report'), { recursive: true }); fs.writeFileSync(path.join(r.sys('cwd'), '2026-ai-report'), '占着'); const c = r.run(); assert.equal(c.code, 0, c.text); assert.match(path.relative(r.sys('tmp'), c.last), /^year-2026-\w+.2026-ai-report.codex-3\.html$/); assert.equal(r.content(path.dirname(c.last)).days.count, 90);
+  const cache = path.join(r.sys('home'), '.cache', '2026-ai-report'), a = r.run(); assert.equal(a.code, 0, a.text); assert.equal(a.last, path.join(cache, 'flow.html')); assert.match(a.text, /提醒：.*里有别的东西，不往里写。网页改放到/); assert.deepEqual(tree(r.out), [['论文.docx', 'x']]);
+  fs.rmSync(cache, { recursive: true }); fs.writeFileSync(cache, '占着'); const b = r.run(); assert.equal(b.last, path.join(r.sys('cwd'), '2026-ai-report', 'flow.html')); assert.equal(fs.readFileSync(path.join(r.sys('cwd'), '2026-ai-report', '.gitignore'), 'utf8'), '*\n');
+  fs.rmSync(path.join(r.sys('cwd'), '2026-ai-report'), { recursive: true }); fs.writeFileSync(path.join(r.sys('cwd'), '2026-ai-report'), '占着'); const c = r.run(); assert.equal(c.code, 0, c.text); assert.match(path.relative(r.sys('tmp'), c.last), /^year-2026-\w+.2026-ai-report.flow\.html$/); assert.equal(r.content(path.dirname(c.last)).days.count, 90);
   const d = r.run(['--no-open'], { TMPDIR: '/没有这个目录', TEMP: 'Z:\\没有', TMP: 'Z:\\没有' }); assert.equal(d.code, 1); assert.match(d.text, /找不到能写的文件夹：.*请允许写其中一个，或用 --out 指定/);
   assert.equal(fs.readFileSync(cache, 'utf8'), '占着');
 });
@@ -649,11 +667,11 @@ const NEW = { ...good, wish: '愿第二版也好看' }, used = () => { const r =
 test('换上新网页那一步失败：旧网页和用户的文件逐字节还在，新的放到别处并说清楚', () => {
   for (const steps of ['换上新的', '挪开旧的']) {
     const { r, before, spare } = used(), x = r.run(undefined, stuck(steps)); assert.equal(x.code, 0, x.text); assert.deepEqual(tree(r.out), before, steps); assert.deepEqual(fs.readdirSync(r.dir).sort(), ['out put', 'sys', 'work'], '备用的、临时的文件夹都不留');
-    assert.ok(x.text.includes(`提醒：写不进 ${r.out}：EPERM: ${steps}。网页改放到 ${spare}`), x.text); assert.equal(x.last, path.join(spare, 'codex-3.html')); assert.equal(r.content(spare).summary.wish, NEW.wish); assert.doesNotMatch(x.text, /原来的网页现在在/);
+    assert.ok(x.text.includes(`提醒：写不进 ${r.out}：EPERM: ${steps}。网页改放到 ${spare}`), x.text); assert.equal(x.last, path.join(spare, 'flow.html')); assert.equal(r.content(spare).summary.wish, NEW.wish); assert.doesNotMatch(x.text, /原来的网页现在在/);
   }
 });
 test('哪里都换不上：退出码 1，不给旧网页的地址，旧网页还在', () => {
-  const { r, before, spare } = used(), x = r.run(undefined, stuck('换上新的', '')); assert.equal(x.code, 1); assert.match(x.text, /没有生成网页：找不到能写的文件夹：写不进 .*EPERM: 换上新的/); assert.ok(!x.text.includes('codex-3.html')); assert.deepEqual(tree(r.out), before); assert.deepEqual(fs.readdirSync(r.dir).sort(), ['out put', 'sys', 'work']); assert.ok(!fs.existsSync(spare));
+  const { r, before, spare } = used(), x = r.run(undefined, stuck('换上新的', '')); assert.equal(x.code, 1); assert.match(x.text, /没有生成网页：找不到能写的文件夹：写不进 .*EPERM: 换上新的/); assert.ok(!x.text.includes('flow.html')); assert.deepEqual(tree(r.out), before); assert.deepEqual(fs.readdirSync(r.dir).sort(), ['out put', 'sys', 'work']); assert.ok(!fs.existsSync(spare));
 });
 test('换不上、也放不回去：说得出旧网页现在在哪，里面一个字节都不少', () => {
   for (const [where, code] of [['out put', 0], ['', 1]]) {
@@ -661,7 +679,7 @@ test('换不上、也放不回去：说得出旧网页现在在哪，里面一�
   }
 });
 test('新网页换上了，用户的文件搬不过来：旧文件夹整个留着，说出在哪', () => {
-  const { r } = used(), x = r.run(undefined, stuck('搬用户的')); assert.equal(x.code, 0, x.text); assert.equal(r.content().summary.wish, NEW.wish); assert.equal(x.last, path.join(r.out, 'codex-3.html'));
+  const { r } = used(), x = r.run(undefined, stuck('搬用户的')); assert.equal(x.code, 0, x.text); assert.equal(r.content().summary.wish, NEW.wish); assert.equal(x.last, path.join(r.out, 'flow.html'));
   const old = /没能搬过来，留在 (.*)$/m.exec(x.text)?.[1]; assert.ok(old, x.text); assert.equal(fs.readFileSync(path.join(old, '我的截图.jpg'), 'utf8'), 'x'); assert.equal(fs.readFileSync(path.join(old, '分享', 'b.txt'), 'utf8'), 'y');
 });
 test('采集时的提醒跟着打印出来', () => {
@@ -675,7 +693,7 @@ test('打开浏览器：用替身验证，打不开也算做好了', { skip: pro
   fs.rmSync(rec); fake(0); r.put('story.json', { ...good, wish: '' }); assert.equal(r.run([], { PATH: bin }).code, 4); assert.ok(!fs.existsSync(rec), '校验没过不能打开旧网页');
 });
 test('打开浏览器：打不开就换下一个，打开了就停', { skip: process.platform === 'win32' }, () => {
-  const APP = '/Applications/My Browser.app', page = (r) => path.join(r.out, 'codex-3.html');
+  const APP = '/Applications/My Browser.app', page = (r) => path.join(r.out, 'flow.html');
   for (const [name, platform, has, works, app, want] of [
     ['macOS 默认浏览器打得开', 'darwin', OPENERS, 'open -a', APP, (f) => ['osascript', `open|-a|${APP}|${f}`]], ['macOS 默认浏览器打不开，换普通的 open', 'darwin', OPENERS, 'open', APP, (f) => ['osascript', `open|-a|${APP}|${f}`, `open|${f}`]], ['macOS 问不出默认浏览器', 'darwin', OPENERS, 'open', '', (f) => ['osascript', `open|${f}`]],
     ['Linux 第一个就打得开', 'linux', OPENERS, 'xdg-open,gio,wslview', '', (f) => [`xdg-open|${f}`]], ['Linux 没装 xdg-open', 'linux', ['gio', 'wslview', 'osascript'], 'gio,wslview', '', (f) => [`gio|open|${f}`]], ['WSL', 'linux', OPENERS, 'wslview', '', (f) => [`xdg-open|${f}`, `gio|open|${f}`, `wslview|${f}`]],
@@ -720,7 +738,7 @@ test('参数写成 --名字=内容，带空格、中文、~：放到对的地方
   const work = path.join(home, '年度 材料'), out = path.join(cwd, '中文 输出');
   const a = r.run([], {}, ['scan', '--work=~/年度 材料', '--claude-dir=claude', '--codex-dir', 'codex', `--now=${YEAR}-12-28T17:45`]); assert.equal(a.code, 0, a.text); assert.ok(a.text.includes(`材料在 ${work}`), a.text);
   const data = fs.readFileSync(path.join(work, 'data.json'), 'utf8'); assert.equal(JSON.parse(data).cutoff, `${YEAR}-12-28 17:45`); assert.equal(JSON.parse(data).content.days.count, 1); assert.ok(!fs.readFileSync(path.join(work, 'digest.md'), 'utf8').includes('截止后'));
-  for (const args of [['--work=~/年度 材料', '--out=中文 输出'], ['--work', '~/年度 材料', '--out', '中文 输出']]) { fs.rmSync(out, { recursive: true, force: true }); const b = r.run(['--plain', '--no-open'], {}, ['build', ...args]); assert.equal(b.code, 0, b.text); assert.equal(b.last, path.join(out, 'codex-3.html')); assert.equal(r.content(out).days.count, 1); }
+  for (const args of [['--work=~/年度 材料', '--out=中文 输出'], ['--work', '~/年度 材料', '--out', '中文 输出']]) { fs.rmSync(out, { recursive: true, force: true }); const b = r.run(['--plain', '--no-open'], {}, ['build', ...args]); assert.equal(b.code, 0, b.text); assert.equal(b.last, path.join(out, 'flow.html')); assert.equal(r.content(out).days.count, 1); }
   assert.deepEqual(fs.readdirSync(home), ['年度 材料'], '不能建出一个叫 ~ 的文件夹'); assert.deepEqual(fs.readdirSync(cwd).sort(), ['claude', 'codex', '中文 输出'].sort());
 });
 test('开关后面多写了内容、该写的没写：退出码 2，说清楚是哪个，什么都不写、不打开', () => {
@@ -737,4 +755,8 @@ test('Node 太旧：两步都退 1，说要装哪个版本；18 可以用', () =
 test('脚本自己出错：退出码 1，把报错打出来，不说成是 story.json 的问题', () => {
   const f = path.join(SKILL, 'scripts', 'build.mjs'), old = fs.readFileSync(f, 'utf8'), hurt = old.replace('const order = ORDER.filter(', 'const order = ORDER.nowhere('); assert.notEqual(hurt, old); fs.writeFileSync(f, hurt);
   try { const r = room(), x = r.run(); assert.equal(x.code, 1); assert.match(x.text, /没有生成网页，脚本出错了：TypeError: .*nowhere/); assert.doesNotMatch(x.text, /story\.json/); assert.ok(!fs.existsSync(r.out)); } finally { fs.writeFileSync(f, old); }
+});
+test('整场不用时，分出去那支的首句、末句、做好了那句，短的整句抄进来也拦', () => {
+  const T = '抽奖页先别说', side = { title: '', first: '', last: '', end: '' }, go = (more) => check((s, k) => { Object.assign(k.cand.sessions[0], more); s.dropSessions = ['s1']; s.done = [{ title: '备货不再靠猜', detail: `${T}，都能玩`, evidence: ['s2'] }]; });
+  for (const more of [{ last: T }, { sides: [{ ...side, first: T }] }, { sides: [{ ...side, last: T }] }, { sides: [{ ...side, doneSaid: `04-08 ${T}` }] }]) assert.equal(go(more).length, 1, JSON.stringify(more));
 });

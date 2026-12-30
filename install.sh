@@ -20,9 +20,9 @@ PRIMARY_DIR="${HOME}/.agents/skills/${SKILL_NAME}"
 REQUIRED=(
   SKILL.md
   scripts/run.mjs scripts/scan.mjs scripts/rules.mjs scripts/build.mjs
-  assets/codex-3.html assets/claude-2.html assets/claude-3.html assets/codex-1.html assets/codex-2.html
+  assets/flow.html assets/blocks.html assets/candy.html assets/stars.html assets/cat.html
   assets/styles.js assets/share.js assets/art.js assets/guard.js
-  assets/thumbs/codex-3-0.jpg assets/thumbs/claude-2-0.jpg assets/thumbs/claude-3-0.jpg assets/thumbs/codex-1-0.jpg assets/thumbs/codex-2-0.jpg
+  assets/thumbs/flow.jpg assets/thumbs/blocks.jpg assets/thumbs/candy.jpg assets/thumbs/stars.jpg assets/thumbs/cat.jpg
 )
 
 COPY_TARGETS=(

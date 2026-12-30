@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { C, FIVE, HOME, NOW, ScanError, TMP, X, answers, asks, begins, chat, clean, cli, computer, iso, later, lines, meta, nth, output, replies, run, says, scan, sent, spent, turn, turning, working } from './pc.mjs';
+import { C, FIVE, HOME, NOW, ScanError, TMP, WAYS, X, answers, asks, begins, chat, clean, cli, computer, iso, later, lines, meta, nth, output, replies, rounds, run, says, scan, sent, spent, talk, turn, turning, working } from './pc.mjs';
 import { PRICES, SENSITIVE, mask, calls, modelName, UNQUOTABLE, OTHERS } from '../skill/scripts/rules.mjs';
 
 // ---------- 句数 ----------
@@ -831,9 +831,11 @@ test('很长的对话：说到一次家人看病就整场不用；碰巧用了�
   const long = (first) => Array.from({ length: 60 }, (_, i) => says(+new Date(`2026-05-0${i < 30 ? 6 : 7}T10:00:00`) + (i % 30) * 6e4, i ? `${FIVE[i % 5]}${'一二三四五六七八九十'[i % 10]}` : first));
   const sick = await run({ [C('a')]: long('孩子发烧要去医院'), [C('b')]: chat('2026-05-09', FIVE) });
   assert.ok(!sick.c.long); assert.doesNotMatch(sick.digest + JSON.stringify(sick.cand), /发烧|医院/); assert.equal(sick.cand.sessions.length, 1);
-  const word = await run({ [C('a')]: [...long('这样改你会后悔的'), answers('2026-05-07T12:00:00', '忘记密码的页面改好了。海报也排好了。')] });
-  assert.equal(word.c.long.count, 60); assert.doesNotMatch(word.digest + JSON.stringify(word.cand), /后悔|密码/);
-  const [s] = word.cand.sessions; assert.equal(s.first, `${FIVE[0]}一`); assert.equal(s.end, '海报也排好了。'); assert.ok(word.cand.quotes.every((q) => q.day === '2026-05-07'));
+  for (const [x, end] of [['忘记令牌的页面改好了。海报也排好了。', '海报也排好了。'], ['忘记密码的页面改好了。海报也排好了。', '']]) { // 说到密码的，连同一段里别的也不要
+    const word = await run({ [C('a')]: [...long('这样改你会后悔的'), answers('2026-05-07T12:00:00', x)] });
+    assert.equal(word.c.long.count, 60); assert.doesNotMatch(word.digest + JSON.stringify(word.cand), /后悔|密码|令牌/);
+    const [s] = word.cand.sessions; assert.equal(s.first, `${FIVE[0]}一`); assert.equal(s.end, end); assert.ok(word.cand.quotes.every((q) => q.day === '2026-05-07'));
+  }
 });
 
 test('私事在一大段话的后半截：本人说的、AI 回的、提问历史里的，都按整句认，不看截短以后的', async () => {
@@ -1217,4 +1219,229 @@ test('最长那场分成两支：标题、起止日期、「本人说过做好�
   const go = async (o) => { const s = (await run({ ...files, ...o })).cand.sessions.find((x) => x.longest); return [s.n, s.from, s.to, s.title, s.doneSaid]; };
   assert.deepEqual(await go({}), [21, '2026-04-01', '2026-04-02', '报名表', undefined]);
   assert.deepEqual(await go({ 'codex/session_index.jsonl': [{ id: 'b', thread_name: '宣传单已经上线' }] }), [21, '2026-04-01', '2026-04-02', '', undefined]); // 只有另一支写了标题：宁可没有
+});
+
+// ---------- 中间的进展：AI 每一轮最后说的，挑几句有结果的放在那场对话下面 ----------
+const KINDS = Object.keys(WAYS), stepsOf = (r, i = 0) => r.cand.sessions[i].steps, D6 = '2026-05-06T10:00:00', shown = (r) => r.digest.split('\n').filter((l) => /^ {0,2}- (s\d|\d\d-)/.test(l) && !l.includes('[')).map((l) => l.replace(/｜.*/, ''));
+test('中间的进展：每种记录格式都取得到，最后一轮的也算；写在那场对话下面，写明是哪天', async () => {
+  for (const kind of KINDS) {
+    const r = await run(talk(kind, 'a', [...rounds(kind, D6, 6, { 2: '开业海报已经上线，店门口也贴了一张', 4: '先看看花材' }), ...rounds(kind, '2026-05-09T10:00:00', 6, { 3: '价目表改好了，换成了大一号的字', 6: '搜索框修好了' }, '菜单')]));
+    assert.equal(r.total, 12, kind); assert.deepEqual(stepsOf(r), [['2026-05-06', '开业海报已经上线，店门口也贴了一张'], ['2026-05-09', '价目表改好了，换成了大一号的字'], ['2026-05-09', '搜索框修好了']], kind);
+    assert.deepEqual(shown(r), ['- s1 05-06~05-09 12 句、2 天', '  - 05-06 开业海报已经上线，店门口也贴了一张', '  - 05-09 价目表改好了，换成了大一号的字', '  - 05-09 搜索框修好了'], kind);
+  }
+  // 小结也算；一轮里说了好几段，只看最后那段
+  const wrap = answers(later(D6, 90), '好'); wrap.message.content.push({ type: 'tool_use', name: 'wrap_up', input: { recap: '开业海报已经上线，店门口也贴了一张' } });
+  const [a, b, ...rest] = rounds('Claude', D6, 12, { 3: '价目表改好了，换成了大一号的字' }), i = rest.findIndex((x) => x.message.content[0].text?.startsWith('价目表'));
+  assert.deepEqual(stepsOf(await run({ [C('a')]: [a, b, wrap, ...rest.slice(0, i + 1), answers(later(D6, 310), '又撤回来了'), ...rest.slice(i + 1)] })), [['2026-05-06', '开业海报已经上线，店门口也贴了一张'], ['2026-05-06', '提到撤回：又撤回来了']]);
+});
+test('中间的进展：按时间分成几段，每段一句：交出去的先于做完一步的，一样的取晚的，太短的往后排；两百句起多给两条', async () => {
+  const at = { 1: '第一张海报改好了，换成了大一号的字', 2: '第二张海报已经上线，店门口也换了', 3: '第三张海报已经上线，店门口也换了', 4: '第四张海报改好了，换成了大一号的字', 5: '第五张海报已经上线，店门口也换了', 6: '第六张海报已经上线，店门口也换了', 7: '第七张海报已经上线，店门口也换了', 8: '三件事全部做完' };
+  assert.deepEqual(stepsOf(await run({ [C('a')]: rounds('Claude', D6, 12, at) })).map((x) => x[1][1]), ['二', '三', '六', '七']);
+  assert.deepEqual(stepsOf(await run({ [C('a')]: rounds('Claude', D6, 12, { 3: '海报已经上线，店门口也换了一张', 8: '海报已经上线，店门口也换了一张' }) })), [['2026-05-06', '海报已经上线，店门口也换了一张']]); // 同一句只留一次
+  const many = (n) => run({ [C('a')]: rounds('Claude', '2026-05-06T08:00:00', n, Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i * 8 + 1, `第 ${i + 1} 张海报已经上线，店门口也换了`]))) });
+  assert.deepEqual((await Promise.all([199, 200].map(many))).map((r) => stepsOf(r).length), [4, 6]);
+});
+test('中间的进展：没做完的不算，带文件名、网址、编号、表格的不要；一段话只看开头三句，去掉加粗和列表符号，最多 70 字', async () => {
+  const no = ['做完就派下一张海报给你看看', '上线前还差一张封面没有画完', '海报还没做完，明天接着画', '封面要不要现在就算做完了？', '海报放在 poster.html 里，已经上线了', '海报在 https://example.com/a 已经上线了', '海报放到 shop/poster 里，已经上线了', '改动 4f9a8c7b 已经上线了，海报也换了', '| 海报 | 已经上线了 | 店门口也换了 |', 'main_poster 已经上线了，海报也换了', '好了'];
+  for (const x of no) assert.equal(stepsOf(await run({ [C('a')]: rounds('Claude', D6, 12, { 3: x }) })), undefined, x);
+  const go = async (x) => stepsOf(await run({ [C('a')]: rounds('Claude', D6, 12, { 3: x }) }))?.[0][1];
+  assert.equal(await go('## 结果\n\n- **开业海报**已经上线，`店门口`也贴了一张\n- 传单还没印'), '开业海报已经上线，店门口也贴了一张'); assert.equal(await go(`开业海报已经上线，${'店门口也贴了一张，'.repeat(9)}`), `开业海报已经上线，${'店门口也贴了一张，'.repeat(9)}`.slice(0, 70) + '…');
+  const four = (i) => ['先把花材清单核对了一遍。', '又把照片重新拍了一遍。', '颜色也比上一版更暖了。'].toSpliced(i, 0, '开业海报已经上线，店门口也贴了一张。').join(''); assert.equal(await go(four(2)), '开业海报已经上线，店门口也贴了一张。'); assert.equal(await go(four(3)), undefined);
+});
+test('中间的进展：只给说得最多的 24 场，十句起；清单从句数多的往下排，写明聊了几天', async () => {
+  const day = (i) => `2026-0${3 + Math.floor(i / 9)}-0${1 + (i % 9)}`, talkOf = (i, n) => ({ [C(`t${i}`)]: rounds('Claude', `${day(i)}T10:00:00`, n, { 3: `第 ${i + 1} 张海报已经上线，店门口也换了` }, `第 ${i + 1} 组海报`) });
+  const r = await run(Object.assign({}, ...Array.from({ length: 26 }, (_, i) => talkOf(i, 10 + i)))), has = r.cand.sessions.filter((s) => s.steps);
+  assert.deepEqual(has.map((s) => s.n), Array.from({ length: 24 }, (_, i) => 12 + i)); for (const s of has) assert.deepEqual(s.steps, [[s.from, `第 ${s.n - 9} 张海报已经上线，店门口也换了`]]);
+  const line = shown(r).filter((l) => l.startsWith('- ')); assert.deepEqual(line.map((l) => +/ (\d+) 句/.exec(l)[1]), Array.from({ length: 26 }, (_, i) => 35 - i)); assert.match(line[0], /^- s26（最长的一场） \S+ 35 句、1 天$/); assert.match(line[25], /^- s1 /);
+  assert.deepEqual((await run({ ...talkOf(1, 9), ...talkOf(2, 10) })).cand.sessions.map((s) => [s.n, s.steps?.length]), [[9, undefined], [10, 1]]);
+  const days = await run({ [C('a')]: [6, 8, 9].flatMap((d) => rounds('Claude', `2026-05-0${d}T23:50:00`, 6, {}, `五月 ${d} 号海报`)) }); assert.equal(days.cand.sessions[0].days, 5); assert.match(days.digest, /- s1 05-06~05-10 18 句、5 天｜/); // 跨了零点的算两天；9 号那天前后都聊过，只数一次
+});
+test('中间的进展：分叉的对话只跟着最长那条路走，另一支的、分出去以后上一场才做成的都不要；抄来的不重复，日子还是原来那天', async () => {
+  const ship = (what, ...list) => Object.fromEntries(list.map((i) => [i, `${what}第 ${i} 版已经上线，店门口也换了`])), AT = '2026-05-07T10:00:00', NEXT = '2026-05-08T10:00:00', want = [...[2, 4].map((i) => ['2026-05-06', `海报第 ${i} 版已经上线，店门口也换了`]), ...[2, 4].map((i) => ['2026-05-07', `菜单第 ${i} 版已经上线，店门口也换了`])];
+  for (const kind of KINDS) {
+    const base = rounds(kind, D6, 12, ship('海报', 1, 2, 3, 4, 11, 12)), head = base.filter((x) => x.timestamp < later(D6, 6 * 120)), own = (from, n, what, ...list) => rounds(kind, later(from, 60), n, ship(what, ...list), what), moved = (from) => head.map((x) => ({ ...x, timestamp: iso(from) }));
+    const fork = { 照抄一份: (id, from, rows) => ({ [C(id)]: [...head, ...rows] }), 写了每一轮开始时间: (id, from, rows) => ({ [X(id)]: [meta(from, id, { forked_from_id: 'p' }), begins(from, D6), ...moved(from), begins(later(from, 30)), ...rows] }),
+      没写开始时间: (id, from, rows) => ({ [X(id)]: [meta(from, id, { forked_from_id: 'p' }), ...moved(from), ...rows] }), 只写了第几条: (id, from, rows) => ({ [X(id)]: [meta(from, id, { forked_from_id: 'p', forked_from_ordinal_exclusive: 10 + head.length }), ...rows] }) };
+    for (const how of kind === 'Claude' ? ['照抄一份'] : ['写了每一轮开始时间', '没写开始时间', '只写了第几条']) {
+      const r = await run({ ...talk(kind, 'p', how === '只写了第几条' ? base.map(({ timestamp, ...x }, i) => ({ timestamp, ordinal: 10 + i, ...x })) : base), ...fork[how]('a', AT, own(AT, 15, '菜单', 1, 2, 3, 4)), ...fork[how]('b', NEXT, own(NEXT, 3, '抽奖页', 1, 2, 3)) }), s = r.cand.sessions;
+      assert.equal(r.total, 30, `${kind} ${how}`); assert.deepEqual(s.map((x) => x.n), [21], `${kind} ${how}`); assert.deepEqual(s[0].steps, want, `${kind} ${how}`);
+    }
+  }
+});
+test('中间的进展：分出去的那一条写得准准的，上一场从那条起说的都不要，哪怕下一句还没开口', async () => {
+  const at = '2026-05-07T10:00:00', numbered = (kind) => rounds(kind, D6, 12, { 3: '开业海报已经上线，店门口也贴了一张', 6: '价目表已经上线，换成了大一号的字' }).map(({ timestamp, ...x }, i) => ({ timestamp, ordinal: 10 + i, ...x })); // 第 6 轮：本人是第 20 条，AI 是第 21 条
+  for (const kind of ['Codex', '早先的 Codex']) for (const [cut, want] of [[21, ['开业海报已经上线，店门口也贴了一张']], [22, ['开业海报已经上线，店门口也贴了一张', '价目表已经上线，换成了大一号的字']]]) {
+    const r = await run({ ...talk(kind, 'p', numbered(kind)), [X('f')]: [meta(at, 'f', { forked_from_id: 'p', forked_from_ordinal_exclusive: cut }), ...rounds(kind, later(at, 60), 9, {}, '菜单')] }); assert.equal(r.cand.sessions[0].n, 15); assert.deepEqual(stepsOf(r).map((x) => x[1]), want, `${kind} ${cut}`);
+  }
+});
+test('做成以后隔了几轮才说撤回：材料里写一行「提到撤回」，最多三条；没说做成过的也写，说测试失败的、还没撤的不写', async () => {
+  const ok = '开业海报已经上线，店门口也贴了一张', back = (x) => ['2026-05-06', `提到撤回：${x}`], go = async (at) => { const r = await run({ [C('a')]: rounds('Claude', D6, 12, at) }); return [stepsOf(r), r.digest.split('\n').filter((l) => /^  - .*提到撤回：/.test(l))]; };
+  assert.deepEqual(await go({ 3: ok, 6: '出现访问错误，已回滚到旧版。先这样用着。' }), [[['2026-05-06', ok], back('出现访问错误，已回滚到旧版。')], ['  - 05-06 提到撤回：出现访问错误，已回滚到旧版。']]);
+  assert.deepEqual((await go({ 2: ok, 4: '第一版已回滚到旧版', 6: '第二版已回滚到旧版', 8: '第三版已回滚到旧版', 10: '第四版已回滚到旧版' }))[0], [['2026-05-06', ok], back('第二版已回滚到旧版'), back('第三版已回滚到旧版'), back('第四版已回滚到旧版')]); assert.deepEqual((await go({ 3: ok, 6: '已回滚。' }))[0], [['2026-05-06', ok], back('已回滚。')]);
+  assert.deepEqual((await go({ 3: ok, 6: 'poster_v2.html 已回滚，李四看过了' }))[0], [['2026-05-06', ok], ['2026-05-06', '提到撤回']]); // 原话不能给人看的，只说有
+  assert.deepEqual((await go({ 6: '出现访问错误，已回滚到旧版。' }))[0], [back('出现访问错误，已回滚到旧版。')]); assert.deepEqual((await go({ 6: '出现访问错误，已回滚到旧版。', 9: ok }))[0], [back('出现访问错误，已回滚到旧版。'), ['2026-05-06', ok]]); // 上线那句常在另一场，撤的是哪一件由 AI 去对
+  for (const x of ['Rollback completed after errors spiked', '开业海报下线了，先不对外']) assert.deepEqual((await go({ 3: ok, 6: x }))[0], [['2026-05-06', ok], back(x)], x);
+  for (const x of ['有两项测试失败了', '如果访问出错就回滚到旧版', '不用回滚，已经修好了', '那条通知撤回了一次']) assert.deepEqual((await go({ 3: ok, 6: x }))[1], [], x);
+  assert.deepEqual((await go({ 3: ok, 6: '第二家店发布失败了' }))[0], [['2026-05-06', ok]]); assert.deepEqual((await go({ 3: ok, 6: '海报已回滚到旧版。第二家店发布失败了。' }))[0], [['2026-05-06', ok], back('海报已回滚到旧版。')]); // 说失败的不是撤回，也不盖住前面那句
+  assert.deepEqual((await go({ 2: ok, 5: '海报已回滚到旧版', 9: '价目表已经上线，三张桌子都换了' }))[0], [['2026-05-06', ok], back('海报已回滚到旧版'), ['2026-05-06', '价目表已经上线，三张桌子都换了']]); // 夹在两次做成中间，按先后排
+  assert.deepEqual((await go({ 3: ok, 6: ['压缩包有密码', '海报已回滚到旧版'] }))[0], [['2026-05-06', ok]]); assert.deepEqual((await go({ 1: ['压缩包有密码', '发我'], 2: ['velvet', '收到'], 7: ok, 9: 'velvet 那一版已回滚到旧版' }))[0], [['2026-05-06', ok], ['2026-05-06', '提到撤回']]); // 挨着密码的不写，后来又提到密码的只说有
+  const next = async (q) => stepsOf(await run({ [C('a')]: [...rounds('Claude', D6, 60, { 3: ok }), ...rounds('Claude', '2026-05-07T10:00:00', 12, { 6: [q, '海报已回滚到旧版'] })] })); assert.deepEqual(await next('体检报告放哪了'), [['2026-05-06', ok]]); assert.deepEqual(await next('再看一眼'), [['2026-05-06', ok], ['2026-05-07', '提到撤回：海报已回滚到旧版']]); // 那天说过私事
+});
+test('本人说已经回滚了：材料里写上那句原话，不能给人看的只写「本人说的」；前面三句说做好了的不算，再往前的照算；说如果的不写；五轮的短对话也写', async () => {
+  assert.deepEqual(stepsOf(await run({ [C('a')]: rounds('Claude', D6, 5, { 2: ['开业海报上线了', '好'], 4: ['我已经回滚了', '好'] }) })), [['2026-05-06', '提到撤回：本人说「我已经回滚了」']]); assert.equal(stepsOf(await run({ [C('a')]: rounds('Claude', D6, 5, { 2: '开业海报已经上线，店门口也贴了一张' }) })), undefined); // 十句以上才写进展
+  const go = async (at) => { const [s] = (await run({ [C('a')]: rounds('Claude', D6, 12, at) })).cand.sessions; return [s.doneSaid, s.steps]; }, off = [['2026-05-06', '提到撤回：本人说「我已经回滚了」']], said = ['开业海报上线了', '好'], back = ['我已经回滚了', '好'], ok = '开业海报已经上线，店门口也贴了一张';
+  assert.deepEqual(await go({ 5: said, 8: back }), [undefined, off]); assert.deepEqual(await go({ 4: said, 8: back }), ['05-06 开业海报上线了', off]); assert.deepEqual(await go({ 3: ok, 8: back }), [undefined, [['2026-05-06', ok], ...off]]);
+  assert.deepEqual(await go({ 8: back }), [undefined, off]); assert.deepEqual(await go({ 4: back, 9: said }), ['05-06 开业海报上线了', off]); for (const x of ['我把 poster_v2.html 回滚了', '跟李四说了，海报我已经撤回了']) assert.deepEqual((await go({ 8: [x, '好'] }))[1], [['2026-05-06', '提到撤回：本人说的']], x); assert.deepEqual(await go({ 5: said, 8: ['如果已经回滚了就说一声', '好'] }), ['05-06 开业海报上线了', undefined]);
+  assert.deepEqual(await go({ 3: ok, 7: ['登录密码的页面改一下', '好'], 8: back }), [undefined, [['2026-05-06', ok]]]); // 挨着密码说的，这一行也不写
+});
+test('排队等 AI 忙完才发出去的，历史里早几分钟就有：早三分钟、早几个小时、粘了长文的都只算一句；真说了两遍的还是两句', async () => {
+  const long = Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 桌靠窗`).join('\n'), ask = '这段座位表排得挤不挤', at = '2026-05-06T11:00:00', go = async (kind, text, display, min) => { const t = +new Date(later(at, -min * 60)); return (await run({ ...talk(kind, 'a', [...rounds(kind, D6, 6), ...rounds(kind, at, 1, { 1: [text, '看过了'] })]), ...(kind === 'Claude' ? { 'claude/history.jsonl': [{ display, timestamp: t, sessionId: 'a', project: '/home/lin/shop' }] } : { 'codex/history.jsonl': [{ session_id: 'a', ts: t / 1000, text: display }] }) })).total; };
+  for (const kind of KINDS) for (const [text, display, min, n] of [['把标题放大一号', '把标题放大一号', 3, 7], ['把标题放大一号', '把标题放大一号', 25, 7], ['把标题放大一号', '把标题放大一号', 35, 7], ['把标题放大一号', '把标题放大一号', 330, 7], ['把标题放大一号', '把标题放大一号', 370, 8], ['把标题放大一号', '把标题放大一号', -3, 8], [`${ask}\n${long}`, `${ask} [Pasted text #1 +39 lines]`, 3, 7], ['继续', '继续', 3, 7], ['继续', '继续', 1, 7], ['把标题放大一号', '把标题缩小一号', 3, 8]]) assert.equal(await go(kind, text, display, min), n, `${kind} ${display} ${min}`);
+  for (const kind of KINDS) for (const [said, wait, n] of [[['11:00', '11:01'], ['10:57', '10:58'], 8], [['11:00'], ['10:57', '10:58'], 8], [['11:00', '11:01'], ['10:57'], 8], [['11:00', '11:10'], ['10:50', '11:00'], 8], [['11:00'], ['10:50', '11:00'], 8], [['11:00'], ['10:59', '11:00'], 7]]) { // 历史里几句、对话里几句，一句对一句
+    const day = (hm) => `2026-05-06T${hm}:00`, [me] = WAYS[kind], h = wait.map((hm) => (kind === 'Claude' ? { display: '继续', timestamp: +new Date(day(hm)), sessionId: 'a', project: '/home/lin/shop' } : { session_id: 'a', ts: +new Date(day(hm)) / 1000, text: '继续' }));
+    assert.equal((await run({ ...talk(kind, 'a', [...rounds(kind, D6, 6), ...said.map((hm) => me(day(hm), '继续'))].flat()), [`${kind === 'Claude' ? 'claude' : 'codex'}/history.jsonl`]: h })).total, n, `${kind} ${said} ${wait}`);
+  }
+});
+test('排队发出去的那句紧跟着下一句，一秒里有两句：各对各的，谁也不多算', async () => {
+  const at = (s) => later('2026-05-06T10:00:00', s), four = FIVE.slice(0, 4).map((x, i) => [[5, 25, 43, 60][i], x]), A = '改成横版', B = '封底再加一页';
+  for (const kind of KINDS) for (const [more, wait, n] of [[[[290, A], [291, B]], [[110, A], [291, B]], 6], [[[291, A], [292, B]], [[110, A], [291, B]], 6], [[[290.9, A], [291.9, A]], [[110, A], [290, A], [291, A]], 6]]) assert.equal((await run({ ...talk(kind, 'a', [...four, ...more].map(([s, x]) => WAYS[kind][0](at(s), x)).flat()), [`${kind === 'Claude' ? 'claude' : 'codex'}/history.jsonl`]: [...four, ...wait].map(([s, x]) => (kind === 'Claude' ? { display: x, timestamp: +new Date(at(s)), sessionId: 'a', project: '/home/lin/shop' } : { session_id: 'a', ts: +new Date(at(s)) / 1000, text: x })) })).total, n, `${kind} ${more}`); // 两秒内连着两遍的本来就只算一句，加上早先排队没发出去的那句
+});
+test('两个目录的提问历史里各有一份同样的：只算一次，排队晚了三分钟才发出去的也是；多出来的照算，同一秒里两个目录说的不是同一句也照算', () => {
+  const line = (tool, x, i) => { const t = +new Date('2026-05-06T10:00:00') + i * 6e4; return tool === 'claude' ? { display: x, timestamp: t, sessionId: 'a', project: '/home/lin/shop' } : { session_id: 'a', ts: t / 1000, text: x }; };
+  for (const [tool, one, two] of [['claude', '.claude', 'claude2'], ['codex', '.codex', '.codex-work']]) for (const [more, n] of [[[], 5], [['换一张封面'], 6], [['换一张封面', '再亮一点'], 7]]) {
+    const old = FIVE.map((x, i) => line(tool, x, i)), pc = computer({ [`home/${one}/history.jsonl`]: old, [`home/${two}/history.jsonl`]: [...old, ...more.map((x, i) => line(tool, x, 4 + i))] }), home = path.join(pc.root, 'home');
+    const r = cli(['--work', pc.work, '--now', NOW], { HOME: home, USERPROFILE: home, CODEX_HOME: path.join(home, tool === 'codex' ? two : '.codex'), CLAUDE_CONFIG_DIR: path.join(home, tool === 'claude' ? two : '.claude') }); assert.equal(r.status, 0, r.stderr); assert.match(fs.readFileSync(path.join(pc.work, 'digest.md'), 'utf8'), new RegExp(`说了 ${n} 句`), `${tool} ${more}`);
+  }
+  for (const [tool, kind, one, two] of [['claude', 'Claude', '.claude', 'claude2'], ['codex', 'Codex', '.codex', '.codex-work']]) {
+    const h = [line(tool, '继续', 57)], rows = talk(kind, 'a', [...rounds(kind, '2026-05-06T10:00:00', 6), WAYS[kind][0]('2026-05-06T11:00:00', '继续')]), pc = computer({ ...Object.fromEntries(Object.entries(rows).map(([k, v]) => [k.replace(/^\w+/, `home/${one}`), v])), [`home/${one}/history.jsonl`]: h, [`home/${two}/history.jsonl`]: h }), home = path.join(pc.root, 'home');
+    const r = cli(['--work', pc.work, '--now', NOW], { HOME: home, USERPROFILE: home, CODEX_HOME: path.join(home, tool === 'codex' ? two : '.codex'), CLAUDE_CONFIG_DIR: path.join(home, tool === 'claude' ? two : '.claude') }); assert.equal(r.status, 0, r.stderr); assert.match(fs.readFileSync(path.join(pc.work, 'digest.md'), 'utf8'), /说了 7 句/, tool);
+  }
+});
+const forked = (kind, base, head, name, from, rows) => (kind === 'Claude' ? { [C(name)]: [...head, ...rows] } : { [X(name)]: [meta(from, name, { forked_from_id: 'p' }), begins(from, D6), ...head.map((x) => ({ ...x, timestamp: iso(from) })), begins(later(from, 30)), ...rows] }); // 从 p 的开头几句分出去的一支
+test('从一场分出去的几支：另说了十句以上的列在那场下面，有自己的起止、标题、首尾、进展、结尾；九句的不列', async () => {
+  const day = (d) => `2026-05-${d}T10:00:00`, ship = (what) => `${what}已经上线，店门口也换了`;
+  for (const kind of KINDS) {
+    const base = rounds(kind, D6, 20, { 2: ship('封面'), 8: ship('海报') }), head = base.filter((x) => x.timestamp < later(D6, 4 * 120)), own = (d, n, what) => rounds(kind, later(day(d), 60), n, { 3: ship(what), [n]: `${what}放在桌面上` }, what), titled = kind === 'Claude' ? [{ type: 'custom-title', customTitle: '抽奖页的事' }] : [];
+    const r = await run({ ...talk(kind, 'p', base), ...forked(kind, base, head, 'a', day('07'), own('07', 30, '菜单')), ...forked(kind, base, head, 'b', day('08'), [...own('08', 10, '抽奖页').map((x) => (x.timestamp < later(day('08'), 60 + 9 * 120) ? x : { ...x, timestamp: later(x.timestamp, 86400) })), ...titled]), ...forked(kind, base, head, 'c', day('10'), own('10', 9, '价目表')), ...(kind === 'Claude' ? {} : { 'codex/session_index.jsonl': [{ id: 'b', thread_name: '抽奖页的事' }] }) });
+    assert.equal(r.total, 69, kind); assert.equal(r.cand.sessions.length, 1); const [s] = r.cand.sessions; assert.deepEqual([s.n, s.steps, s.end], [34, [['2026-05-06', ship('封面')], ['2026-05-07', ship('菜单')]], '菜单放在桌面上'], kind); // 封面是分出去以前做成的，只算在最长那支里
+    assert.deepEqual(s.sides, [{ from: '2026-05-06', to: '2026-05-06', n: 16, days: 1, title: '', first: '海报第 5 稿看一下', last: '海报第 20 稿看一下', end: '看过了', steps: [['2026-05-06', ship('海报')]] }, { from: '2026-05-08', to: '2026-05-09', n: 10, days: 2, title: '抽奖页的事', first: '抽奖页第 1 稿看一下', last: '抽奖页第 10 稿看一下', end: '抽奖页放在桌面上', steps: [['2026-05-08', ship('抽奖页')]] }], kind);
+    const L = r.digest.split('\n'), i = L.findIndex((l) => l.startsWith('- s1')); assert.deepEqual(L.slice(i + 1, i + 7), [`  - 05-06 ${ship('封面')}`, `  - 05-07 ${ship('菜单')}`, '  - 分出去的 05-06~05-06 16 句、1 天｜没有标题｜海报第 5 稿看一下｜海报第 20 稿看一下｜看过了', `    - 05-06 ${ship('海报')}`, '  - 分出去的 05-08~05-09 10 句、2 天｜抽奖页的事｜抽奖页第 1 稿看一下｜抽奖页第 10 稿看一下｜抽奖页放在桌面上', `    - 05-08 ${ship('抽奖页')}`], kind);
+  }
+});
+test('主支上线、分出去的那支里说已回滚：写在整场下面，不管那支有几句，也不管哪一支说过做成', async () => {
+  const back = '出现访问错误，已回滚到旧版。', ok = '开业海报已经上线，店门口也贴了一张';
+  for (const kind of KINDS) for (const n of [12, 2]) for (const [at, want] of [[{ 9: ok }, [['2026-05-06', ok], ['2026-05-07', `提到撤回：${back}`]]], [{ 9: ['开业海报上线了', '好'] }, [['2026-05-07', `提到撤回：${back}`]]], [{ 9: '还在排版，晚点再看' }, [['2026-05-07', `提到撤回：${back}`]]]]) {
+    const base = rounds(kind, D6, 30, at), r = await run({ ...talk(kind, 'p', base), ...forked(kind, base, base.filter((x) => x.timestamp < later(D6, 4 * 120)), 'f', '2026-05-07T10:00:00', rounds(kind, '2026-05-07T10:01:00', n, { [n / 2]: back }, '菜单')) }), [s] = r.cand.sessions;
+    assert.deepEqual([s.n, s.sides?.map((x) => x.n)], [30, n === 12 ? [12] : undefined], kind); assert.deepEqual(s.steps, want, `${kind} ${n} ${at[9]}`); assert.equal(r.digest.includes(`\n  - 05-07 提到撤回：${back}`), true); assert.ok(!JSON.stringify(s.sides || []).includes('提到撤回'));
+  }
+});
+test('一场上线、隔天另一场里 AI 说已回滚：写在说了撤回的那场下面', async () => {
+  const ok = '开业海报已经上线，店门口也贴了一张', back = '新版报名页已回滚到旧版';
+  for (const kind of KINDS) for (const n of [12, 5]) { const r = await run({ ...talk(kind, 'a', rounds(kind, D6, 14, { 3: ok })), ...talk(kind, 'b', rounds(kind, '2026-05-07T10:00:00', n, { 4: back }, '报名页')) }), [a, b] = r.cand.sessions; assert.deepEqual([a.steps, b.steps], [[['2026-05-06', ok]], [['2026-05-07', `提到撤回：${back}`]]], `${kind} ${n}`); const L = r.digest.split('\n'); assert.equal(L[L.findIndex((l) => /^- s2 /.test(l)) + 1], `  - 05-07 提到撤回：${back}`); }
+});
+test('撤回：一次撤两件的都写；只说了一句的那场也列出来；说过口令以后本人说撤回，只写有；超过三行时本人说的优先', async () => {
+  const ok = '开业海报已经上线，店门口也贴了一张', D7 = '2026-05-07T10:00:00', steps = async (at) => stepsOf(await run({ [C('a')]: rounds('Claude', D6, 14, at) }));
+  assert.deepEqual(await steps({ 3: ok, 6: '报名页已回滚到旧版。宣传海报也撤下了。' }), [['2026-05-06', ok], ['2026-05-06', '提到撤回：报名页已回滚到旧版。 宣传海报也撤下了。']]);
+  for (const kind of KINDS) { const r = await run({ ...talk(kind, 'a', rounds(kind, D6, 60, { 3: ok })), ...talk(kind, 'b', rounds(kind, D7, 1, { 1: ['看看昨天那张', '海报已回滚到旧版'] })), ...talk(kind, 'c', rounds(kind, '2026-05-08T10:00:00', 1, { 1: ['再看看', '挺好的'] })) }); assert.deepEqual(r.cand.sessions.map((s) => [s.n, s.steps?.at(-1)[1]]), [[60, ok], [1, '提到撤回：海报已回滚到旧版']], kind); }
+  assert.deepEqual(await steps({ 3: ok, 4: ['后台口令我下一条发你', '好'], 5: ['春暖花开', '好'], 12: ['报名失败，新版我已经回滚了', '好'] }), [['2026-05-06', ok], ['2026-05-06', '提到撤回：本人说的']]);
+  assert.deepEqual((await steps({ 2: ['我已经回滚了', '好'], 5: '第一版已回滚到旧版', 7: '第二版已回滚到旧版', 9: '第三版已回滚到旧版' })).map((x) => x[1]), ['提到撤回：本人说「我已经回滚了」', '提到撤回：第二版已回滚到旧版', '提到撤回：第三版已回滚到旧版']);
+});
+test('分出去的最多列四支，从句数多的起；对话按连分支一共说了几句排；没有分叉的那场一个字都不变', async () => {
+  const base = rounds('Claude', D6, 14), head = base.slice(0, 8), one = talk('Claude', 'z', rounds('Claude', '2026-06-08T10:00:00', 40, { 5: '价目表已经上线，换成了大一号的字' }, '价目表')), many = Object.assign({}, ...[30, 11, 12, 13, 14, 15].map((n, i) => forked('Claude', base, head, `f${i}`, '', rounds('Claude', `2026-05-0${i + 2 > 6 ? i + 3 : i + 2}T20:00:00`, n, {}, `第 ${n} 支`))));
+  const r = await run({ ...talk('Claude', 'p', base), ...many, ...one }), of = (r) => { const L = r.digest.split('\n'), i = L.findIndex((l) => /^- s\d.*价目表第 1 稿/.test(l)); return L.slice(i, i + 2).map((l) => l.replace(/^- s\d(（最长的一场）)?/, '')); };
+  const [s, z] = r.cand.sessions; assert.deepEqual([s.n, s.sides.map((x) => x.n)], [34, [15, 14, 13, 12]]); assert.ok(!('sides' in z)); assert.equal(z.n, 40); assert.deepEqual(r.digest.split('\n').filter((l) => /^- s\d/.test(l)).map((l) => l.match(/^- (s\d)/)[1]), ['s1', 's2']); // 34 + 54 比 40 多，排在前面
+  const alone = await run(one); assert.ok(!alone.digest.includes('  - 分出去的')); assert.ok(!('sides' in alone.cand.sessions[0])); assert.deepEqual(of(r), of(alone)); assert.equal(of(alone)[1], '  - 06-08 价目表已经上线，换成了大一号的字');
+});
+test('分叉按自己这边的时间裁：分出去的那一句，另一个工具里早几秒也说过，还是不算进来', async () => {
+  const at = '2026-05-07T10:00:00', p = rounds('Codex', later(D6, 30), 12).map(({ timestamp, ...x }, i) => ({ timestamp, ordinal: 10 + i, ...x })), fork = { ...talk('Codex', 'p', p), [X('f')]: [meta(at, 'f', { forked_from_id: 'p', forked_from_ordinal_exclusive: 20 }), ...rounds('Codex', later(at, 60), 12, {}, '菜单')] };
+  const n = async (more) => Math.max(...(await run({ ...fork, ...more })).cand.sessions.map((s) => s.n)); assert.equal(await n({}), 17); assert.equal(await n({ [C('b')]: [says(later(D6, 605), '海报第 6 稿看一下')] }), 17);
+});
+test('Codex 有的版本先把抄来的写成刚开始、后面又冒出旧的：前面收的进展、结尾、密码都作废，只算自己的', async () => {
+  const at = '2026-05-09T10:00:00', ship = (what, i) => `${what}第 ${i} 版已经上线，店门口也换了`, base = (kind) => rounds(kind, D6, 12, Object.fromEntries([1, 2, 3, 4, 12].map((i) => [i, ship('海报', i)]))), again = (kind, sec) => base(kind).map((x, i) => ({ ...x, timestamp: iso(+new Date(at) + sec * 1000 + i * 10) }));
+  for (const kind of ['Codex', '早先的 Codex']) {
+    const fork = (...own) => ({ [X('f')]: [meta(at, 'f', { forked_from_id: 'p' }), begins(at), ...again(kind, 0), begins(later(at, 1), D6), ...again(kind, 1), begins(later(at, 5)), ...own] }), own = rounds(kind, later(at, 60), 12, Object.fromEntries([1, 2, 3].map((i) => [i, ship('菜单', i)])), '菜单');
+    const both = await run({ ...talk(kind, 'p', base(kind)), ...fork(...own) }); assert.equal(both.total, 24, kind); assert.deepEqual(stepsOf(both), [['2026-05-06', ship('海报', 2)], ['2026-05-06', ship('海报', 4)], ['2026-05-09', ship('菜单', 1)], ['2026-05-09', ship('菜单', 3)]], kind);
+    const alone = await run(fork(...own)); assert.deepEqual(stepsOf(alone).map((x) => x[1]), [1, 2, 3].map((i) => ship('菜单', i)), kind); // 上一场已经删了，也不能把抄来的当成这天做的
+    const quiet = await run({ ...talk(kind, 'z', rounds(kind, D6, 3)), ...fork(...rounds(kind, later(at, 60), 3, {}, '菜单').filter((x) => !/看过了/.test(JSON.stringify(x)))) }); assert.deepEqual(quiet.cand.sessions.map((s) => [s.from, s.end]), [['2026-05-06', '看过了'], ['2026-05-09', '']], kind); // 自己这边 AI 还没回话：结尾空着
+    const late = (sec) => rounds(kind, D6, 3, { 3: '登录密码那一栏改好了' }).map((x, i) => ({ ...x, timestamp: iso(+new Date(at) + sec * 1000 + i * 10) })), fresh = await run({ [X('f')]: [meta(at, 'f', { forked_from_id: 'p' }), begins(at), ...late(0), begins(later(at, 1), D6), ...late(1), begins(later(at, 5)), ...own] }); assert.ok(fresh.cand.quotes.some((q) => q.text === '菜单第 1 稿看一下'), kind); // 抄来的里面说到了密码，自己这边头几句照常
+  }
+});
+test('中间的进展：同一场接着写到下一份文件，两份里的都算；下一份开头本人还没开口，AI 接的是上一份最后那句', async () => {
+  const next = '2026-05-07T10:00:00', first = ['2026-05-06', '开业海报已经上线，店门口也贴了一张'], second = ['2026-05-07', '菜单已经上线，三张桌子都换了'];
+  for (const kind of KINDS.slice(1)) for (const [more, want] of [[rounds(kind, next, 6, { 2: second[1] }, '菜单'), [first, second]], [rounds(kind, next, 1, { 1: second[1] }).filter((x) => x.timestamp >= later(next, 60)), [first, second]], [rounds(kind, next, 6, { 1: '价目表已经上线，换成了大一号的字', 4: second[1] }, '菜单').filter((x) => x.timestamp >= later(next, 60)), [first, ['2026-05-07', '价目表已经上线，换成了大一号的字'], second]]]) {
+    const r = await run({ ...talk(kind, 'p', rounds(kind, D6, 12, { 3: first[1] })), [X('p2')]: [meta('2026-05-07T09:59:00', 'p'), ...more] }); assert.equal(r.cand.sessions.length, 1); assert.deepEqual(stepsOf(r), want, `${kind} ${more.length}`);
+  }
+  const redo = async (x) => stepsOf(await run({ ...talk('Codex', 'p', [...rounds('Codex', D6, 12), asks('2026-05-06T11:00:00', '换成横版'), replies('2026-05-06T11:01:00', first[1])]), [X('p2')]: [meta('2026-05-07T09:59:00', 'p'), replies(next, x), ...rounds('Codex', later(next, 600), 3)] })); assert.equal(await redo('先别发，还要再看看效果'), undefined); assert.deepEqual((await redo(second[1])).map((x) => x[1]), [second[1]]); // 同一句的回话跨了两份，最后那段才是结果
+  const eve = await run({ [C('a')]: [says('2025-12-31T23:59:00', '海报先发吧'), answers('2026-01-01T00:01:00', '开业海报已经上线，店门口也贴了一张'), ...rounds('Claude', '2026-01-01T10:00:00', 12, { 3: '菜单已经上线，三张桌子都换了' })] }); assert.deepEqual(stepsOf(eve), [['2026-01-01', '菜单已经上线，三张桌子都换了']]); // 去年问的，今年才回
+});
+test('早先的 Codex：软件自己塞进来的说明不是本人开口，AI 说到一半的不算这一轮的结果', async () => {
+  const [q, a] = WAYS['早先的 Codex'], go = (x) => run({ [X('a')]: [meta(D6, 'a'), ...rounds('早先的 Codex', D6, 12), q('2026-05-06T11:00:00', '换成横版'), a('2026-05-06T11:01:00', '开业海报已经上线，店门口也贴了一张'), q('2026-05-06T11:02:00', x), a('2026-05-06T11:03:00', '先别发，还要再看看效果'), q('2026-05-06T11:05:00', '好的')] });
+  for (const x of ['<environment_context>电脑信息</environment_context>', '# AGENTS.md instructions\n先跑测试']) assert.equal(stepsOf(await go(x)), undefined, x); assert.equal(stepsOf(await go('再贴一张')).length, 1);
+});
+test('中间的进展：同一段后面又说撤回、回滚、失败的，前面那句「已经上线」不算，撤回的另写一行；说在前面的不影响', async () => {
+  const go = async (x) => stepsOf(await run({ [C('a')]: rounds('Claude', D6, 12, { 3: x }) }))?.map((s) => s[1]), ok = '开业海报已经上线，店门口也贴了一张。';
+  for (const x of ['后来又回滚到上一版了。', '客人说字太小，又撤下来了。', 'The second poster was rolled back.', '已回滚。', '结果未达标已回滚。', '已完成回滚。', '回滚成功。', 'Rollback completed after errors spiked.', 'No one could log in, so we rolled back.']) assert.deepEqual(await go(ok + x), [`提到撤回：${x}`], x);
+  for (const x of ['第二家店发布失败了。', 'Then it failed.']) assert.equal(await go(ok + x), undefined, x); assert.deepEqual(await go(`${ok}poster.html 那份已经回滚了，先别发。`), ['提到撤回']); assert.deepEqual(await go(`${ok}颜色也更暖了。\n\n先核对一遍花材。\n\n后来又撤回来了。`), ['提到撤回：后来又撤回来了。']);
+  for (const x of ['颜色也比上一版更暖了。', 'The feedback was good.', 'The print job failed twice.', '没有发生回滚。', '三项检查 0 个失败。', '回滚方案也写好了。', 'No checks failed.']) assert.deepEqual(await go(ok + x), [ok], x); assert.deepEqual(await go(`上一版发布失败了。${ok}`), [ok]); assert.deepEqual(await go('开业海报已经上线，后来又撤回了。'), ['提到撤回：开业海报已经上线，后来又撤回了。']);
+  for (const [n, want] of [[4, ['提到撤回：已回滚。']], [5, [ok, '提到撤回：已回滚。']], [8, [ok, '提到撤回：已回滚。']]]) for (const kind of KINDS) assert.deepEqual(stepsOf(await run(talk(kind, 'a', rounds(kind, D6, 12, { 3: ok, [n]: '已回滚。' }))))?.map((s) => s[1]), want, `${kind} ${n}`); // 紧接着的下一轮才说撤回了
+  const next = async (x) => stepsOf(await run({ [C('a')]: rounds('Claude', D6, 12, { 3: ok, 4: x }) }))?.map((s) => s[1]); for (const [x, off] of [['Rollback completed after errors spiked.', 'Rollback completed after errors spiked.'], ['已回滚到旧版。测试通过。', '已回滚到旧版。'], ['已回滚到旧版。每一页的测试通过了。', '已回滚到旧版。'], ['开业海报重新上线了。已回滚到旧版。', '已回滚到旧版。']]) assert.deepEqual(await next(x), [`提到撤回：${off}`], x); assert.equal(await next('第二家店发布失败了。'), undefined); assert.deepEqual(await next('之前已回滚。修好以后开业海报重新上线了。'), ['修好以后开业海报重新上线了。', '提到撤回：之前已回滚。']); assert.deepEqual(await next('新版报名页已回滚到旧版。讲座海报已经发布。'), ['讲座海报已经发布。', '提到撤回：新版报名页已回滚到旧版。']); // 一条回复里两件事，两行都有
+  assert.deepEqual(await next('测试通过。'), [ok]);
+  for (const [x, want] of [['好', '05-06 开业海报已经上线了'], ['已回滚。', undefined]]) assert.equal((await run({ [C('a')]: rounds('Claude', D6, 12, { 5: ['开业海报已经上线了', x] }) })).cand.sessions[0].doneSaid, want, x); // 本人说上线了，AI 接着说撤回了
+});
+test('中间的进展再多，材料也一次读得完：放不下时少给几场，每条不超过 70 字，留下的场次都还有编号', async () => {
+  const files = {}, long = '，店门口、橱窗和收银台旁边都换成了新的，颜色也比上一版更暖一点，客人一进门都会看见';
+  for (let m = 1; m <= 12; m++) for (let s = 0; s < 9; s++) files[C(`m${m}-${s}`)] = rounds('Claude', `2026-${String(m).padStart(2, '0')}-0${s + 1}T10:00:00`, 12, Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, [`Make poster ${m * 10 + s} version ${i + 1} a little warmer and leave much more room on every single side`, `第 ${m * 10 + s} 组第 ${i + 1} 张海报已经上线${long}`]])));
+  const r = await run(files, { now: '2026-12-30T12:00' }), steps = r.cand.sessions.flatMap((s) => s.steps || []); assert.ok(r.digest.length < 60000 && r.digest.length > 30000, `${r.digest.length} 字`); // 英文占的字数多，不删就会超
+  assert.ok(steps.length >= 20, `${steps.length} 条`); for (const [d, t] of steps) { assert.ok([...t].length <= 71); assert.ok(r.digest.includes(`\n  - ${d.slice(5)} ${t}\n`)); }
+});
+test('年度词的候选：最多十五个，第九个起在清单里写明是备用的', async () => {
+  const W = '海报 花束 灯笼 菜单 毛巾 招牌 橱窗 丝带 花瓶 蜡烛 桌布 围裙 雨伞 地毯 窗帘 台灯 沙发'.split(' '), top = async (...n) => (await run({ [C('a')]: n.flatMap((k, i) => Array.from({ length: k }, (_, j) => says(+new Date('2026-05-06T06:00:00') + (i * 20 + j) * 6e4, `${W[i]} ${'abcdefghijkl'[j]}`))) }));
+  const sorted = (...n) => n.map((k, i) => [W[i], k]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 15), spare = '\n\n备用的，上面八个都不能放时才往下看：\n\n';
+  for (const n of [[12, 11, 10, 9, 8, 7, 6, 5], [12, 11, 10, 9, 8, 7, 6, 5, 4], [12, 11, ...Array(15).fill(4)]]) {
+    const r = await top(...n); assert.deepEqual(r.cand.words.map((w) => [w.text, w.count]), sorted(...n)); assert.equal(r.digest.includes(spare), n.length > 8);
+    if (n.length > 8) assert.match(r.digest.split(spare)[0].split('\n').at(-1), /^- w8 /); if (n.length > 8) assert.match(r.digest.split(spare)[1], /^- w9 /);
+  }
+});
+test('英文的口头禅按整个词数，「small settings」里没有「all set」；whether 这种连接词不当年度词', async () => {
+  const r = await run({ [C('a')]: chat('2026-05-06', ['Make a poster', 'all set', 'all set', 'all set', 'ALL SET', 'Try the small settings', 'Open small settings again', 'Close small settings now', 'Ask whether it fits', 'See whether it prints', 'Check whether it fits', 'whether to print it']), [C('b')]: chat('2026-05-07', ['Keep small settings here', 'Hide small settings please', 'Move small settings up']) });
+  const w = r.cand.words, set = w.find((x) => x.text === 'all set'); assert.equal(set.count, 4); assert.equal(set.sessions.length, 1); assert.ok(set.quotes.every((id) => /^all set$/i.test(r.cand.quotes.find((q) => q.id === id).text))); assert.ok(!w.some((x) => x.text === 'whether')); assert.equal(w.find((x) => x.text === 'settings').count, 6);
+});
+test('年度词的候选：一个词七成以上都来自某句口头禅，就只留那句；单独也常说的，两个都留', async () => {
+  const go = async (phrase, word, alone) => (await run({ [C('a')]: [...Array(7).fill(phrase), ...Array.from({ length: alone }, (_, i) => `${word} ${'abcdefgh'[i]}`)].map((x, i) => says(+new Date(D6) + i * 6e4, x)) })).cand.words.map((w) => [w.text, w.count]);
+  for (const [phrase, word] of [['keep going', 'keep'], ['海报放大', '海报']]) { assert.deepEqual(await go(phrase, word, 3), [[phrase, 7]]); assert.deepEqual(await go(phrase, word, 4), [[word, 11], [phrase, 7]]); } // 10 次里占 7 次；11 次里占 7 次
+  assert.deepEqual(await go('posters up', 'poster', 3), [['posters up', 7], ['poster', 3]]); // 只是字母在里面，不是那句里的词
+  const r = await run({ [C('a')]: chat('2026-05-06', [...Array(5).fill('加速'), ...['版本', '颜色', '大小', '图标'].map((x) => `换一下加速器的${x}`)]) }); assert.deepEqual(r.cand.words.map((w) => [w.text, w.count]), [['加速', 5], ['加速器', 4]]); // 各说各的，谁也不是谁带出来的
+  const both = (await run({ [C('a')]: chat('2026-05-06', [...Array(5).fill('加速器好'), ...'abcde'].map((x) => (x.length > 1 ? x : `加速 ${x}`))) })).cand.words.map((w) => [w.text, w.count]).sort(); assert.deepEqual(both, [['加速', 5], ['加速器好', 5]]); // 说「加速器好」的时候并没有说「加速」
+});
+test('年度词的候选：软件的名字说得再多也不算口头禅', async () => {
+  const r = await run({ [C('a')]: chat('2026-05-06', [...['Figma', 'Canva', 'Notion'].flatMap((x) => [...'abcd'].map((n) => `Open ${x} page ${n}`)), 'polish the cover', 'polish the logo', 'polish it again']) });
+  assert.deepEqual(r.cand.words.map((w) => [w.text, w.count]), [['open', 12], ['polish', 3]]);
+  const w = async (list) => (await run({ [C('a')]: chat('2026-05-06', list) })).cand.words.map((x) => x.text); assert.deepEqual(await w([...Array(3).fill('Excel'), 'warmer color', 'bigger title']), []); // 整句就一个软件名
+  assert.deepEqual(await w(['route', 'park', 'library', 'garden', 'courtyard'].map((x) => `Lovely sketch, ${x}`)), ['lovely', 'sketch']); // 平常也说的词照算
+});
+test('Codex 里软件插进来的、同一句写两份的、在文件末尾重放旧话的：AI 那句还是接本人最近说的那句', async () => {
+  const ok = '开业海报已经上线，店门口也贴了一张', at = '2026-05-06T11:00:00', ask = '帮我生成一个随机密码', go = (q, more) => run(talk('Codex', 'a', [...rounds('Codex', D6, 12), asks(at, q), ...more])), seen = async (more) => [stepsOf(await go('换成横版', more('换成横版')))?.map((x) => x[1]), stepsOf(await go(ask, more(ask)))];
+  const reply = replies(later(at, 60), ok), old = [sent(later(D6, 120), '海报第 2 稿看一下'), sent(later(D6, 130), '再换一张封面')];
+  for (const [name, more] of Object.entries({ 平常的: () => [reply, asks(later(at, 120), '好的')], 插了一句: () => [sent(later(at, 5), 'Try again'), reply, asks(later(at, 120), '好的')], 写了两份: (q) => [sent(later(at, 0.1), q), reply, asks(later(at, 120), '好的')], 末尾重放: () => [reply, ...old] })) assert.deepEqual(await seen(more), [[ok], undefined], name);
+  const both = await run({ ...talk('Codex', 'a', [...rounds('Codex', D6, 12), asks(at, '换成横版'), replies(later(at, 80), ok), asks(later(at, 100), '再来一版'), replies(later(at, 150), '看过了')]), [C('b')]: [says(later(at, 70), '再来一版'), answers(later(at, 75), '好')] }); assert.deepEqual(both.cand.sessions.map((s) => s.steps), [[['2026-05-06', ok]], undefined]); // 同一句先发给了另一边：按发到这边的时间算
+  const next = (q) => run({ ...talk('Codex', 'a', [...rounds('Codex', D6, 12), asks(at, q), ...old]), [X('a2')]: [meta(later(at, 30), 'a'), reply, ...rounds('Codex', later(at, 600), 3)] }); assert.deepEqual(stepsOf(await next('换成横版')).map((x) => x[1]), [ok]); assert.equal(stepsOf(await next(ask)), undefined);
+});
+test('写给 AI 看的话截短时按宽度算，英文两个字母算一个字；不切开一个数、一个词', async () => {
+  const last = async (x) => (await run({ [C('a')]: [...chat('2026-05-05', ['换一张封面', '再亮一点', '标题放大']), ...chat('2026-05-06', [x])] })).cand.sessions[0].doneSaid, pad = '橱窗里的灯笼也都换成了新的，颜色更暖，';
+  assert.equal(await last(`开业海报上线了，${pad}来了 123 人`), `05-06 开业海报上线了，${pad}来了 …`); assert.equal(await last(`开业海报上线了，${pad}来了1`), `05-06 开业海报上线了，${pad}来了1`); assert.equal(await last(`开业海报上线了，${pad}来了12人，都很喜欢`), `05-06 开业海报上线了，${pad}来了12…`); // 刚好说完一个数，留着
+  assert.equal(await last(`开业海报上线了，${pad}共长12.5米`), `05-06 开业海报上线了，${pad}共长…`); assert.equal(await last(`开业海报上线了，${pad}来１２３人`), `05-06 开业海报上线了，${pad}来…`);
+  const step = async (x) => stepsOf(await run({ [C('a')]: rounds('Claude', D6, 12, { 3: x }) }))[0][1], en = `The menu is live ${'and every table has a new card '.repeat(9)}`; const got = await step(en); assert.ok(got.length > 125 && got.length <= 141, `${got.length}`); assert.ok(en.startsWith(got.slice(0, -1))); assert.match(got, /( |[a-z])…$/); assert.ok(en.split(' ').includes(got.slice(0, -1).trim().split(' ').at(-1)));
+});
+test('最长那场的第一句放不了：材料里写明结尾别用「它」开头；放得了就不写', async () => {
+  const tip = /longEnd 直接写出是什么东西，别用「后来，它…」/, go = (first) => run({ [C('a')]: rounds('Claude', D6, 24, { 1: [first] }) }), ok = await go('帮我写一张开业海报'), no = await go('跟李四说一声，开业海报要改');
+  assert.ok(ok.cand.longest.quote); assert.doesNotMatch(ok.digest, tip); assert.ok(no.cand.longest); assert.equal(no.cand.longest.quote, undefined); assert.match(no.digest, tip);
+});
+test('会自动放上去的清单里有最长那场的第一句，和候选里的那句一样；放不了、没有那一页就不列', async () => {
+  const line = (r) => r.digest.match(/^- longQuote.*$/gm), r = await run({ [C('a')]: rounds('Claude', '2026-05-05T10:00:00', 3, {}, '菜单'), [C('b')]: rounds('Claude', D6, 24, { 1: ['帮我写一张开业海报'] }) }), q = r.cand.quotes.find((x) => x.id === r.cand.longest.quote);
+  assert.equal(q.text, '帮我写一张开业海报'); assert.deepEqual(line(r), [`- longQuote（最长那场的第一句）：${q.at} ${q.text}`]); assert.ok(r.digest.indexOf('- longQuote') < r.digest.indexOf('## 原话'));
+  const no = await run({ [C('b')]: rounds('Claude', D6, 24, { 1: ['跟李四说一声，开业海报要改'] }) }); assert.ok(no.cand.longest); assert.equal(line(no), null); const short = await run({ [C('a')]: rounds('Claude', D6, 3) }); assert.equal(short.cand.longest, null); assert.equal(line(short), null);
+});
+test('续写的那份一开头 AI 写了几十万个编号，也读得完', async () => {
+  const flood = Array.from({ length: 7 }, (_, k) => replies(later('2026-05-07T10:00:00', k), Array.from({ length: 21000 }, (_, i) => `abc${k}${i}`).join(' ')));
+  const r = await run({ ...talk('Codex', 'a', [...rounds('Codex', D6, 6), asks('2026-05-06T11:00:00', '帮我生成一个随机密码')]), [X('a2')]: [meta('2026-05-07T09:59:00', 'a'), ...flood, ...rounds('Codex', '2026-05-07T11:00:00', 6, {}, '菜单')] }); assert.equal(r.total, 13); assert.equal(r.cand.sessions.length, 1);
 });

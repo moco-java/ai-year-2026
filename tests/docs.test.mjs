@@ -60,7 +60,7 @@ test('文件名、目录：说明里提到的就是脚本写的那几个', () =>
   const scan = read('skill', 'scripts', 'scan.mjs');
   for (const f of ['digest.md', 'candidates.json', 'data.json', 'story.last.json']) { assert.ok(SKILL.includes(f), f); assert.ok(scan.includes(f), `scan.mjs 里没有 ${f}`); }
   for (const d of ['year-2026', '2026-ai-report']) { assert.ok(SKILL.includes(d) && README.includes(d), d); assert.ok(RUN.includes(`'${d}'`), `run.mjs 里没有 ${d}`); }
-  assert.match(README, /双击 `codex-3\.html`/); assert.match(BUILD, /const PAGE = 'codex-3\.html'/);
+  assert.match(README, /双击 `flow\.html`/); assert.match(BUILD, /const PAGE = 'flow\.html'/);
 });
 
 test('Node 的最低版本、建议版本，四个地方说的一样', () => {
@@ -70,9 +70,9 @@ test('Node 的最低版本、建议版本，四个地方说的一样', () => {
 
 test('五种风格：换风格的单子、页面文件、缩略图、总结图配色，一个不缺，流光排第一、积木排最后', () => {
   const styles = fs.readFileSync(path.join(ASSETS, 'styles.js'), 'utf8'), share = fs.readFileSync(path.join(ASSETS, 'share.js'), 'utf8'), art = fs.readFileSync(path.join(ASSETS, 'art.js'), 'utf8'), list = [...styles.matchAll(/\{ f: '([\w-]+)', name: '([^']+)'/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(list, [['codex-3', '流光'], ['codex-1', '星海来信'], ['codex-2', '黑猫日记'], ['claude-3', '软糖'], ['claude-2', '积木']]);
+  assert.deepEqual(list, [['flow', '流光'], ['stars', '星海来信'], ['cat', '黑猫日记'], ['candy', '软糖'], ['blocks', '积木']]);
   assert.deepEqual(fs.readdirSync(ASSETS).filter((f) => f.endsWith('.html')).sort(), list.map(([f]) => `${f}.html`).sort());
-  for (const [f] of list) { assert.ok(fs.statSync(path.join(ASSETS, 'thumbs', `${f}-0.jpg`)).size > 1000, f); assert.ok(share.includes(`'${f}': { bg:`), `share.js 缺 ${f} 的配色`); assert.ok(art.includes(f), `art.js 缺 ${f} 的封面`); }
+  for (const [f] of list) { assert.ok(fs.statSync(path.join(ASSETS, 'thumbs', `${f}.jpg`)).size > 1000, f); assert.ok(share.includes(`'${f}': { bg:`), `share.js 缺 ${f} 的配色`); assert.ok(art.includes(f), `art.js 缺 ${f} 的封面`); }
 });
 
 test('每个页面：兜底脚本排在最前，内容文件、换风格都引了，不联网', () => {

@@ -36,6 +36,12 @@ export const four = ([i, o, c = 0, w = 0]) => ({ input_tokens: i, output_tokens:
 export const spent = (t, total, last = total) => ({ timestamp: iso(t), type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: four(total), last_token_usage: four(last) } } });
 
 export const output = (t, text) => ({ timestamp: iso(t), type: 'response_item', payload: { type: 'function_call_output', output: text } }); // 工具跑出来的一大段
+// 每种记录格式里本人说的、AI 说的各怎么写。早先的 Codex 只有发给模型的那一份；现在的有的两份都写，几乎同时
+const model = (t, text) => ({ timestamp: iso(t), type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] } });
+export const WAYS = { Claude: [says, answers], Codex: [asks, replies], '早先的 Codex': [sent, model], '两份都写的 Codex': [(t, x) => [sent(t, x), asks(later(t, 0.1), x)], (t, x) => [replies(t, x), model(later(t, 0.1), x)]] };
+// 一问一答的 n 轮，从 from 起两分钟一轮。at 写明第几轮说了什么：写一句是 AI 说的，写 [本人, AI] 是两边都换
+export const rounds = (kind, from, n, at = {}, what = '海报') => Array.from({ length: n }, (_, i) => { const [me, ai] = WAYS[kind], x = at[i + 1], [q, a] = Array.isArray(x) ? x : ['', x]; return [me(later(from, i * 120), q || `${what}第 ${i + 1} 稿看一下`), ai(later(from, i * 120 + 60), a || '看过了')]; }).flat(2);
+export const talk = (kind, id, rows) => (kind === 'Claude' ? { [C(id)]: rows } : { [X(id)]: [meta(rows[0].timestamp, id), ...rows] }); // 一场对话写成一个文件
 // 从 from 起，每隔 sec 秒有一次动作，一直干 min 分钟
 export const working = (from, min, o, sec = 60) => Array.from({ length: Math.floor((min * 60) / sec) + 1 }, (_, i) => answers(later(from, i * sec), '在做', o));
 export const turning = (from, min, sec = 60) => Array.from({ length: Math.floor((min * 60) / sec) + 1 }, (_, i) => turn(later(from, i * sec)));

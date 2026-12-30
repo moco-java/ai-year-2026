@@ -19,15 +19,15 @@ mkdir -p "${P}/skill/scripts" "${P}/skill/assets"
 cp "${PKG}/install.sh" "$P/"
 cp "${PKG}/skill/SKILL.md" "${P}/skill/"
 for f in run scan rules build; do echo 'export {};' > "${P}/skill/scripts/${f}.mjs"; done
-for f in codex-3.html claude-2.html claude-3.html codex-1.html codex-2.html share.js styles.js art.js guard.js; do echo x > "${P}/skill/assets/${f}"; done
-mkdir "${P}/skill/assets/thumbs"; for f in codex-3 codex-1 codex-2 claude-3 claude-2; do echo x > "${P}/skill/assets/thumbs/${f}-0.jpg"; done
+for f in flow.html blocks.html candy.html stars.html cat.html share.js styles.js art.js guard.js; do echo x > "${P}/skill/assets/${f}"; done
+mkdir "${P}/skill/assets/thumbs"; for f in flow stars cat candy blocks; do echo x > "${P}/skill/assets/thumbs/${f}.jpg"; done
 
 inst() { local h="$1"; shift; HOME="$h" /bin/bash "${P}/install.sh" "$@" 2>&1; }   # $1 = HOME
 empty() { [[ -z "$(ls -A "$1")" ]]; }
 
 # 生成网页时要的页面文件，安装时也都要查到，不然装完说没问题、一跑就缺文件
 if [[ -f "${PKG}/skill/scripts/build.mjs" ]]; then
-  for f in $(grep '^const NEED' "${PKG}/skill/scripts/build.mjs" | grep -oE "'[^']+'" | tr -d "'") codex-3.html; do
+  for f in $(grep '^const NEED' "${PKG}/skill/scripts/build.mjs" | grep -oE "'[^']+'" | tr -d "'") flow.html; do
     grep -q "assets/${f}" "${PKG}/install.sh" || fail "build.mjs 要 assets/${f}，install.sh 没查"
   done
 fi
@@ -42,11 +42,11 @@ if inst "${TMP}/h0" --oops >/dev/null; then fail "不认识的参数应当报错
 empty "${TMP}/h0" || fail "参数错时不应写文件"
 
 # 没下载全：少哪个说哪个，一个文件都不动
-mkdir -p "${TMP}/half/.claude"; mv "${P}/skill/assets/thumbs/claude-3-0.jpg" "${TMP}/a.jpg"
+mkdir -p "${TMP}/half/.claude"; mv "${P}/skill/assets/thumbs/candy.jpg" "${TMP}/a.jpg"
 out="$(inst "${TMP}/half")" && fail "少一个文件应当停下"
-echo "$out" | grep -q '里缺: assets/thumbs/claude-3-0.jpg$' || fail "没说少了哪个文件: ${out}"
+echo "$out" | grep -q '里缺: assets/thumbs/candy.jpg$' || fail "没说少了哪个文件: ${out}"
 empty "${TMP}/half/.claude" && [[ ! -e "${TMP}/half/.agents" ]] || fail "少文件时不应动任何东西"
-mv "${TMP}/a.jpg" "${P}/skill/assets/thumbs/claude-3-0.jpg"
+mv "${TMP}/a.jpg" "${P}/skill/assets/thumbs/candy.jpg"
 
 # ---- 1) Node 不满足：必须在动任何文件之前停下 ----
 # 只放安装要用的命令，这样 PATH 里真的没有 node
@@ -116,12 +116,12 @@ inst "$H" >/dev/null || fail "重装失败"
 diff -r "${P}/skill" "${H}/.agents/skills/${SK}" >/dev/null || fail "装进去的和源文件不一样"
 
 # ---- 6) 卸载：技能删干净，用户的网页留着 ----
-mkdir -p "${H}/2026-ai-report"; echo mine > "${H}/2026-ai-report/codex-3.html"
+mkdir -p "${H}/2026-ai-report"; echo mine > "${H}/2026-ai-report/flow.html"
 inst "$H" --uninstall | grep -q '2026-ai-report' || fail "卸载时没说网页留在哪"
 for d in .agents .claude .codex .cursor; do
   [[ ! -e "${H}/${d}/skills/${SK}" && ! -L "${H}/${d}/skills/${SK}" ]] || fail "${d} 有残留"
 done
-[[ -f "${H}/2026-ai-report/codex-3.html" ]] || fail "卸载不应删用户的网页"
+[[ -f "${H}/2026-ai-report/flow.html" ]] || fail "卸载不应删用户的网页"
 if inst "$H" --doctor >/dev/null; then fail "卸载后检查应报问题"; fi
 
 # ---- 7) 同名但不是这个技能的目录：不覆盖、不删 ----
@@ -174,7 +174,7 @@ inst "$H" --uninstall >/dev/null || fail "卸载报错"
 [[ "$(readlink "${H}/.claude/skills/${SK}")" == "/Volumes/没挂上的盘/${SK}" ]] || fail "动了别人的软链"
 
 # ---- 12) 卸载不碰做好的网页和材料，一个字节都不动；重复卸载不报错 ----
-H="${TMP}/keep"; mkdir -p "${H}/.claude" "${H}/.codex" "${H}/2026-ai-report/thumbs" "${H}/.cache/year-2026"; echo 网页 > "${H}/2026-ai-report/codex-3.html"; echo 图 > "${H}/2026-ai-report/thumbs/a.jpg"; echo 材料 > "${H}/.cache/year-2026/digest.md"
+H="${TMP}/keep"; mkdir -p "${H}/.claude" "${H}/.codex" "${H}/2026-ai-report/thumbs" "${H}/.cache/year-2026"; echo 网页 > "${H}/2026-ai-report/flow.html"; echo 图 > "${H}/2026-ai-report/thumbs/a.jpg"; echo 材料 > "${H}/.cache/year-2026/digest.md"
 cp -R "${H}/2026-ai-report" "${TMP}/keep-a"; cp -R "${H}/.cache/year-2026" "${TMP}/keep-b"
 inst "$H" >/dev/null && inst "$H" --uninstall >/dev/null && inst "$H" --uninstall >/dev/null || fail "装、卸、再卸应当都不报错"
 diff -r "${H}/2026-ai-report" "${TMP}/keep-a" && diff -r "${H}/.cache/year-2026" "${TMP}/keep-b" || fail "卸载动了用户的网页或材料"

@@ -1,11 +1,11 @@
 /* 风格切换：五版页面共用。每版只在 <body> 开头引这一行，换风格后停在同一屏。加一版只改 LIST。 */
 (() => {
   const LIST = [
-    { f: 'codex-3', name: '流光', say: '会变形的彩色金属', bg: '#131318f2', fg: '#f6f6f1', on: '#c8ff2e', wash: '#08080a' },
-    { f: 'codex-1', name: '星海来信', say: '从月夜走到日出', bg: '#11164af2', fg: '#fff6dc', on: '#ffdf96', wash: '#0d1240' },
-    { f: 'codex-2', name: '黑猫日记', say: '黑猫陪你翻一遍', bg: '#f5edd8', fg: '#1c1a1f', on: '#ee4f37', wash: '#efe4cb' },
-    { f: 'claude-3', name: '软糖', say: '鼓鼓的糖果字', bg: '#fff6fbf2', fg: '#4a2140', on: '#ee3d78', wash: '#ffd0dc', btn: ['#fff', '#4a2140'] },
-    { f: 'claude-2', name: '积木', say: '一堆彩色拼块', bg: '#1c2b6b', fg: '#fff1dc', on: '#ffc62e', wash: '#ff4a2b', btn: ['#ffc62e', '#1c2b6b'] },
+    { f: 'flow', name: '流光', say: '会变形的彩色金属', bg: '#131318f2', fg: '#f6f6f1', on: '#c8ff2e', wash: '#08080a' },
+    { f: 'stars', name: '星海来信', say: '从月夜走到日出', bg: '#11164af2', fg: '#fff6dc', on: '#ffdf96', wash: '#0d1240' },
+    { f: 'cat', name: '黑猫日记', say: '黑猫陪你翻一遍', bg: '#f5edd8', fg: '#1c1a1f', on: '#ee4f37', wash: '#efe4cb' },
+    { f: 'candy', name: '软糖', say: '鼓鼓的糖果字', bg: '#fff6fbf2', fg: '#4a2140', on: '#ee3d78', wash: '#ffd0dc', btn: ['#fff', '#4a2140'] },
+    { f: 'blocks', name: '积木', say: '一堆彩色拼块', bg: '#1c2b6b', fg: '#fff1dc', on: '#ffc62e', wash: '#ff4a2b', btn: ['#ffc62e', '#1c2b6b'] },
   ];
   const file = decodeURIComponent(location.pathname).split('/').pop().replace(/\.html$/, '');
   const me = LIST.find((x) => x.f === file); if (!me) return;
@@ -23,7 +23,7 @@
 #sw-b:after{content:"";position:absolute;inset:-8px -4px}
 #sw-f{display:flex;gap:10px;pointer-events:auto;flex:none}#sw-f.float{position:fixed;z-index:20;top:max(18px,env(safe-area-inset-top));right:22px}
 #sw-f.float #sw-b{border:0;background:${(me.btn || [])[0]};color:${(me.btn || [])[1]};box-shadow:0 4px 14px #0003}
-header #sw-f{margin-left:auto}#app .sub{white-space:pre-line}#app.tokens .sub{max-width:none;line-height:1.75}#app.days .sub{max-width:none}${me.f === 'codex-2' ? '@media(min-aspect-ratio:1/1){#app.tokens .txt{margin-top:-3.5vh}}' : ''}header #num{margin-left:0}
+header #sw-f{margin-left:auto}#app .sub{white-space:pre-line}#app.tokens .sub{max-width:none;line-height:1.75}#app.days .sub{max-width:none}${me.f === 'cat' ? '@media(min-aspect-ratio:1/1){#app.tokens .txt{margin-top:-3.5vh}}' : ''}header #num{margin-left:0}
 #sw-p{position:fixed;z-index:60;width:264px;max-height:calc(100dvh - 90px);overflow:auto;padding:8px;border-radius:18px;background:${me.bg};color:${me.fg};box-shadow:0 18px 50px #0006;transform-origin:100% 0;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1.2),visibility .18s;cursor:default}
 #sw-p:not(.on){opacity:0;visibility:hidden;transform:scale(.94) translateY(-6px)}
 #sw-p button{display:grid;grid-template-columns:92px 1fr;gap:0 12px;align-items:center;width:100%;padding:7px;border:0;border-radius:12px;background:none;color:inherit;text-align:left;cursor:pointer}
@@ -59,7 +59,7 @@ header #sw-f{margin-left:auto}#app .sub{white-space:pre-line}#app.tokens .sub{ma
     const p = document.createElement('div'); p.id = 'sw-p'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', '换一种风格');
     for (const x of LIST) {
       const o = document.createElement('button'); o.type = 'button'; if (x === me) o.setAttribute('aria-current', 'true');
-      o.innerHTML = `<img src="thumbs/${x.f}-0.jpg?${Date.now()}" alt=""><b>${x.name}</b><span>${x === me ? '正在看' : x.say}</span>`;
+      o.innerHTML = `<img src="thumbs/${x.f}.jpg?${Date.now()}" alt=""><b>${x.name}</b><span>${x === me ? '正在看' : x.say}</span>`;
       o.onclick = (e) => { if (x === me) return open(false); change(x, e); }; p.append(o);
     }
     document.body.append(p);
@@ -102,7 +102,7 @@ header #sw-f{margin-left:auto}#app .sub{white-space:pre-line}#app.tokens .sub{ma
       const tip = document.createElement('div'); tip.className = 't'; tip.textContent = '点「换风格」，五种随你挑'; g.append(tip);
       tip.style.top = `${top + h * rows + gap * (rows - 1) + (phone ? 18 : 24)}px`; if (phone) { tip.style.left = '0'; tip.style.width = 'fit-content'; tip.style.right = '0'; tip.style.margin = '0 auto'; } else tip.style.right = `${side}px`;
       const cards = LIST.map((x, k) => {
-        const c = document.createElement('button'); c.type = 'button'; c.className = 'c'; c.tabIndex = -1; c.setAttribute('aria-label', `换成${x.name}`); c.innerHTML = `<img src="thumbs/${x.f}-0.jpg?${Date.now()}" alt="">`;
+        const c = document.createElement('button'); c.type = 'button'; c.className = 'c'; c.tabIndex = -1; c.setAttribute('aria-label', `换成${x.name}`); c.innerHTML = `<img src="thumbs/${x.f}.jpg?${Date.now()}" alt="">`;
         c.style.cssText = `left:${spot(k).x}px;top:${spot(k).y}px;width:${w}px;height:${h}px`; g.append(c);
         c.onclick = (e) => { e.stopPropagation(); if (x === me) return end(); change(x, e); };
         for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend']) c.addEventListener(t, (e) => e.stopPropagation(), { passive: true });

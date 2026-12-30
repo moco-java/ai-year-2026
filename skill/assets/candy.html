@@ -4537,7 +4537,7 @@ void main(){vec2 d=ends.zw-ends.xy;float l=max(length(d),.001);vec2 u=d/l;half_=
       return paintCover();
     } catch (e) {
       console.warn('总结图顶上的画没画出来，用现成的一张：', e);
-      return window.ART?.['claude-3'] || '';
+      return window.ART?.['candy'] || '';
     } finally {
       look();
       sizeGL();

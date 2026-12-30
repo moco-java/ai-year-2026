@@ -7,11 +7,11 @@
 
   // ---------- 五种风格的配色和字体 ----------
   const SKIN = {
-    'codex-3': { bg: '#08080a', back: '#141419', fg: '#f7f7f2', sub: '#a9a9b0', num: '"Helvetica Neue",Arial,sans-serif', nw: 800, c: ['#fff', '#c8ff2e', '#83facf'], heat: ['#ffffff17', '#2f5d4d', '#4fa384', '#83facf', '#c8ff2e'], line: '#ffffff26', word: '#c8ff2e' },
-    'codex-1': { bg: 'linear-gradient(#0c1244,#232763)', back: '#090d33', fg: '#fff5dc', sub: '#c3c0e4', num: 'Baskerville,Georgia,"Times New Roman",serif', nw: 500, c: ['#ffe4a0', '#ffe4a0', '#ffe4a0'], heat: ['#ffffff17', '#6f6a8f', '#b39c86', '#ffd684', '#fff4c8'], line: '#ffffff2e', word: '#ffe4a0' },
-    'codex-2': { bg: '#f2e8d2', back: '#ee4f37', fg: '#211f24', sub: '#6d6459', num: '"Helvetica Neue",Arial,sans-serif', nw: 900, c: ['#1745da', '#f2432a', '#1745da'], heat: ['#dccfb4', '#a9b7ea', '#6c86e4', '#1745da', '#f2432a'], line: '#211f2430', word: '#f2432a' },
-    'claude-2': { bg: '#ff4a2b', back: '#1c2b6b', fg: '#fff1dc', sub: '#fff1dc', num: 'Fat,"PingFang SC","Microsoft YaHei",sans-serif', nw: 900, c: ['#ff4a2b', '#1c2b6b', '#0d8a5c'], heat: ['#ffffff24', '#8fa0ea', '#ffaec4', '#ffc62e', '#ff4a2b'], line: '#0000', word: '#ffc62e' },
-    'claude-3': { bg: 'linear-gradient(#ffeedd,#ffdfe9)', back: '#f7b9cd', fg: '#4a2140', sub: '#8a5f7d', num: '"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif', nw: 900, c: ['#f0386e', '#f5891f', '#1fb57d'], heat: ['#4a214014', '#8fe0c0', '#5cc8f0', '#ffa63d', '#f0386e'], line: '#0000', word: '#8a4be0' },
+    'flow': { bg: '#08080a', back: '#141419', fg: '#f7f7f2', sub: '#a9a9b0', num: '"Helvetica Neue",Arial,sans-serif', nw: 800, c: ['#fff', '#c8ff2e', '#83facf'], heat: ['#ffffff17', '#2f5d4d', '#4fa384', '#83facf', '#c8ff2e'], line: '#ffffff26', word: '#c8ff2e' },
+    'stars': { bg: 'linear-gradient(#0c1244,#232763)', back: '#090d33', fg: '#fff5dc', sub: '#c3c0e4', num: 'Baskerville,Georgia,"Times New Roman",serif', nw: 500, c: ['#ffe4a0', '#ffe4a0', '#ffe4a0'], heat: ['#ffffff17', '#6f6a8f', '#b39c86', '#ffd684', '#fff4c8'], line: '#ffffff2e', word: '#ffe4a0' },
+    'cat': { bg: '#f2e8d2', back: '#ee4f37', fg: '#211f24', sub: '#6d6459', num: '"Helvetica Neue",Arial,sans-serif', nw: 900, c: ['#1745da', '#f2432a', '#1745da'], heat: ['#dccfb4', '#a9b7ea', '#6c86e4', '#1745da', '#f2432a'], line: '#211f2430', word: '#f2432a' },
+    'blocks': { bg: '#ff4a2b', back: '#1c2b6b', fg: '#fff1dc', sub: '#fff1dc', num: 'Fat,"PingFang SC","Microsoft YaHei",sans-serif', nw: 900, c: ['#ff4a2b', '#1c2b6b', '#0d8a5c'], heat: ['#ffffff24', '#8fa0ea', '#ffaec4', '#ffc62e', '#ff4a2b'], line: '#0000', word: '#ffc62e' },
+    'candy': { bg: 'linear-gradient(#ffeedd,#ffdfe9)', back: '#f7b9cd', fg: '#4a2140', sub: '#8a5f7d', num: '"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif', nw: 900, c: ['#f0386e', '#f5891f', '#1fb57d'], heat: ['#4a214014', '#8fe0c0', '#5cc8f0', '#ffa63d', '#f0386e'], line: '#0000', word: '#8a4be0' },
   };
 
   const css = `
@@ -58,21 +58,21 @@
 .sum.now.nod .wo{display:none}/* 没有年度词、也不放做成的事：整块不出 */
 .sum .late1,.sum.nol .late0{display:none}.sum.nol .late1{display:block}
 /* 积木：每一段是一整块颜色 */
-.k-claude-2 .art{height:196px;object-position:50% 62%}.k-codex-2 .art{object-position:50% 92%}.k-codex-1 .art{object-position:50% 50%}.k-codex-1 .veil{top:184px;height:29px}.k-claude-2 .in{padding:0;justify-content:stretch}.k-codex-2 .veil{top:200px;height:13px}.k-claude-2 .veil{display:none}
-.k-claude-2 .st{background:#ffc62e;color:#1c2b6b;padding:8px 26px 10px;flex:none}
-.k-claude-2 .hb{background:#1c2b6b;color:#fff1dc;padding:10px 30px 5px}.k-claude-2 .ti{background:#ffc62e;color:#1c2b6b;padding:12px 28px 0;flex:none}.k-claude-3 .mo{width:460px;margin:0 auto}
-.k-claude-2 .be{background:#ffaec4;color:#1c2b6b;padding:10px 30px;flex:1.1;align-content:center}
-.k-claude-2 .wo{background:#0d8a5c;color:#fff1dc;padding:8px 30px;flex:1}.k-claude-2 .wo .w b{font-family:Fat,"PingFang SC","Microsoft YaHei",sans-serif}
-.k-claude-2 .ft{background:#fff1dc;color:#1c2b6b;padding:8px 30px}
+.k-blocks .art{height:196px;object-position:50% 62%}.k-cat .art{object-position:50% 92%}.k-stars .art{object-position:50% 50%}.k-stars .veil{top:184px;height:29px}.k-blocks .in{padding:0;justify-content:stretch}.k-cat .veil{top:200px;height:13px}.k-blocks .veil{display:none}
+.k-blocks .st{background:#ffc62e;color:#1c2b6b;padding:8px 26px 10px;flex:none}
+.k-blocks .hb{background:#1c2b6b;color:#fff1dc;padding:10px 30px 5px}.k-blocks .ti{background:#ffc62e;color:#1c2b6b;padding:12px 28px 0;flex:none}.k-candy .mo{width:460px;margin:0 auto}
+.k-blocks .be{background:#ffaec4;color:#1c2b6b;padding:10px 30px;flex:1.1;align-content:center}
+.k-blocks .wo{background:#0d8a5c;color:#fff1dc;padding:8px 30px;flex:1}.k-blocks .wo .w b{font-family:Fat,"PingFang SC","Microsoft YaHei",sans-serif}
+.k-blocks .ft{background:#fff1dc;color:#1c2b6b;padding:8px 30px}
 /* 软糖：数字装在白色小糖块里 */
-.k-claude-3 .in{padding:0 24px 16px}.k-claude-3 .he{width:460px;margin:0 auto}
-.k-claude-3 .st{gap:10px}.k-claude-3 .st div{flex:1 1 auto;background:#ffffffb8;border-radius:20px;padding:10px 15px 9px;box-shadow:0 6px 16px #f0386e1f}
-.k-claude-3 .be{background:#ffffff8c;border-radius:20px;padding:10px 18px}
-.k-claude-3 .wo{padding-top:0}.k-claude-3 .wo .w b{font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif}
-.k-codex-1 .st b{letter-spacing:-.01em}.k-codex-1 .wo .w b,.k-codex-1 .ft b{font-family:"Songti SC","STSong","SimSun",serif}
-.k-codex-2 .st b,.k-codex-3 .st b{letter-spacing:-.045em}.k-codex-2 .st b i,.k-codex-3 .st b i{letter-spacing:0}
+.k-candy .in{padding:0 24px 16px}.k-candy .he{width:460px;margin:0 auto}
+.k-candy .st{gap:10px}.k-candy .st div{flex:1 1 auto;background:#ffffffb8;border-radius:20px;padding:10px 15px 9px;box-shadow:0 6px 16px #f0386e1f}
+.k-candy .be{background:#ffffff8c;border-radius:20px;padding:10px 18px}
+.k-candy .wo{padding-top:0}.k-candy .wo .w b{font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif}
+.k-stars .st b{letter-spacing:-.01em}.k-stars .wo .w b,.k-stars .ft b{font-family:"Songti SC","STSong","SimSun",serif}
+.k-cat .st b,.k-flow .st b{letter-spacing:-.045em}.k-cat .st b i,.k-flow .st b i{letter-spacing:0}
 `;
-  const style = document.createElement('style'); style.textContent = css + ({ 'claude-2': '@media(max-width:600px){#sv-g{bottom:18.5vh}}', 'codex-2': '@media(max-width:600px){#sv-g{bottom:40vh}}' }[window.SW_F] || ''); document.head.append(style);
+  const style = document.createElement('style'); style.textContent = css + ({ 'blocks': '@media(max-width:600px){#sv-g{bottom:18.5vh}}', 'cat': '@media(max-width:600px){#sv-g{bottom:40vh}}' }[window.SW_F] || ''); document.head.append(style);
 
   // ---------- 把一块画面变成 JPG ----------
   async function toJPG(svgBody, W, H, k) {
@@ -109,8 +109,8 @@
   addEventListener('DOMContentLoaded', () => {
     if (!window.SW || !window.CONTENT) return; // 内容没加载出来，guard.js 会换成文字版
     const { me, bar, at, still, panel, opened } = window.SW, C = window.CONTENT, K = SKIN[me.f], S = { stats: [], best: [], done: [], ...C?.summary }, YEAR = C?.cover?.year || C?.from?.slice(0, 4) || '', root = document.documentElement.style;
-    const go = me.f === 'codex-2' ? '#211f24' : me.on, gf = me.f === 'claude-3' || me.f === 'codex-2' ? '#fff' : '#1c1a1f';
-    for (const [a, b] of [['--go', go], ['--gf', gf], ['--back', K.back], ['--bf', me.f === 'claude-3' ? '#4a2140' : '#fff'], ['--sb', (me.btn || [])[0]], ['--sf', (me.btn || [])[1]]]) if (b) root.setProperty(a, b);
+    const go = me.f === 'cat' ? '#211f24' : me.on, gf = me.f === 'candy' || me.f === 'cat' ? '#fff' : '#1c1a1f';
+    for (const [a, b] of [['--go', go], ['--gf', gf], ['--back', K.back], ['--bf', me.f === 'candy' ? '#4a2140' : '#fff'], ['--sb', (me.btn || [])[0]], ['--sf', (me.btn || [])[1]]]) if (b) root.setProperty(a, b);
     let tt; const toast = (t, ms = 2600) => { let e = document.getElementById('sv-t'); if (!e) { e = $('<div id="sv-t" role="status"></div>'); document.body.append(e); } e.textContent = t; e.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => { e.style.opacity = 0; }, ms); };
     const last = () => document.querySelectorAll('#track button').length || document.querySelectorAll('#nav button:not(#pp)').length;
 

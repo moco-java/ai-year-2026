@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ASSETS = path.join(HERE, '..', '..', 'skill', 'assets');
-export const STYLES = ['codex-3', 'codex-1', 'codex-2', 'claude-3', 'claude-2'], NAMES = { 'codex-3': '流光', 'codex-1': '星海来信', 'codex-2': '黑猫日记', 'claude-3': '软糖', 'claude-2': '积木' };
+export const STYLES = ['flow', 'stars', 'cat', 'candy', 'blocks'], NAMES = { 'flow': '流光', 'stars': '星海来信', 'cat': '黑猫日记', 'candy': '软糖', 'blocks': '积木' };
 export const SCREENS = { w: [1720, 887, false], d: [1440, 900, false], m: [390, 844, true] }; // 宽屏、普通屏、手机
 export const FIXTURES = fs.readdirSync(path.join(HERE, 'fixtures')).filter((f) => f.endsWith('.js')).map((f) => f[0]);
 export const read = (k) => JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures', `${k}.js`), 'utf8').replace(/^[\s\S]*?window\.CONTENT\s*=\s*/, '').trim().replace(/;$/, ''));
@@ -69,7 +69,7 @@ export async function open({ style, content, screen = 'w', page = 0, query = '?i
 // 这一页放完时必须看得见的字，照内容文件来。日期各风格写法不同、结尾的「辛苦了」中途会淡走，不列；积木的用量是拿积木拼的，读不到字
 export const must = (c, k, style) => { const d = c[k]; return ({
   cover: () => [d.year, d.title], rewind: () => (d.outro || []).slice(0, 1), days: () => [d.line, ...(d.notes || []).map((n) => n.text)], best: () => [d.line, ...d.items.flatMap((x) => x.slice(0, 2))],
-  tokens: () => [style === 'claude-2' ? '' : d.big, d.line, d.sub], weeks: () => [d.line, d.models?.[0]?.[0]], done: () => [d.line, ...d.items.flat()], long: () => [d.line, String(d.count), d.quote, d.sub, d.end], life: () => [d.quote, d.line],
+  tokens: () => [style === 'blocks' ? '' : d.big, d.line, d.sub], weeks: () => [d.line, d.models?.[0]?.[0]], done: () => [d.line, ...d.items.flat()], long: () => [d.line, String(d.count), d.quote, d.sub, d.end], life: () => [d.quote, d.line],
   word: () => [d.text, d.line], trust: () => [d.line, d.first[1], d.then[1], d.gap], away: () => [d.line, d.sub], ending: () => [d.wish],
 }[k]?.() || []).filter(Boolean); };
 // 看得见的字（有的一个字一个元素，所以连起来、去掉空白再比）和画布上画过的字里，缺了哪几句
@@ -78,7 +78,7 @@ export const SEEN = `(()=>{const show=(e)=>{let o=1;for(;e&&e.nodeType===1;e=e.p
 // 画布上的字每一帧都重画，所以每段只记一次；一句话可能分几段画，甚至一个字一段，能用画过的那些段拼出来就算有
 const pieced = (t, set) => { const ok = [true]; for (let i = 1; i <= t.length; i++) ok[i] = [...Array(i).keys()].some((j) => ok[j] && set.has(t.slice(j, i))); return ok[t.length]; };
 export const lack = (c, k, style, got) => { const text = flat(got?.[0] || ''), drawn = new Set((got?.[1] || []).map(flat)); return must(c, k, style).filter((t) => !text.includes(flat(t)) && ![...drawn].some((x) => x.includes(flat(t))) && !pieced(flat(t), drawn)); };
-// 命令行里写几个就只看几个：node look.mjs codex-3 b,h m
+// 命令行里写几个就只看几个：node look.mjs flow b,h m
 export const pick = (all, word) => {
   if (!word || word === 'all') return all;
   const list = word.split(','), no = list.filter((x) => !all.includes(x)); if (no.length) { console.log(`没有「${no.join('」「')}」，可以写：${all.join('、')}`); process.exit(2); } // 写错名字不能当成都过了

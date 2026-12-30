@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { SENSITIVE, HOME_JOB, MONEY, KIN, OTHERS, TOOLS, BANNED, mask, calls, core, idOf } from './rules.mjs';
+import { SENSITIVE, HOME_JOB, MONEY, KIN, OTHERS, TOOLS, BANNED, mask, calls, core, hasWord, idOf } from './rules.mjs';
 
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets');
-const PAGE = 'codex-3.html';
-const NEED = [PAGE, 'claude-2.html', 'claude-3.html', 'codex-1.html', 'codex-2.html', 'guard.js', 'styles.js', 'share.js', 'art.js', 'thumbs'];
+const PAGE = 'flow.html';
+const NEED = [PAGE, 'blocks.html', 'candy.html', 'stars.html', 'cat.html', 'guard.js', 'styles.js', 'share.js', 'art.js', 'thumbs'];
 const MARK = '.2026.json'; // 记下哪些文件是我们写的，更新时只动这些
 const JUNK = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
 
@@ -51,8 +51,6 @@ const cnDay = (d) => `${+d.slice(5, 7)} 月 ${+d.slice(8)} 日`;
 const gapDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 // 一个汉字算 1，英文字母、数字、半角标点算半个：版面放不放得下看的是宽度
 export const width = (t) => Math.ceil([...t].reduce((n, c) => n + (c.codePointAt(0) > 0x2e80 ? 1 : 0.5), 0));
-const hasWord = (t, w) => (/^[\x00-\x7f]+$/.test(w) // 英文按整词比，免得要避开的 Tim 误伤 time
-  ? new RegExp(`(?<![a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i').test(t) : t.includes(w));
 // 比「是不是同一段话」用：标点、空格、大小写不算；一段是连着的八个字（英文十五六个字母）
 const bare = (t) => t.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 const chunks = (t) => [...t].map((_, i, a) => a.slice(i, i + 16).reduce((s, x) => (width(s) < 8 ? s + x : s), '')).filter((s) => width(s) >= 8);
@@ -129,6 +127,8 @@ const HYPE = /击败|超过了?\s*\S{0,6}的人|绝大多数人|顶尖|传奇|�
 // 十以上的中文数字、几倍、百分之几；「两天」「一场」这种说法放行
 const CN_NUM = /百分之[零一二两三四五六七八九十百点几]+|[一二两三四五六七八九十几百千]+倍|[一二两三四五六七八九几][十百千万亿][零一二两三四五六七八九十百千万亿几多]*|十[一二三四五六七八九几多]/g;
 
+// 中间的进展、本人说做好了的那句，还有分出去的几支里的：只要话，不要前面的日期，不然「15 家分馆」会拿 10 月 15 日当证据
+const middle = (s) => [isStr(s?.doneSaid) ? s.doneSaid.replace(/^\d\d-\d\d /, '') : '', ...(Array.isArray(s?.steps) ? s.steps.map((x) => x?.[1]) : []), ...(Array.isArray(s?.sides) ? s.sides.flatMap((x) => [x?.title, x?.first, x?.last, x?.end, ...middle(x)]) : [])].filter((x) => isStr(x) && x);
 // 会用到的几样东西：哪些原话还能用、脚本自动放的三句还在不在
 function context(story, data, cand) {
   const c = data.content, arr = (k) => (Array.isArray(story?.[k]) ? story[k] : []), drop = new Set(arr('drop')), off = new Set(arr('dropSessions'));
@@ -139,7 +139,7 @@ function context(story, data, cand) {
   const shy = new Set([...Object.keys(ends).filter((k) => drop.has(k)).flatMap((k) => [c.rewind?.[k]?.[1], ends[k]?.text]), ...cand.quotes.filter((q) => from(q).some((s) => off.has(s))).map((q) => q.text)].filter(isStr).map(core));
   const hidden = (q) => !!q && shy.has(core(q.text));
   // AI 自己写的句子里也不能把这些话带回来。整句在里面，五个字起才算：「好的」「可以用了」谁都会说；只对上一段，要连着八个字：同一件事的两场对话里，「客人扫码就能看」这样六七个字一样很平常
-  const offs = cand.sessions.filter((s) => off.has(s.id)), whole = [...shy, ...offs.flatMap((s) => [s.first, s.last])].filter(isStr).map(bare).filter((t) => width(t) >= 5), all = [...whole, ...offs.flatMap((s) => [s.title, s.end]).filter(isStr).map(bare)];
+  const offs = cand.sessions.filter((s) => off.has(s.id)), whole = [...shy, ...offs.flatMap((s) => [s, ...(Array.isArray(s.sides) ? s.sides : []).filter((x) => x && typeof x === 'object')]).flatMap((s) => [s.first, s.last, isStr(s.doneSaid) ? middle({ doneSaid: s.doneSaid })[0] : null])].filter(isStr).map(bare).filter((t) => width(t) >= 5), all = [...whole, ...offs.flatMap((s) => [s.title, s.end, ...middle(s)]).filter(isStr).map(bare)];
   const echo = (t) => { const x = bare(t); return whole.find((w) => x.includes(w)) || chunks(x).find((s) => all.some((w) => w.includes(s))); };
   const avoid = [...cand.avoid, ...arr('avoid').filter((w) => isStr(w) && [...w.trim()].length >= 2).map((w) => w.trim())], hit = (t) => avoid.find((w) => hasWord(t, w));
   // 首尾两句不一定在候选里，在不在要去掉的那几场，还要拿对话的第一句、最后一句比一下
@@ -198,7 +198,7 @@ export function validate(story, data, cand) {
     if (nums.length) bad(at, `「${[...new Set(nums)].join('」「')}」在证据里找不到，去掉这个数，或照对话里原样写`, fix);
     if (/\d[,，]\d{3}(?!\d)/.test(t)) bad(at, '数字不加逗号', fix);
   };
-  const said = (s) => [s?.title, s?.first, s?.last, s?.end].filter(isStr).join('\n');
+  const said = (s) => [s?.title, s?.first, s?.last, s?.end, ...middle(s), ...(s ? cand.quotes.filter((q) => X.from(q).includes(s.id) && !hidden(q)).map((q) => q.text) : [])].filter(isStr).join('\n'); // 材料里会截短，同一场里选进来的原话是完整的
   const only = (o, keys, at, fix, less = {}) => {
     if (!isObj(o)) { bad(at, `要写成 { ${keys.join(', ')} }`, fix); return false; }
     for (const k of keys) if (!(k in o)) bad(`${at}.${k}`, '少了这个字段', less[k] || fix);
@@ -241,6 +241,7 @@ export function validate(story, data, cand) {
 
   if ('longEnd' in story && story.longEnd !== null) {
     if (!X.long) bad('longEnd', '这次没有「聊得最多的一场对话」这一页，写 null', nil('longEnd'));
+    else if (!X.top && isStr(story.longEnd) && /^后来[，,\s]*(?:它|[这那](?=[成变就是真已上]))/.test(story.longEnd)) bad('longEnd', '那场的第一句不上屏，单说「它」没人知道是什么，直接写出是什么东西', nil('longEnd'));
     else write(story.longEnd, 'longEnd', LIMIT.longEnd, said(sessions.get(cand.longest.session)), nil('longEnd'), '后来');
   }
   // 默认那句是固定的话，不查：要避开的词碰巧在里面时，换成它还是不合格，--final 会把整份都丢掉
