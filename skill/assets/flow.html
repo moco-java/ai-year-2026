@@ -2227,6 +2227,14 @@ function metalGPU(){
   g.bufferData(g.ARRAY_BUFFER,verts,g.STREAM_DRAW)
   g.drawElements(g.TRIANGLES,rows*cv*6,g.UNSIGNED_SHORT,0)
   if(rows<cu){g.drawArrays(g.TRIANGLE_FAN,0,cv);g.drawArrays(g.TRIANGLE_FAN,(cu-1)*cv,cv)}
+  // 同一深度缓冲内画原来的花瓣，保留两端的零半径，不跨瓣插值。
+  if(verts.bloom){
+   g.uniform1f(u.sides,32)
+   g.uniform2f(u.step,TAU/1536,0)
+   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,fine)
+   g.bufferData(g.ARRAY_BUFFER,verts.bloom.data,g.STREAM_DRAW)
+   g.drawElements(g.TRIANGLES,1535*32*6,g.UNSIGNED_SHORT,0)
+  }
  }}
 }
 let gpu
@@ -2280,13 +2288,21 @@ function allocate(full=false){
   raster=el('canvas');raster.width=rw;raster.height=rh;rc=raster.getContext('2d')
   tex=rc.createImageData(rw,rh);depth=new Float32Array(rw*rh);pix=new Uint32Array(tex.data.buffer)
  }
- verts=new Float32Array(cu*cv*6);verts.twist=new Float32Array(cu)
+ verts=new Float32Array(cu*cv*6);verts.twist=new Float32Array(cu);verts.bloom=null
  stars=[];let r=rng(630)
  for(let j=0;j<230;j++)stars.push([r(),r(),r(),r()])
 }
-function tri(a,b,c){
+function rasterStrip(mesh,rows){
+ for(let j=0;j<rows;j++){
+  let row=j*cv*6,after=((j+1)%cu)*cv*6
+  for(let k=0;k<cv;k++){
+   const a=row+k*6,b=after+k*6,c=row+((k+1)%cv)*6,d=after+((k+1)%cv)*6
+   tri(a,b,c,mesh);tri(d,b,c,mesh)
+  }
+ }
+}
+function tri(a,b,c,v=verts){
  // Interpolate the front-most RGB and depth along each horizontal span.
- const v=verts
  if(v[a+1]>v[b+1]){let t=a;a=b;b=t}
  if(v[b+1]>v[c+1]){let t=c;c=b;b=t}
  if(v[a+1]>v[b+1]){let t=a;a=b;b=t}
@@ -2396,6 +2412,13 @@ function snapshot(){
  v.petals=key==='long'?!source||t>=travel||!!source.petals:!!source?.petals&&t<travel*.4
  v.ember=ember
  v.open=openTube()||source?.open
+ // 快翻时主网格已经是正在长出的环。保留瓣在环上的位置和实际收拢进度。
+ if(verts.bloom){
+  v.petals=false
+  v.bloom=source.bloom
+  v.petalPhase=verts.bloom.phase
+  v.petalShift=verts.bloom.shift
+ }
  return v
 }
 const checkBend=5/16 // 对号和长弧从底部折角接合，避免两端反向穿过，挤在左边。
@@ -2511,6 +2534,11 @@ function joinPetals(mesh,scale,q,centers){
    const early=smooth((20-n)/15)*(1-smooth(edge/.5))
    join[i]=lerp(k,smooth((q-.13)/.16),early)
    taper[i]=lerp(cap,1,lerp(fill,smooth((q-.29)/.085),early))
+   // 反翻时长对话从花心开始，未开的瓣没有实体，保留连续截面直到收进花心。
+   if(j>0&&!previewTurn){
+    join[i]=smooth(q/.065)
+    taper[i]=lerp(cap,1,smooth((q-.065)/.035))
+   }
    for(let d=0;d<3;d++)centers[3*i+d]-=(1-q)*join[i]*(pos(i,d)-origin[d])
   }
   const w=min(5,round((end-start)*.33))
@@ -2531,10 +2559,8 @@ function blendMesh(mix,x,y,scale){
  const arch=key==='trust'&&source.page==='away'||key==='away'&&source.page==='trust'
  const aspect=check==='word'?1:.75
  const roundness=smooth(min(mix,1-mix)/.14)
- const flower=source.page==='long'&&source.petals&&['life','word','trust','away'].includes(key)
  const back=key==='long'&&source.page==='life'
- // 圆滑的截面接近目标时，避免原始花尖再次压出折痕。
- const old=flower&&mix>.5?0:(1-mix)*(1-roundness)
+ const old=(1-mix)*(1-roundness)
  const fresh=back&&mix<.5?0:mix*(1-roundness)*scale
  const centers=new Float32Array(cu*3)
  for(let j=0;j<cu;j++){
@@ -2543,7 +2569,7 @@ function blendMesh(mix,x,y,scale){
   centers[p+1]=axisPoint((source[a+1]+source[b+1])*.5,y+scale*(v[k+1]+v[l+1])*.5,H,mix)
   centers[p+2]=lerp((source[a+2]+source[b+2])*.5,scale*(v[k+2]+v[l+2])*.5,mix)
  }
- const petals=flower?joinPetals(source,1,mix,centers):back?joinPetals(v,scale,1-mix,centers):null
+ const petals=back?joinPetals(v,scale,1-mix,centers):null
  if(arch)unfold(centers,mix,scale)
  // 年度词的大环有三道波，缩小时先消去急弯，保留长短轴。
  if(rim){
@@ -2576,8 +2602,8 @@ function blendMesh(mix,x,y,scale){
   const cap=arch||check==='away'?lerp(1,sqrt(edge*(2-edge)),smooth(min(mix,1-mix)/.067)):1
   let r=lerp(r0,r1,mix)
   if(petals){
-   const q=flower?mix:1-mix,tube=(flower?r1:r0)*petals.taper[j]
-   const petal=(flower?r0:r1)*smooth(petals.taper[j]/.15)
+   const q=1-mix,tube=r0*petals.taper[j]
+   const petal=r1*smooth(petals.taper[j]/.15)
    r=lerp(lerp(petal,tube,q),tube*lerp(.47,1,q),petals.join[j])
   }
   const radius=r*roundness*(rim?1-.19*roundness:1)
@@ -2655,40 +2681,98 @@ function lighting(sec,t,mix){
  for(const k of ['x','y','scale','time'])current[k]=lerp(old[k],current[k],mix)
  return current
 }
-function renderMetal(sec,mix){
- const knotScreen=key==='after',winding=key==='rewind'
- const path=key==='trust'?poised(sec):key==='long'?road(sec):knotScreen?untying(sec):winding?reelPath(sec):key==='ending'?fuse(sec):curve
- const rush=key==='tokens'?smooth((sec-tokenStart)/tokenRoll)*2.34:0
- const t=sec*(key==='long'?.085:knotScreen?.17:.42)+rush,{x,y,scale,res,left,top}=viewport
- const [roll,pitch,turn]=pose(t)
- const still=winding||key==='ending'||key==='weeks'||key==='long'||key==='away'?0:1,spin=roll+mouse.x*(knotScreen?.052:.14)*still,tilt=pitch+mouse.y*.216*still
- const yaw=turn*sin(.83*t+.4)*still+mouse.x*.28*still
- const A=cos(spin),B=sin(spin),Y=cos(yaw),X=sin(yaw),F=cos(tilt),G=sin(tilt)
- // 长弧折回对号时用同一处接缝，反光也跟着截面走。
- const seam=key==='done'&&source?.page==='away'?TAU*checkBend:0
- const v=verts,step=TAU/cu,side=TAU/cv,ox=res*(x-left),oy=res*(y-top),sz=res*scale
- for(let j=0;j<cu;j++){
-  const u=step*j+seam,[cx,cy,cz,r]=path(u,t),q=path(u+.00001,t)
-  let tx=q[0]-cx,ty=q[1]-cy,tz=q[2]-cz,L=sqrt(tx*tx+ty*ty+tz*tz)||1
-  tx/=L;ty/=L;tz/=L
-  let norm=sqrt(tx*tx+ty*ty)||1,ax=-ty/norm,ay=tx/norm,bx=-ay*tz,by=ax*tz,bz=norm
-  let twist=key==='trust'?2*u-sec*1.17:key==='long'?.41*sin(2*u)-.23*t:(knotScreen?.69:key==='life'?2:winding?reelTwists:3)*u-t*.8,ca=cos(twist),sa=sin(twist)
-  v.twist[j]=twist
-  const d4=cos(2*u+t),s4=sin(2*u+t),d8=cos(4*u-t),s8=sin(4*u-t)
-  for(let k=0;k<cv;k++){
-   let w=k*side,idx=(j*cv+k)*6
-   const unit=circle[k],radius=gpu?r*(1+.049*(unit[2]*d4-unit[3]*s4)+.016*(unit[4]*d8-unit[5]*s8)):r*(1+.049*cos(4*w+2*u+t)+.016*cos(8*w+4*u-t))
-   const r1=radius*(gpu?unit[0]:cos(w)),r2=radius*(gpu?unit[1]:sin(w))*(key==='cover'?.79:key==='life'?.98:key==='long'?.69:key==='trust'?.74:.61),h=ca*r1-sa*r2,g=sa*r1+ca*r2
-   const xx=cx+ax*h+bx*g,yy=cy+ay*h+by*g,zz=cz+bz*g
-   const x1=xx*Y-zz*X,z1=xx*X+zz*Y,y1=yy*F-z1*G,z2=yy*G+z1*F
-   v[idx]=x1*A-y1*B;v[idx+1]=y1*A+x1*B;v[idx+2]=z2
+// 花心向外撑开。先补足花瓣缩短的距离，心窝、心尖和截面粗细再逐渐到位。
+function openingHeart(m,dense){
+ const spread=m*(1+(1-m)*lerp(.25+m*(1.46-.86*m),.23+m*(1.54-.86*m),dense)),form=m**2.1
+ const width=lerp(.414+.061*m*m,.42+.025*m,dense),height=lerp(.427,.412,dense),thickness=m*(1+1.7*(1-m)**2)
+ return (u,t)=>{
+  const p=curve(u,t)
+  p[0]=spread*lerp(width*sin(u),p[0],form)
+  p[1]=spread*lerp(-height*cos(u),p[1],form)
+  p[2]*=spread
+  p[3]=lerp(.158,p[3],m)*thickness
+  return p
+ }
+}
+function openingPath(m,dense,sec){
+ if(key==='life')return openingHeart(m,dense)
+ const form=m*m,spread=m*(1+.55*(1-m))
+ if(key==='away'){
+  // 长弧从花心向左右伸展，弧顶先托住瓣根，再收薄到原来的弧线。
+  const width=P?1-(1-m)**4:m*(1+.56*(1-m))
+  return (u,t)=>{
+   const p=curve(u,t)
+   p[0]*=width
+   p[1]=m*lerp(-.197*H/M,p[1],.62+.38*m)
+   p[2]*=form
+   p[3]=p[3]*m+(P?.25:.21)*m*(1-m)*sqrt(max(0,sin(u*.5*cu/(cu-1))))
+   return p
   }
  }
- if(source)blendMesh(mix,x,y,scale)
- v.light=lighting(sec,t,mix)
- v.light.phase+=seam*mix
- const ramp=v.light.ramp,lim=ramp.length-1,open=openTube()
- 
+ const trust=key==='trust',target=trust?poised(sec):curve
+ return (u,t)=>{
+  const p=target(u,t)
+  if(trust){
+   p[0]=spread*lerp(-.385*sin(u),p[0],form)
+   p[1]=spread*lerp(.37*cos(u),p[1],form)
+  }else{
+   // 大环先撑开长短轴，延后波峰和纵深，避免小环内侧打折。
+   p[0]*=P?m:m*(.74+.26*m)
+   p[1]=m*lerp((P?.79:.59)*sin(u),p[1],form*form)
+  }
+  p[2]*=trust?m*form:m*form*form
+  p[3]=lerp(trust?.167:.135,p[3],form)*m*(1+1.5*(1-m)**2)
+  return p
+ }
+}
+// 按瓣尖方向找对应的环截面。每瓣沿径向收短、横向铺宽，瓣根始终埋在环内。
+// 快翻时继续挂在当前截面上，同步补偿 matchLoop 更改的起点和视口比例。
+function petalSurface(v,m,scale,dense){
+ const {mesh,scale:base}=source.bloom,state=v.bloom??={data:mesh.slice()},out=state.data
+ const rows=gpu?1536:cu,span=(gpu?32:cv)*6,seed=24,n=min(petalCounts.length,gpu?42:14)
+ const stride=floor((rows-seed)/n),cx=(mesh[0]+mesh[span*(seed-1)])*.5,cy=mesh[1]
+ const arch=source.bloom.key==='away',trust=source.bloom.key==='trust'
+ const size=(arch?(1-m)**1.45:1-m)/scale,wide=arch?.45*m:lerp(1.35,1.1,dense)*m,normal=1/(1+wide)-1
+ const root=(arch?.2:.18)*m*size*base
+ // 斜环、长弧、大环的截面比心形扁，瓣根再沉深一点，避免浮在反光上。
+ const sink=source.bloom.key==='life'?lerp(.085,.15,dense):arch?.37:.26
+ state.phase=m
+ state.shift=((source.petalShift||0)+source.offset/cu)%1
+ let start=0
+ for(let j=0;j<=n;j++){
+  const end=j===n?rows:seed+j*stride,tip=(end-1)*span
+  const angle=j?atan2(mesh[tip]-cx,cy-mesh[tip+1]):0
+  const ax=sin(angle),ay=-cos(angle)
+  // 心从上方起笔，年度词从右、相处方式从下。长弧两端很细，只挂在弧身。
+  let f=angle/TAU
+  if(source.bloom.key==='word')f-=.25
+  if(trust)f-=.5
+  if(arch)f=.5+.38*ax
+  const k=(round((f-state.shift)*cu)+2*cu)%cu*cv*6,l=k+cv*3
+  // 弧的两端和斜环右侧较薄，同步缩短对应的瓣，避免最后留下突起。
+  const length=size*(1-m*(arch?.72*ax*ax:trust?.55*max(0,ax):0))
+  const x=(v[k]+v[l])*.5-root*ax,y=(v[k+1]+v[l+1])*.5-(arch&&!j?0:root*ay)
+  const z=(v[k+2]+v[l+2])*.5-size*(j?sink:.5)*m*base
+  for(let i=start*span;i<end*span;i+=6){
+   const dx=mesh[i]-cx,dy=mesh[i+1]-cy,d=(dx*ay-dy*ax)*wide
+   out[i]=x+length*(dx+d*ay)
+   out[i+1]=y+length*(dy-d*ax)
+   out[i+2]=z+length*mesh[i+2]
+   if(gpu){
+    // 横向拉宽时法线的同一分量按倒数缩放。软件绘制保留快照的 RGB。
+    const h=(mesh[i+3]*ay-mesh[i+4]*ax)*normal
+    out[i+3]=mesh[i+3]+h*ay
+    out[i+4]=mesh[i+4]-h*ax
+   }
+  }
+  start=end
+ }
+}
+function shiftSurface(v,dx,dy){
+ for(let j=0;j<v.length;j+=6){v[j]+=dx;v[j+1]+=dy}
+}
+function shadeSurface(v,t,step,seam,mix,opening,knotScreen,open){
+ const ramp=v.light.ramp,lim=ramp.length-1
  for(let j=0;j<cu;j++){
   const u=j*step*(knotScreen?.38:1)+seam*mix,shade1=.8*sin(3*u-t),shade2=.4*sin(5*u+t)
   for(let k=0;k<cv;k++){
@@ -2711,7 +2795,7 @@ function renderMetal(sec,mix){
    v[id+3]=min(255,lerp(U[0],V[0],h)*power+sheen)
    v[id+4]=min(255,lerp(U[1],V[1],h)*power+sheen)
    v[id+5]=min(255,lerp(U[2],V[2],h)*power+sheen)
-   if(source){
+   if(source&&!opening){
     const tint=clamp(mix*2)
     v[id+3]=lerp(oldR,v[id+3],tint)
     v[id+4]=lerp(oldG,v[id+4],tint)
@@ -2719,22 +2803,76 @@ function renderMetal(sec,mix){
    }
   }
  }
+}
+// 逐圈构网的内循环和路径采样分开，换页切换曲线时复用同一段计算。
+function sectionAt(j,u,point,q,twist,frame){
+ const [cx,cy,cz,r]=point,{A,B,Y,X,F,G,aspect,shape,t}=frame
+ const v=verts,side=TAU/cv
+ const ca=cos(twist),sa=sin(twist)
+ let tx=q[0]-cx,ty=q[1]-cy,tz=q[2]-cz,L=sqrt(tx*tx+ty*ty+tz*tz)||1
+ tx/=L;ty/=L;tz/=L
+ let norm=sqrt(tx*tx+ty*ty)||1,ax=-ty/norm,ay=tx/norm,bx=-ay*tz,by=ax*tz,bz=norm
+ const d4=cos(2*u+t)*shape,s4=sin(2*u+t)*shape,d8=cos(4*u-t)*shape,s8=sin(4*u-t)*shape
+ for(let k=0;k<cv;k++){
+  let w=k*side,idx=(j*cv+k)*6
+  const unit=circle[k],radius=gpu?r*(1+.049*(unit[2]*d4-unit[3]*s4)+.016*(unit[4]*d8-unit[5]*s8)):r*(1+.049*shape*cos(4*w+2*u+t)+.016*shape*cos(8*w+4*u-t))
+  const r1=radius*(gpu?unit[0]:cos(w)),r2=radius*(gpu?unit[1]:sin(w))*aspect,h=ca*r1-sa*r2,g=sa*r1+ca*r2
+  const xx=cx+ax*h+bx*g,yy=cy+ay*h+by*g,zz=cz+bz*g
+  const x1=xx*Y-zz*X,z1=xx*X+zz*Y,y1=yy*F-z1*G,z2=yy*G+z1*F
+  v[idx]=x1*A-y1*B;v[idx+1]=y1*A+x1*B;v[idx+2]=z2
+ }
+}
+function renderMetal(sec,mix){
+ const knotScreen=key==='after',winding=key==='rewind'
+ // 密花相邻瓣重叠更多，少铺宽一点，让外圈先沉入表面。
+ const dense=source?.bloom?smooth((petalCounts.length-25)/17):0
+ const opening=source?.bloom&&source.petals
+ const m=opening?mix*(1-(1-mix)*(.075+.53*mix)):mix
+ const path=opening?openingPath(m,dense,sec):key==='trust'?poised(sec):key==='long'?road(sec):knotScreen?untying(sec):winding?reelPath(sec):key==='ending'?fuse(sec):curve
+ const rush=key==='tokens'?smooth((sec-tokenStart)/tokenRoll)*2.34:0
+ const t=sec*(key==='long'?.085:knotScreen?.17:.42)+rush,{x,y,scale,res,left,top}=viewport
+ const [roll,pitch,turn]=pose(t)
+ const still=winding||key==='ending'||key==='weeks'||key==='long'||key==='away'?0:1,spin=roll+mouse.x*(knotScreen?.052:.14)*still,tilt=pitch+mouse.y*.216*still
+ const yaw=turn*sin(.83*t+.4)*still+mouse.x*.28*still
+ // 长弧折回对号时用同一处接缝，反光也跟着截面走。
+ const seam=key==='done'&&source?.page==='away'?TAU*checkBend:0
+ // 收瓣时保持圆截面，等环和弧足够大再恢复它们原有的扭转和扁度。
+ const shape=opening&&key!=='life'?m*m:1
+ const flat=key==='cover'?.79:key==='life'?.98:key==='long'?.69:key==='trust'?.74:.61
+ const aspect=lerp(1,flat,shape)
+ const frame={A:cos(spin),B:sin(spin),Y:cos(yaw),X:sin(yaw),F:cos(tilt),G:sin(tilt),aspect,shape,t}
+ const v=verts,step=TAU/cu,ox=res*(x-left),oy=res*(y-top),sz=res*scale
+ for(let j=0;j<cu;j++){
+  const u=step*j+seam
+  const twist=key==='trust'?2*u-sec*1.17:key==='long'?.41*sin(2*u)-.23*t:(knotScreen?.69:key==='life'?2:winding?reelTwists:3)*u-t*.8
+  v.twist[j]=twist
+  sectionAt(j,u,path(u,t),path(u+.00001,t),twist,frame)
+ }
+ if(opening){
+  const [cx,cy]=conversationBox(),dx=(cx-x)*(1-mix)/scale,dy=(cy-y)*(1-mix)/scale
+  shiftSurface(v,dx,dy)
+ }else if(source)blendMesh(mix,x,y,scale)
+ if(source?.bloom)petalSurface(v,lerp(source.petalPhase||0,1,m),scale,dense)
+ else v.bloom=null
+ v.light=lighting(sec,t,mix)
+ v.light.phase+=seam*mix
+ const open=openTube()
+ shadeSurface(v,t,step,seam,mix,opening,knotScreen,open)
  const rows=knotScreen||(winding&&reelOpen)||open||source?.open?cu-1:cu
  if(gpu)gpu.draw(t,rows,mix)
  for(let p=0;p<v.length;p+=6){v[p]=ox+sz*v[p];v[p+1]=oy+sz*v[p+1]}
  if(gpu)return
  depth.fill(-10);pix.fill(0)
- for(let j=0;j<rows;j++){
-  let row=j*cv*6,after=((j+1)%cu)*cv*6
-  for(let k=0;k<cv;k++){
-   const a=row+k*6,b=after+k*6,c=row+((k+1)%cv)*6,d=after+((k+1)%cv)*6
-   tri(a,b,c);tri(d,b,c)
-  }
- }
+ rasterStrip(v,rows)
  if(rows<cu){
   for(const end of [0,(cu-1)*cv*6]){
    for(let k=1;k<cv-1;k++)tri(end,end+k*6,end+(k+1)*6)
   }
+ }
+ if(v.bloom){
+  const f=v.bloom.data
+  for(let p=0;p<f.length;p+=6){f[p]=ox+sz*f[p];f[p+1]=oy+sz*f[p+1]}
+  rasterStrip(f,cu-1)
  }
  rc.putImageData(tex,0,0)
 }
@@ -2751,6 +2889,12 @@ function prepare(){
  if(key==='life'&&P)body.firstElementChild.dataset.cap=.327
  if(key==='cover'||key==='life')draw.innerHTML='<b></b><b></b>'
  fit();composition=layout()
+ if(source?.page==='long'&&source.petals&&['life','word','trust','away'].includes(key)){
+  // detail 会重采样主网格。先留下花的原始截面，目标单独用连续的环或长弧。
+  source.bloom={mesh:source.slice(),scale:composition[2],key}
+  source.open=false
+  source.offset=0
+ }
  detail(key==='long')
  road=key==='long'?buildRoad():null
  if(!composition)source=null
@@ -2894,7 +3038,7 @@ function paint(s,c=ctx){
  c.drawImage(poster,0,0,W,H)
  if(outgoing&&c===ctx)pen(c,1-smooth(t/230),()=>c.drawImage(outgoing.canvas,0,0,W,H))
  // 切页同步画过第 0 帧，首次计时回调还在原点，复用这帧避免重复构网和上传。
- const repeat=t===0&&(key==='done'||source?.page==='done')
+ const repeat=t===0&&(key==='done'||source?.page==='done'||source?.bloom&&source.petals&&key!=='life')
  if(source&&!repeat||tScan<0||key==='long'&&s!==tScan||abs(tScan-s)>(gpu||key==='rewind'?.008:.026)){
   renderMetal(previewTurn&&c===ctx?(pausedTime()-(lead[key]||0))/1000:s,mix);tScan=s
  }
