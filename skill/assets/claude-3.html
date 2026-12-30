@@ -1,0 +1,4627 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<script src="guard.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>年度报告 · 软糖</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --round: "Yuanti SC", "YouYuan", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --plum: #4a2140;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #ffd7de;
+}
+body {
+  font-family: var(--round);
+  font-weight: 700;
+  color: var(--plum);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+}
+#c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#copy,
+#gone,
+.page,
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.t {
+  position: absolute;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums;
+}
+.t span {
+  display: block;
+}
+.t .n {
+  font-weight: inherit;
+  font-size: 1.13em; /* 圆体的数字比汉字矮，和汉字写在一起时放大一点才齐 */
+  line-height: 0;
+}
+.t .e {
+  font-weight: inherit;
+  font-size: 1.06em; /* 英文也一样，另外圆体的英文笔画细，描一圈边补上 */
+  line-height: 0;
+  -webkit-text-stroke: 0.013em currentColor;
+}
+.thin .e {
+  -webkit-text-stroke: 0.004em currentColor;
+}
+.t .u {
+  font-weight: inherit;
+  font-size: 0.6em; /* 跟在大数字后面的单位 */
+}
+.thin {
+  font-weight: 400;
+}
+.fat {
+  font-family: "Arial Rounded MT Bold", "Yuanti SC", "YouYuan", "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: -0.02em;
+}
+.dot {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+  vertical-align: -0.04em;
+  margin-right: 0.36em;
+  box-shadow:
+    inset -0.08em -0.1em 0.16em #0002,
+    inset 0.08em 0.1em 0.14em #fff8;
+}
+header {
+  position: absolute;
+  left: max(24px, 2.6vw);
+  top: max(18px, env(safe-area-inset-top));
+  height: 46px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  font-size: clamp(13px, 1vw, 17px);
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  opacity: 0.72;
+}
+
+/* 底下那条糖纸：播放、重播、进度、前后翻页 */
+#nav {
+  position: absolute;
+  z-index: 9;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: min(680px, calc(100vw - 28px));
+  height: 54px;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: #ffffffa6;
+  box-shadow:
+    0 8px 26px #50143c24,
+    inset 0 1px 0 #fff;
+  color: var(--plum);
+  cursor: default;
+}
+#nav button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    scale 0.15s;
+}
+#nav button:hover:not(:disabled) {
+  background: #4a214014;
+}
+#nav button:active:not(:disabled) {
+  scale: 0.9;
+}
+#nav button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#nav svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+#nav #play {
+  background: #ee3d78;
+  color: #fff;
+}
+#nav #play:hover {
+  background: #dc2c68;
+}
+#track {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 8px;
+}
+#nav #track button {
+  position: relative;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 40px;
+  border-radius: 9px;
+  background: none;
+}
+#track button:before,
+#track em {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 9px;
+  background: #4a214026;
+}
+#track button {
+  overflow: hidden;
+}
+#track em {
+  background: #ee3d78;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+#track button:hover:before {
+  background: #4a214050;
+}
+button:focus-visible {
+  outline: 3px solid #ee3d78;
+  outline-offset: 2px;
+}
+
+#tip {
+  position: absolute;
+  z-index: 8;
+  padding: 0.6em 0.95em;
+  border-radius: 12px;
+  background: #fffffff2;
+  color: var(--plum);
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 20px #50143c33;
+}
+#tip:before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  background: var(--c);
+  margin-right: 0.5em;
+  vertical-align: -0.06em;
+}
+.day {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: help;
+}
+
+/* 日历的深浅说明：总结图也用这一段 */
+.heat-key {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.heat-key i {
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+}
+.heat-key b {
+  margin-right: 0.6em;
+  font-weight: 400;
+}
+.sum .heat-key {
+  font-size: 12px;
+  justify-content: flex-end;
+  margin: 0 8px 6px 0;
+}
+
+/* 「看总结图」等最后一页放完再出来；手机上让开新年份 */
+body:has(#app.ending:not(.settled)) #sv-g {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  body #sv-g {
+    bottom: 80px;
+  }
+  header {
+    left: 16px;
+    top: max(14px, env(safe-area-inset-top));
+    height: 34px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  #nav {
+    height: 50px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    padding: 0 6px;
+    gap: 0;
+  }
+  #nav button {
+    width: 36px;
+    height: 36px;
+  }
+  #track {
+    gap: 3px;
+    padding: 0 6px;
+  }
+}
+</style>
+</head>
+<body><script src="styles.js"></script>
+<main id="app" aria-roledescription="幻灯片">
+  <canvas id="c" aria-hidden="true"></canvas>
+  <div id="gone" aria-hidden="true"></div>
+  <div id="copy" aria-live="polite"></div>
+  <header id="range"></header>
+  <div id="tip" role="status" hidden></div>
+  <footer id="nav">
+    <button id="play" title="播放或暂停（空格）"></button>
+    <button id="replay" aria-label="从头重播" title="从头重播"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10a8 8 0 1 1 .8 6M4 4.500V10h5.500"/></svg></button>
+    <nav id="track" aria-label="选择页面"></nav>
+    <button id="prev" aria-label="上一页" title="上一页（←）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.500 5-7 7 7 7"/></svg></button>
+    <button id="next" aria-label="下一页" title="下一页（→）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9.500 5 7 7-7 7"/></svg></button>
+  </footer>
+</main>
+<script src="content.js"></script>
+<script>
+'use strict';
+(() => {
+  const C = window.CONTENT,
+    GUARD = window.GUARD || { ok() {}, plain: (e) => console.error(e), down: false };
+  if (!C || GUARD.down) return; // 内容没加载出来，guard.js 已经换成文字版
+  const ALL = ['cover', 'rewind', 'days', 'best', 'tokens', 'weeks', 'done', 'long', 'life', 'word', 'trust', 'away', 'ending'],
+    keys = Array.isArray(C.order) && C.order.length ? C.order : ALL.filter((k) => C[k]),
+    YEAR = +(C.cover?.year || String(C.to || C.from || '').slice(0, 4)) || new Date().getFullYear();
+  const $ = (id) => document.getElementById(id);
+  const { PI, sin, cos, abs, min, max, sqrt, floor, ceil, round, hypot, atan2, exp } = Math,
+    TAU = PI * 2;
+  const clamp = (x, a = 0, b = 1) => min(b, max(a, x)),
+    mix = (a, b, t) => a + (b - a) * t;
+  const smooth = (x) => {
+    x = clamp(x);
+    return x * x * (3 - 2 * x);
+  };
+  const glide = (x) => {
+    x = clamp(x);
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  };
+  const outCubic = (x) => 1 - (1 - clamp(x)) ** 3;
+  /* 果冻落定：很快到位，再轻轻弹两下 */
+  const jelly = (x) => (x <= 0 ? 0 : 1 - exp(-7 * x) * cos(x * 13));
+  const rand = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const esc = (t) =>
+    String(t).replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
+  const sum = (l) => l.reduce((a, b) => a + b, 0);
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 1,
+    H = 1,
+    P = false; // 屏幕宽、高、是不是竖屏
+
+  /* ==================== 颜色 ====================
+   糖的颜色存成 OKLab（换算公式来自 Björn Ottosson，公有领域）：两种颜色在翻页途中混合时，不会经过发灰发脏的中间色。 */
+  const labs = new Map();
+  function lab(hex) {
+    if (labs.has(hex)) return labs.get(hex);
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b),
+      m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b),
+      s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const v = [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+    labs.set(hex, v);
+    return v;
+  }
+  const mixLab = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  function unlab([L, a, b]) {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+      m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+      s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ].map((v) => {
+      v = clamp(v);
+      return v < 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
+    });
+  }
+
+  /* ==================== 糖坯 ====================
+   主角在每一页都是同样的 N 段小胶囊（两个端点、两头的粗细、颜色），拼在一起就是那一页的形状。
+   翻页时第 k 段从上一页的位置走到下一页的位置，所以没有哪一块会凭空冒出来或消失。
+   一段的存法：x0 y0 x1 y1 r0 r1 L a b 抢色
+   抢色大于 0 的段会把自己的颜色盖在别的糖上面，用来画眼睛、锁孔、宝石；
+   藏在里面撑分量的段用 HIDE，颜色和粗细都不算它的 */
+  const HIDE = -14,
+    N = 1464,
+    S = 10,
+    SPAN = 12,
+    GROUPS = N / SPAN;
+  const FAT = '"Arial Rounded MT Bold","Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif';
+  const ROUND = '"Yuanti SC","YouYuan","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif';
+
+  /* 按比重把 n 份分给各个部件，每个至少 least 份 */
+  function share(weights, n, least = 1) {
+    const total = sum(weights) || 1,
+      spare = n - weights.length * least;
+    const want = weights.map((w) => (w / total) * spare),
+      out = want.map(floor);
+    const rest = want.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]);
+    for (let k = 0, left = spare - sum(out); k < left; k++) out[rest[k % rest.length][1]]++;
+    return out.map((v) => v + least);
+  }
+  /* 部件表 → 一整页的糖。parts：[{ w 比重, make(n) → n 段 }]；unit 是分配的最小单位 */
+  function knead(parts, unit = SPAN) {
+    const quota = share(
+        parts.map((p) => p.w),
+        N / unit,
+      ),
+      out = new Float32Array(N * S);
+    let k = 0;
+    parts.forEach((p, j) => {
+      p.from = k;
+      p.count = quota[j] * unit;
+      for (const s of p.make(p.count)) out.set(s, S * k++);
+    });
+    return out;
+  }
+  const seg = (x0, y0, x1, y1, r0, r1, c, top = 0) => [x0, y0, x1, y1, r0, r1, c[0], c[1], c[2], top];
+
+  /* 把一个黑色剪影抽成骨架：每条骨头是一串 [x, y, 到边缘的距离]。
+   沿骨头放一串大小合适的圆，它们的外轮廓就是原来的形状，而且天生是鼓的。 */
+  /* 一条骨头：一串 [x, y, 粗细]，加上走到每个点有多远 */
+  function chain(pts) {
+    const at = [0];
+    for (let i = 1; i < pts.length; i++)
+      at.push(at[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts, at, len: at[at.length - 1] };
+  }
+  const boneCache = new Map(),
+    G = 300; // G：剪影图的边长
+  function cutout(draw) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = G;
+    const q = cv.getContext('2d', { willReadFrequently: true });
+    q.fillStyle = q.strokeStyle = '#000';
+    q.lineJoin = q.lineCap = 'round';
+    draw(q, G);
+    const px = q.getImageData(0, 0, G, G).data,
+      on = new Uint8Array(G * G),
+      part = new Float32Array(G * G); // part：这一格被盖住多少，边缘是小数
+    for (let y = 1; y < G - 1; y++)
+      for (let x = 1; x < G - 1; x++) {
+        const k = y * G + x,
+          a = px[k * 4 + 3] / 255;
+        part[k] = a;
+        on[k] = a > 0.5 ? 1 : 0;
+      }
+    return { on, part };
+  }
+  function bones(name, draw) {
+    if (boneCache.has(name)) return boneCache.get(name);
+    const { on, part } = cutout(draw),
+      near = [-G, -G + 1, 1, G + 1, G, G - 1, -1, -G - 1],
+      rim = [];
+    // 轮廓线上的点，精确到小数：相邻两格一里一外时，按盖住的比例算出边在哪
+    for (let i = G; i < on.length - G; i++) {
+      const x = (i % G) + 0.5,
+        y = floor(i / G) + 0.5;
+      if (on[i] !== on[i + 1]) rim.push([x + (part[i] - 0.5) / (part[i] - part[i + 1]), y]);
+      if (on[i] !== on[i + G]) rim.push([x, y + (part[i] - 0.5) / (part[i] - part[i + G])]);
+    }
+    const room = (x, y, list = rim) => {
+      let m = 1e9;
+      for (const [a, b] of list) {
+        const d = (a - x) * (a - x) + (b - y) * (b - y);
+        if (d < m) m = d;
+      }
+      return sqrt(m);
+    }; // 到边缘的距离
+    // 细化（Zhang–Suen）：一圈圈剥掉外层，剩下一个像素宽的骨架
+    const thin = on.slice();
+    let live = [];
+    for (let i = 0; i < thin.length; i++) if (thin[i]) live.push(i);
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (let step = 0; step < 2; step++) {
+        const drop = [];
+        for (const i of live) {
+          if (thin[i - G] & thin[i + 1] & thin[i + G] & thin[i - 1]) continue; // 在里面的先不管，绝大多数点到这就走了
+          const n = near.map((d) => thin[i + d]),
+            b = sum(n);
+          if (b < 2 || b > 6) continue;
+          let a = 0;
+          for (let k = 0; k < 8; k++) if (!n[k] && n[(k + 1) % 8]) a++;
+          if (a !== 1) continue;
+          if (step ? n[0] * n[2] * n[6] || n[0] * n[4] * n[6] : n[0] * n[2] * n[4] || n[2] * n[4] * n[6]) continue;
+          drop.push(i);
+        }
+        if (drop.length) {
+          changed = true;
+          for (const i of drop) thin[i] = 0;
+          live = live.filter((i) => thin[i]);
+        }
+      }
+    }
+    const depth = new Map(live.map((i) => [i, room((i % G) + 0.5, floor(i / G) + 0.5)]));
+    // 顺着骨架走一遍，拆成几条不分叉的骨头
+    const seen = new Set(),
+      chains = [];
+    for (const root of [...live].sort(
+      (a, b) => sum(near.map((d) => thin[a + d])) - sum(near.map((d) => thin[b + d])) || (a % G) - (b % G),
+    )) {
+      if (seen.has(root)) continue;
+      const kids = new Map(),
+        order = [],
+        stack = [[root, -1]];
+      while (stack.length) {
+        const [i, from] = stack.pop();
+        if (seen.has(i)) continue;
+        seen.add(i);
+        order.push(i);
+        kids.set(i, []);
+        if (from >= 0) kids.get(from).push(i);
+        for (const d of [near[7], near[5], near[3], near[1], near[6], near[4], near[2], near[0]])
+          if (thin[i + d] && !seen.has(i + d)) stack.push([i + d, i]);
+      }
+      const tall = new Map();
+      for (const i of [...order].reverse()) tall.set(i, 1 + max(0, ...kids.get(i).map((k) => tall.get(k))));
+      const heads = [[root, null]];
+      while (heads.length) {
+        let [i, joint] = heads.shift();
+        const line = joint === null ? [] : [joint];
+        while (i !== undefined) {
+          line.push(i);
+          const ks = [...kids.get(i)].sort((a, b) => tall.get(b) - tall.get(a));
+          for (const k of ks.slice(1)) heads.push([k, i]);
+          i = ks[0];
+        }
+        if (joint !== null && line.length < max(5, depth.get(joint) * 0.85)) continue; // 边角上的小毛刺不要
+        chains.push(line.map((i) => [(i % G) + 0.5, floor(i / G) + 0.5, depth.get(i)]));
+      }
+    }
+    // 小圆点（小数点、句号）会被剥得一点不剩：哪一块没留下骨头，就在它正中间补一个
+    const been = new Uint8Array(on.length);
+    for (let i = 0; i < on.length; i++) {
+      if (!on[i] || been[i]) continue;
+      const patch = [i];
+      let kept = 0,
+        sx = 0,
+        sy = 0;
+      been[i] = 1;
+      for (let k = 0; k < patch.length; k++) {
+        const j = patch[k];
+        kept += thin[j];
+        sx += (j % G) + 0.5;
+        sy += floor(j / G) + 0.5;
+        for (const d of near)
+          if (on[j + d] && !been[j + d]) {
+            been[j + d] = 1;
+            patch.push(j + d);
+          }
+      }
+      const x = sx / patch.length,
+        y = sy / patch.length;
+      if (!kept && patch.length > 12)
+        chains.push([
+          [x - 0.5, y, room(x, y)],
+          [x, y, room(x, y)],
+          [x + 0.5, y, room(x, y)],
+        ]);
+    }
+    const even = (pts, half, from, to) =>
+      pts.map((p, i) => {
+        const h = min(half, i, pts.length - 1 - i),
+          v = [...p];
+        for (let c = from; c < to; c++) {
+          let a = 0;
+          for (let k = i - h; k <= i + h; k++) a += pts[k][c];
+          v[c] = a / (2 * h + 1);
+        }
+        return v;
+      });
+    const out = chains.map((line) => {
+      // 像素骨架有台阶：先抹平，再把每个点推到左右两边正中间，量出那里的粗细
+      const half = max(3, round(line[line.length >> 1][2] * 0.35));
+      let pts = line;
+      for (let k = 0; k < 2; k++) pts = even(pts, half, 0, 2);
+      pts = pts.filter((_, i) => i % 2 === 0 || i === pts.length - 1);
+      pts = pts.map(([x, y], i) => {
+        const a = pts[max(0, i - 3)],
+          b = pts[min(pts.length - 1, i + 3)],
+          l = hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          nx = -(b[1] - a[1]) / l,
+          ny = (b[0] - a[0]) / l;
+        let lo = -3,
+          hi = 3;
+        const far = (room(x, y) + 7) ** 2,
+          side = rim.filter(([p, q]) => (p - x) ** 2 + (q - y) ** 2 < far); // 只跟附近的边比，快十倍
+        for (let k = 0; k < 9; k++) {
+          const p = lo + (hi - lo) / 3,
+            q = hi - (hi - lo) / 3;
+          if (room(x + nx * p, y + ny * p, side) < room(x + nx * q, y + ny * q, side)) lo = p;
+          else hi = q;
+        }
+        const t = (lo + hi) / 2;
+        return [x + nx * t, y + ny * t, room(x + nx * t, y + ny * t, side)];
+      });
+      for (let k = 0; k < 2; k++) pts = even(pts, half >> 1, 0, 3);
+      return chain(pts);
+    });
+    boneCache.set(name, out);
+    return out;
+  }
+  /* 骨架 → n 段糖。x y 是原图左上角放到哪，s 是放大倍数，fat 是额外吹胖多少（像素），paint(x, y) 给颜色，
+   spin：[绕哪一点 x, y, 转多少] */
+  function mold(chains, n, { x, y, s, fat = 0, paint, spin }) {
+    const use = [...chains].sort((a, b) => b.len - a.len).slice(0, n),
+      kept = chains.filter((c) => use.includes(c));
+    const quota = share(
+        kept.map((c) => c.len + 2),
+        n,
+      ),
+      out = [];
+    let gold = 0;
+    kept.forEach((c, j) => {
+      const m = quota[j];
+      let i = 0;
+      const at = (u) => {
+        const d = clamp(u) * c.len;
+        while (i < c.at.length - 2 && c.at[i + 1] < d) i++;
+        while (i > 0 && c.at[i] > d) i--;
+        const k = clamp((d - c.at[i]) / max(1e-6, c.at[min(i + 1, c.at.length - 1)] - c.at[i])),
+          a = c.pts[i],
+          b = c.pts[min(i + 1, c.pts.length - 1)];
+        const px = x + mix(a[0], b[0], k) * s,
+          py = y + mix(a[1], b[1], k) * s,
+          r = mix(a[2], b[2], k) * s + fat;
+        if (!spin) return [px, py, r];
+        const dx = px - spin[0],
+          dy = py - spin[1],
+          co = cos(spin[2]),
+          si = sin(spin[2]);
+        return [spin[0] + dx * co - dy * si, spin[1] + dx * si + dy * co, r];
+      };
+      const r = (sum(c.pts.map((p) => p[2])) / c.pts.length) * s + fat,
+        step = (c.len * s) / m;
+      // 粗的地方不用每段都画满：每 g 段里一段撑起外形，其余的细一点藏在里面，画起来快很多
+      const g = clamp(floor((0.3 * r) / max(step, 1e-3)), 1, SPAN);
+      for (let k = 0; k < m; k++) {
+        const hull = k % g === 0,
+          a = at(k / m),
+          b = at(min(m, k + (hull ? g : 1)) / m);
+        if (hull) out.push(seg(a[0], a[1], b[0], b[1], a[2], b[2], paint(a[0], a[1])));
+        else {
+          const small = min(a[2] * 0.5, 26),
+            room = max(0, a[2] - small) * 0.6,
+            w = gold++ * 2.4,
+            ox = cos(w) * room,
+            oy = sin(w) * room;
+          out.push(seg(a[0] + ox, a[1] + oy, a[0] + ox, a[1] + oy, small, small, paint(a[0], a[1]), HIDE));
+        }
+      }
+    });
+    return out;
+  }
+  /* 一行鼓鼓的字。返回部件表，每个字一个部件 */
+  const pen = document.createElement('canvas').getContext('2d'),
+    BASE = 222;
+  const GLYPH = 196; // 剪影图里的字号
+  function glyph(ch, font) {
+    pen.font = `700 ${GLYPH}px ${font}`;
+    const w = pen.measureText(ch).width;
+    const face = pen.font,
+      draw = (q) => {
+        q.font = face;
+        q.textBaseline = 'alphabetic';
+        q.fillText(ch, (G - w) / 2, BASE);
+      };
+    return { w: w / GLYPH, bones: bones(font + ch, draw), left: (G - w) / 2 };
+  }
+  function wordWidth(text, font, gap) {
+    return sum([...text].map((c) => glyph(c, font).w + gap)) - gap;
+  }
+  /* cx 是这一行的中心，base 是基线；colors 每个字轮流用，每项是 [上, 下]；sway、tilt 让第 j 个字上下错开、歪一点 */
+  function puffWord(
+    text,
+    { cx, base, size, font = FAT, gap = 0.05, fat = 0.03, colors, sway = () => 0, tilt = () => 0 },
+  ) {
+    let x = cx - (wordWidth(text, font, gap) * size) / 2;
+    const parts = [];
+    [...text].forEach((ch, j) => {
+      const g = glyph(ch, font),
+        s = size / GLYPH,
+        left = x - g.left * s,
+        dy = sway(j) * size,
+        top = base + dy - BASE * s,
+        c = colors[j % colors.length].map(lab);
+      x += (g.w + gap) * size;
+      if (!g.bones.length) return; // 空格
+      parts.push({
+        x: left + (G / 2) * s,
+        y: base + dy - size * 0.37,
+        w: sum(g.bones.map((b) => b.len)) + 20,
+        make(n) {
+          const o = {
+            x: left,
+            y: top,
+            s,
+            fat: fat * size,
+            paint: (_, y) => mixLab(c[0], c[1], smooth((y - base - dy + size * 0.75) / (size * 0.75))),
+            spin: tilt(j) ? [left + (G / 2) * s, base + dy - size * 0.37, tilt(j)] : null,
+          };
+          return mold(g.bones, n, o);
+        },
+      });
+    });
+    return parts;
+  }
+
+  /* ==================== 翻页时谁变成谁 ====================
+   把上一页和下一页的糖各切成 GROUPS 小段，找一种配对让大家走的路加起来最短。
+   走得最短的配对有个好处：路线互相不交叉，看上去就是整团糖软软地淌过去，不会先缩到中间。 */
+  function pairUp(A, B) {
+    const n = GROUPS,
+      ends = (X) =>
+        Float64Array.from({ length: n * 4 }, (_, i) => {
+          const g = i >> 2,
+            k = (g * SPAN + (i & 2 ? SPAN - 1 : 0)) * S;
+          return X[k + (i & 1)];
+        });
+    const a = ends(A),
+      b = ends(B),
+      cost = new Float64Array(n * n),
+      flip = new Uint8Array(n * n);
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const d = (p, q) => (b[i * 4 + p] - a[j * 4 + q]) ** 2 + (b[i * 4 + p + 1] - a[j * 4 + q + 1]) ** 2,
+          go = d(0, 0) + d(2, 2),
+          back = d(0, 2) + d(2, 0);
+        cost[i * n + j] = min(go, back);
+        flip[i * n + j] = back < go ? 1 : 0;
+      }
+    // 匈牙利算法，照通行的 O(n³) 写法：总路程最短的一对一配对
+    const u = new Float64Array(n + 1),
+      v = new Float64Array(n + 1),
+      p = new Int32Array(n + 1),
+      way = new Int32Array(n + 1);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i;
+      let j0 = 0;
+      const low = new Float64Array(n + 1).fill(Infinity),
+        used = new Uint8Array(n + 1);
+      do {
+        used[j0] = 1;
+        const i0 = p[j0];
+        let delta = Infinity,
+          j1 = 0;
+        for (let j = 1; j <= n; j++)
+          if (!used[j]) {
+            const c = cost[(i0 - 1) * n + j - 1] - u[i0] - v[j];
+            if (c < low[j]) {
+              low[j] = c;
+              way[j] = j0;
+            }
+            if (low[j] < delta) {
+              delta = low[j];
+              j1 = j;
+            }
+          }
+        for (let j = 0; j <= n; j++)
+          if (used[j]) {
+            u[p[j]] += delta;
+            v[j] -= delta;
+          } else low[j] -= delta;
+        j0 = j1;
+      } while (p[j0]);
+      do {
+        const j1 = way[j0];
+        p[j0] = p[j1];
+        j0 = j1;
+      } while (j0);
+    }
+    const from = new Float32Array(N * S); // 上一页的糖，按下一页的顺序重新排好
+    for (let j = 1; j <= n; j++) {
+      const g = p[j] - 1,
+        turned = flip[g * n + j - 1];
+      for (let k = 0; k < SPAN; k++) {
+        const src = ((j - 1) * SPAN + (turned ? SPAN - 1 - k : k)) * S,
+          dst = (g * SPAN + k) * S;
+        from.set(A.subarray(src, src + S), dst);
+        if (turned) {
+          from[dst] = A[src + 2];
+          from[dst + 1] = A[src + 3];
+          from[dst + 2] = A[src];
+          from[dst + 3] = A[src + 1];
+          from[dst + 4] = A[src + 5];
+          from[dst + 5] = A[src + 4];
+        }
+      }
+    }
+    return from;
+  }
+  const TURN = 1100,
+    SPREAD = 260; // 翻一页 1.1 秒；最先动的和最后动的差 0.26 秒，像被拉过去的糖
+  function beginFlow(now, target) {
+    const from = pairUp(now, target),
+      wait = new Float32Array(N);
+    let dx = 0,
+      dy = 0,
+      lo = Infinity,
+      hi = -Infinity;
+    for (let k = 0; k < N * S; k += S) {
+      dx += target[k] - from[k];
+      dy += target[k + 1] - from[k + 1];
+    }
+    const l = hypot(dx, dy) || 1;
+    dx /= l;
+    dy /= l;
+    // 走在前面的先动，后面的跟上。同一小段里的一起动，免得一段糖被扯碎
+    for (let g = 0; g < GROUPS; g++) {
+      let v = 0;
+      for (let k = 0; k < SPAN; k++) {
+        const i = (g * SPAN + k) * S;
+        v += from[i] * dx + from[i + 1] * dy;
+      }
+      v /= SPAN;
+      lo = min(lo, v);
+      hi = max(hi, v);
+      for (let k = 0; k < SPAN; k++) wait[g * SPAN + k] = v;
+    }
+    for (let k = 0; k < N; k++) wait[k] = ((hi - wait[k]) / max(1, hi - lo)) * SPREAD;
+    return { from, wait };
+  }
+  function flowTo(flow, t, target, out) {
+    const { from, wait } = flow;
+    for (let k = 0, i = 0; k < N; k++, i += S) {
+      const u = (t - wait[k]) / (TURN - SPREAD),
+        e = glide(u);
+      // 到了以后还有一点点回弹
+      const late = max(0, u - 1),
+        e2 = u > 1 ? 1 + 0.018 * sin(late * 9) * exp(-late * 4.5) : e;
+      for (let j = 0; j < 4; j++) out[i + j] = mix(from[i + j], target[i + j], e2);
+      out[i + 4] = mix(from[i + 4], target[i + 4], e);
+      out[i + 5] = mix(from[i + 5], target[i + 5], e);
+      // 颜色：明暗直接过渡，鲜艳程度单独过渡，途中不发灰
+      const L = mix(from[i + 6], target[i + 6], e),
+        a = mix(from[i + 7], target[i + 7], e),
+        b = mix(from[i + 8], target[i + 8], e);
+      const want = mix(hypot(from[i + 7], from[i + 8]), hypot(target[i + 7], target[i + 8]), e),
+        have = hypot(a, b),
+        g = have > 0.02 ? min(2.2, want / have) : 1;
+      out[i + 6] = L;
+      out[i + 7] = a * g;
+      out[i + 8] = b * g;
+      out[i + 9] = mix(from[i + 9], target[i + 9], e);
+    }
+  }
+  /* ==================== 画糖 ====================
+   1. 每段胶囊画出自己的高度，取最高的留下；颜色按远近加权混在一起。
+   2. 高度图轻轻抹一遍，接缝就变成圆角，同时算出坡度。
+   3. 糖的影子单独糊开。
+   4. 先画底色和影子，再按坡度给糖打光。 */
+  const GL = {};
+  const glsl = (s) => '#version 300 es\nprecision highp float;precision highp sampler2D;\n' + s;
+  const QUAD = glsl('layout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0,1);}');
+  const SPLAT_V = glsl(`
+layout(location=0) in vec2 corner;layout(location=1) in vec4 ends;layout(location=2) in vec2 rad;layout(location=3) in vec3 tint;layout(location=4) in float top;
+uniform vec2 Z;uniform float goo;out vec2 p;flat out vec4 g;flat out vec2 r;flat out vec3 c;flat out float k;
+void main(){
+  k=exp2(top);vec2 d=ends.zw-ends.xy;float l=length(d);vec2 u=l>.001?d/l:vec2(1,0);float R=max(rad.x,rad.y);
+  R=R<.05?0.:R*1.5+4.+min(goo,R*.5)*2.6;
+  p=(corner.x<0.?ends.xy:ends.zw)+u*corner.x*R+vec2(-u.y,u.x)*corner.y*R;g=ends;r=rad;c=tint;
+  gl_Position=vec4(p/Z*2.-1.,0,1);
+}`);
+  const SPLAT_F = glsl(`
+in vec2 p;flat in vec4 g;flat in vec2 r;flat in vec3 c;flat in float k;uniform float goo;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
+void main(){
+  vec2 d=g.zw-g.xy,v=p-g.xy;float t=clamp(dot(v,d)/max(dot(d,d),1e-4),0.,1.),R=mix(r.x,r.y,t);v-=d*t;
+  float d2=dot(v,v),far=max(r.x,r.y)*1.5+4.+min(goo,R*.5)*2.6,u=max(1.-d2/(far*far),1e-3);
+  float q=(R*R-d2)/16.;
+  // 半精度浮点存不下太细的高度，掺一点噪点，抹平以后就看不出台阶
+  q+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*exp2(floor(log2(max(abs(q),1e-3)))-10.);
+  float w=u*u*u;w*=w*min(k,1.);
+  if(k>1.){float e=max(1.-d2/(R*R),0.);e*=e*e;w+=k*e*e;} // 抢色的段只在自己的圆里抢
+  o0=vec4(c*w,q);o1=vec4(w,w*R,0,0);
+}`);
+  /* 抹平的力度跟着糖的粗细走：大块抹得多，小糖珠几乎不动。goo 是翻页途中额外的黏糊劲，让散开的小块化在一起 */
+  const BLUR_F = glsl(`
+uniform sampler2D A,B;uniform vec2 px;uniform float fs,axis,goo;out vec4 o;
+void main(){
+  vec2 uv=gl_FragCoord.xy*px;vec2 rw=textureLod(B,uv,0.).rg;float R=rw.y/max(rw.x,1e-20),g=min(goo,R*.5),s=clamp((R*.18+g)*fs,.9,40.);vec2 dir=axis<.5?vec2(px.x,0):vec2(0,px.y);
+  // 没画到的地方是个很大的负数，直接混进来会把边缘扯出缺口，先托一下底
+  vec4 mid=textureLod(A,uv,0.);float S=s/fs,low=(axis<.5?mid.a:mid.x)-(6.*R*S+9.*S*S+8.)/16.;
+  float W=0.,V=0.;vec3 G=vec3(0),D=vec3(0);
+  // 抹得很宽时多取一倍的点，否则尖尖的折痕会抹成一节一节的
+  int n=s>14.?12:6;float gap=3./float(n);
+  for(int i=-n;i<=n;i++){float x=float(i)*gap,w=exp(-.5*x*x);vec4 q=textureLod(A,uv+dir*x*s,0.);vec3 v=axis<.5?vec3(max(q.a,low),0,0):vec3(max(q.x,low),q.yz);G+=w*v;D+=w*x*v;W+=w;V+=w*x*x;}
+  G/=W;D*=fs/(s*V);
+  o=axis<.5?vec4(G.x,D.x,0,1):vec4(G.x+mix(1.25,1.7,min(g*.2,1.))*s*s/(fs*fs)/16.,G.y,D.x,R/16.);
+}`);
+  const COLOR = `
+vec3 paint(vec3 c){float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.291485548*c.z;l=l*l*l;m=m*m*m;s=s*s*s;
+  vec3 q=clamp(vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s),0.,1.);
+  return mix(q*12.92,1.055*pow(q,vec3(1./2.4))-.055,step(.0031308,q));}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}`;
+  const SHADE0_F = glsl(
+    COLOR +
+      `
+uniform sampler2D F,A,B;uniform vec2 px;out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy*px;vec4 f=textureLod(F,uv,0.);float k=clamp(f.x/clamp(length(f.yz),.03,2.4*f.w+.8)*.4+.5,0.,1.);
+  o=k>0.?vec4(paint(textureLod(A,uv,0.).rgb/max(textureLod(B,uv,0.).r,1e-4))*k,k):vec4(0);}`,
+  );
+  const SOFT_F = glsl(`
+uniform sampler2D A;uniform vec2 px,dir;out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy*px;vec4 s=vec4(0);float W=0.;for(int i=-7;i<=7;i++){float x=float(i)/2.8,w=exp(-.5*x*x);s+=w*textureLod(A,uv+dir*px*x,0.);W+=w;}o=s/W;}`);
+  const SKY_F = glsl(
+    COLOR +
+      `
+uniform sampler2D S1,S2;uniform vec2 R,Z;uniform float T,K;uniform vec3 g1,g2,g3;out vec4 o;
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;
+  float a=ns(uv*1.6+T*.04),b=ns(uv*1.3-T*.05+7.);
+  vec3 bg=mix(mix(g1,g2,smoothstep(0.,1.,uv.y+a*.5-.25)),g3,smoothstep(.45,.95,b)*.75);
+  // 糖是透光的，影子里带一点糖自己的颜色
+  vec4 near=textureLod(S1,uv-vec2(4.,11.)*K/Z,0.),far=textureLod(S2,uv-vec2(9.,30.)*K/Z,0.);
+  vec3 tint=far.rgb/max(far.a,1e-3);
+  float sh=clamp(near.a*.24+far.a*.4,0.,.62);
+  bg=mix(bg,mix(bg*.52,tint*.86,.5),sh);
+  o=vec4(bg+(hash(gl_FragCoord.xy)-.5)*.012,1);
+}`,
+  );
+  const CANDY_F = glsl(
+    COLOR +
+      `
+uniform sampler2D F,A,B;uniform vec2 R,M;uniform float dpr,K,gloss;out vec4 o;
+/* 周围的房间：左上一扇窗、右边一条灯 */
+vec3 room(vec3 r){
+  vec3 c=mix(vec3(.62,.5,.56),vec3(1.),smoothstep(-.7,.8,r.y));vec2 q=r.xy/(1.15+r.z);
+  vec2 b=abs(q-vec2(-.24,.36))-vec2(.17,.085);float s=1.-smoothstep(-.03,.03,max(b.x,b.y));
+  vec2 b2=abs(q-vec2(.47,.05))-vec2(.03,.3);s+=.55*(1.-smoothstep(-.03,.04,max(b2.x,b2.y)));
+  // 轮廓最边上那一丝会把整扇窗挤进不到一个像素里，变成零星白点，去掉
+  return c*.5+vec3(s*2.1*smoothstep(-.985,-.9,r.z));
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;vec4 f=textureLod(F,uv,0.)*16.;
+  // 坡度最多就是两倍粗细，超出的是没画到的地方带来的假坡
+  float cov=clamp(f.x/clamp(length(f.yz),.5,2.4*f.w+12.)*dpr+.5,0.,1.);float mass=textureLod(B,uv,0.).r;if(cov<=0.||mass<1e-3)discard;
+  vec3 base=paint(textureLod(A,uv,0.).rgb/mass);
+  float Hh=sqrt(max(f.x,0.));vec3 n=normalize(vec3(-f.y*.5,f.z*.5,Hh*1.02+.6)),L=normalize(vec3(-.42+M.x*.5,.62-M.y*.4,.66));
+  float d=dot(n,L),rim=1.-n.z;vec3 deep=pow(base,vec3(1.75)),lit=min(base*1.14+.08,1.);
+  vec3 col=mix(deep*.82,lit,smoothstep(-.55,.85,d));
+  // 光从另一边透出来
+  float back=smoothstep(.1,1.,dot(normalize(n.xy+1e-4),-normalize(L.xy)))*smoothstep(.12,.75,rim);
+  col=mix(col,min(base*1.35+vec3(.22,.16,.12),1.),back*.8);
+  col=mix(col,deep,.16*clamp(Hh/(34.*K),0.,1.));
+  vec3 r=reflect(vec3(0,0,-1),n);r.xy+=vec2(-M.x,M.y)*.16;vec3 en=room(r);
+  // 边缘反光里混一点糖自己的颜色，不然轮廓会发黑
+  col=mix(col,mix(en,lit*1.04,.55),clamp(.055+.75*pow(rim,3.6),0.,.62));col+=max(en-1.05,0.)*.62*gloss;
+  col+=pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),190.)*.9*gloss;
+  o=vec4(min(col,1.)*cov,cov);
+}`,
+  );
+  const LINE_V = glsl(`
+layout(location=0) in vec2 corner;layout(location=1) in vec4 ends;layout(location=2) in vec4 tint;layout(location=3) in float wide;
+uniform vec2 Z;out float across;flat out float half_;flat out vec4 c;
+void main(){vec2 d=ends.zw-ends.xy;float l=max(length(d),.001);vec2 u=d/l;half_=wide*.5;float h=half_+1.;across=corner.y*h;c=tint;
+  vec2 p=mix(ends.xy,ends.zw,corner.x*.5+.5)+vec2(-u.y,u.x)*across;gl_Position=vec4(p.x/Z.x*2.-1.,1.-p.y/Z.y*2.,0,1);}`);
+  const LINE_F = glsl(
+    'in float across;flat in float half_;flat in vec4 c;out vec4 o;void main(){float k=clamp(half_+.5-abs(across),0.,1.)*c.a;o=vec4(c.rgb*k,k);}',
+  );
+
+  let canvas = $('c'),
+    gl = null,
+    brush = null; // 简化画法用的 2D 画笔；平时是空的
+  let dpr = 1,
+    fs = 1,
+    quality = 1; // 屏幕像素倍数、高度图每像素几格、清晰度（电脑带不动时才降）
+  function program(v, f) {
+    const p = gl.createProgram();
+    for (const [t, s] of [
+      [gl.VERTEX_SHADER, v],
+      [gl.FRAGMENT_SHADER, f],
+    ]) {
+      const x = gl.createShader(t);
+      gl.shaderSource(x, s);
+      gl.compileShader(x);
+      if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('着色器编译失败 ' + gl.getShaderInfoLog(x));
+      gl.attachShader(p, x);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('着色器连接失败 ' + gl.getProgramInfoLog(p));
+    const at = {},
+      n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const u = gl.getActiveUniform(p, i).name;
+      at[u] = gl.getUniformLocation(p, u);
+    }
+    return { p, at };
+  }
+  function layers(...list) {
+    // 建一个或几个半精度画布，合成一个画框
+    const box = { w: list[0], h: list[1], tex: [], fb: gl.createFramebuffer() };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, box.fb);
+    for (let i = 0; i < list[2]; i++) {
+      const t = gl.createTexture();
+      box.tex.push(t);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, box.w, box.h);
+      for (const [k, v] of [
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+        [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+      ])
+        gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
+    }
+    gl.drawBuffers(Array.from({ length: list[2] }, (_, i) => gl.COLOR_ATTACHMENT0 + i));
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('显卡不支持半精度画布');
+    return box;
+  }
+  function startGL() {
+    gl = canvas.getContext('webgl2', {
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    if (!gl) throw new Error('浏览器没有 WebGL2');
+    canvas.addEventListener('webglcontextlost', () => goFlat('显卡中途掉线'));
+    gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+    GL.splat = program(SPLAT_V, SPLAT_F);
+    GL.blur = program(QUAD, BLUR_F);
+    GL.shade0 = program(QUAD, SHADE0_F);
+    GL.soft = program(QUAD, SOFT_F);
+    GL.sky = program(QUAD, SKY_F);
+    GL.candy = program(QUAD, CANDY_F);
+    GL.line = program(LINE_V, LINE_F);
+    const corner = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, corner);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const rig = (stride, fields, size) => {
+      // 一个小方块，按数据表重复画很多次
+      const vao = gl.createVertexArray(),
+        buf = gl.createBuffer();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, corner);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      if (size) gl.bufferData(gl.ARRAY_BUFFER, size * 4, gl.DYNAMIC_DRAW);
+      let at = 0;
+      fields.forEach((n, i) => {
+        gl.enableVertexAttribArray(i + 1);
+        gl.vertexAttribPointer(i + 1, n, gl.FLOAT, false, stride * 4, at * 4);
+        gl.vertexAttribDivisor(i + 1, 1);
+        at += n;
+      });
+      return { vao, buf };
+    };
+    GL.quad = rig(0, []);
+    GL.bits = rig(S, [4, 2, 3, 1], N * S);
+    GL.wires = rig(9, [4, 4, 1], 9 * 4000);
+  }
+  function sizeGL() {
+    dpr = min(brush ? 1.5 : 2, max(1, devicePixelRatio || 1)) * quality;
+    canvas.width = round(W * dpr);
+    canvas.height = round(H * dpr);
+    if (brush) return;
+    // 高度图不用跟屏幕一样细：它本来就是抹平过的，边缘在最后一步按屏幕像素重新算
+    fs = min(2, sqrt((1.9e6 * quality) / (W * H)));
+    for (const b of [GL.raw, GL.mid, GL.flat, GL.s0, GL.s1, GL.s2])
+      if (b) {
+        b.tex.forEach((t) => gl.deleteTexture(t));
+        gl.deleteFramebuffer(b.fb);
+      }
+    const w = round(W * fs),
+      h = round(H * fs),
+      a = ceil(W / 4),
+      b = ceil(H / 4);
+    GL.raw = layers(w, h, 2);
+    GL.mid = layers(w, h, 1);
+    GL.flat = layers(w, h, 1);
+    GL.s0 = layers(a, b, 1);
+    GL.s1 = layers(a, b, 1);
+    GL.s2 = layers(a, b, 1);
+  }
+  function pass(prog, out, tex, values) {
+    gl.useProgram(prog.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null);
+    gl.viewport(0, 0, out ? out.w : canvas.width, out ? out.h : canvas.height);
+    Object.entries(tex).forEach(([name, t], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.uniform1i(prog.at[name], i);
+    });
+    for (const [name, v] of Object.entries(values)) {
+      const u = prog.at[name];
+      if (typeof v === 'number') gl.uniform1f(u, v);
+      else gl[`uniform${v.length}fv`](u, v);
+    }
+  }
+  const sent = new Float32Array(N * S);
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  /* 静止时也像果冻一样轻轻晃。小糖珠不晃，免得日历看着发抖 */
+  function wobble(bits, time) {
+    sent.set(bits);
+    if (media.matches) return;
+    for (let i = 0; i < N * S; i += S)
+      for (const e of [0, 2]) {
+        const x = sent[i + e],
+          y = sent[i + e + 1],
+          a = clamp(sent[i + 4] / 40 - 0.3) * min(W, H) * 0.0026;
+        sent[i + e] += a * sin(y * 0.009 + time * 1.3);
+        sent[i + e + 1] += a * cos(x * 0.008 + time * 1.1);
+      }
+  }
+  /* bits：这一刻的糖；sky：三种底色；wires：糖后面的细线；time：晃动用的钟；goo：黏糊劲（像素）；gloss：反光有多亮 */
+  function drawGL(bits, sky, wires, time, goo = 0, gloss = 1) {
+    wobble(bits, time);
+    const Z = [W, H],
+      K = min(W, H) / 560;
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(GL.bits.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, GL.bits.buf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, sent);
+    pass(GL.splat, GL.raw, {}, { Z, goo });
+    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, -1e4]);
+    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendEquationSeparate(gl.FUNC_ADD, gl.MAX);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N);
+    gl.disable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.bindVertexArray(GL.quad.vao);
+    const full = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4),
+      px = [1 / GL.raw.w, 1 / GL.raw.h],
+      sx = [1 / GL.s0.w, 1 / GL.s0.h];
+    pass(GL.blur, GL.mid, { A: GL.raw.tex[0], B: GL.raw.tex[1] }, { px, fs, goo, axis: 0 });
+    full();
+    pass(GL.blur, GL.flat, { A: GL.mid.tex[0], B: GL.raw.tex[1] }, { px, fs, goo, axis: 1 });
+    full();
+    pass(GL.shade0, GL.s0, { F: GL.flat.tex[0], A: GL.raw.tex[0], B: GL.raw.tex[1] }, { px: sx });
+    full();
+    for (const [a, b, r] of [
+      [GL.s0, GL.s1, 1.6],
+      [GL.s1, GL.s2, 5],
+    ]) {
+      // 近处的影子和远处的影子
+      pass(GL.soft, GL.s0 === a ? GL.s2 : GL.s0, { A: a.tex[0] }, { px: sx, dir: [r * K, 0] });
+      full();
+      pass(GL.soft, b, { A: (GL.s0 === a ? GL.s2 : GL.s0).tex[0] }, { px: sx, dir: [0, r * K] });
+      full();
+    }
+    const R = [canvas.width, canvas.height];
+    pass(
+      GL.sky,
+      null,
+      { S1: GL.s1.tex[0], S2: GL.s2.tex[0] },
+      { R, Z, T: time, K, g1: unlab(sky[0]), g2: unlab(sky[1]), g3: unlab(sky[2]) },
+    );
+    full();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (wires?.length) {
+      const n = min(4000, wires.length / 9);
+      gl.bindVertexArray(GL.wires.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, GL.wires.buf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, Float32Array.from(wires).subarray(0, n * 9));
+      pass(GL.line, null, {}, { Z });
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+      gl.bindVertexArray(GL.quad.vao);
+    }
+    pass(
+      GL.candy,
+      null,
+      { F: GL.flat.tex[0], A: GL.raw.tex[0], B: GL.raw.tex[1] },
+      { R, M: [mouse.x, mouse.y], dpr, K, gloss },
+    );
+    full();
+    gl.disable(gl.BLEND);
+    if (!proven) {
+      // 第一帧画完看一眼左下角：底色都是亮的，读到一片黑就是显卡没画出来
+      const px1 = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+      if (px1[0] + px1[1] + px1[2] < 30) throw new Error('显卡没有画出画面');
+      proven = true;
+    }
+  }
+  let proven = false;
+
+  /* ==================== 简化画法 ====================
+   没有 WebGL2、显卡中途掉线、着色器编译不过时，用 2D 画布画同一份糖，字和图形一样不少。
+   先按原大小画出边缘清楚的一层深色，再在小一号的画布上一圈圈往里提亮，放大盖回来就是圆润的明暗；最后点高光，垫影子和底色。
+   抢色大于 0 的后画；藏起来的（HIDE）不画，翻页途中露出来时慢慢变大；抢色在 -9 到 -1.5 之间的只铺颜色，不算边和高光 */
+  function goFlat(why) {
+    if (brush) return;
+    console.warn('换成简化画法：', why);
+    const blank = canvas.cloneNode(); // 一块画布只能认一种画笔，得换一块新的
+    canvas.replaceWith(blank);
+    canvas = blank;
+    gl = null;
+    brush = canvas.getContext('2d');
+    if (!brush) throw new Error('浏览器画不了画布');
+    sizeGL();
+    if (key) setTimeout(relayout);
+  }
+  const scrap = () => document.createElement('canvas').getContext('2d'),
+    back = scrap(), // 底色和影子
+    haze = scrap(), // 影子
+    soft = scrap(), // 糊到一半的影子
+    near = scrap(), // 影子，近处的
+    dim = scrap(), // 影子，远处的
+    glow = scrap(); // 明暗
+  const jars = new Map(),
+    TINTS = [0.82, 0.88, 0.94, 1];
+  const hueOf = (i) => round(sent[i + 6] * 120) * 1e6 + round((sent[i + 7] + 0.5) * 200) * 1e3 + round((sent[i + 8] + 0.5) * 200);
+  /* 一种糖色，从边到里的四个深浅 */
+  function jar(i) {
+    const id = hueOf(i);
+    let v = jars.get(id);
+    if (!v) {
+      if (jars.size > 20000) jars.clear();
+      const [L, a, b] = sent.subarray(i + 6, i + 9);
+      v = TINTS.map((k) => `rgb(${unlab([L * k, a, b]).map((c) => round(c * 255))})`);
+      jars.set(id, v);
+    }
+    return v;
+  }
+  /* 往路径里加一段胶囊：k 是缩到原来的几成，dx dy 是往哪边挪（都按粗细算） */
+  function pill(g, i, k, dx = 0, dy = 0) {
+    const grow = clamp((sent[i + 9] + 14) / 5),
+      r0 = sent[i + 4] * grow,
+      r1 = sent[i + 5] * grow,
+      x0 = sent[i] + dx * r0,
+      y0 = sent[i + 1] + dy * r0,
+      x1 = sent[i + 2] + dx * r1,
+      y1 = sent[i + 3] + dy * r1,
+      l = hypot(x1 - x0, y1 - y0),
+      q0 = max(0, r0 * k),
+      q1 = max(0, r1 * k);
+    if (l <= abs(q0 - q1) + 0.01) {
+      const [x, y, q] = q0 > q1 ? [x0, y0, q0] : [x1, y1, q1];
+      g.moveTo(x + q, y);
+      g.arc(x, y, q, 0, TAU);
+      return;
+    }
+    const a = atan2(y1 - y0, x1 - x0),
+      w = Math.acos((q0 - q1) / l);
+    g.moveTo(x0 + cos(a + w) * q0, y0 + sin(a + w) * q0);
+    g.arc(x0, y0, q0, a + w, a - w + TAU);
+    g.arc(x1, y1, q1, a - w, a + w);
+    g.closePath();
+  }
+  const lone = (i) => sent[i + 9] < -1.5 && sent[i + 9] > -9; // 只铺颜色的
+  /* 铺一层颜色。连着几段颜色一样就并成一条路径再填 */
+  function coat(g, list, tint, k, dx, dy) {
+    let ink = '';
+    for (const i of list) {
+      const c = jar(i)[tint];
+      if (c !== ink) {
+        if (ink) g.fill();
+        g.beginPath();
+        g.fillStyle = ink = c;
+      }
+      pill(g, i, k, dx, dy);
+    }
+    if (ink) g.fill();
+  }
+  /* 铺一层白 */
+  function milk(g, list, a, k, d) {
+    g.fillStyle = `rgba(255,255,255,${a})`;
+    g.beginPath();
+    for (const i of list) pill(g, i, typeof k === 'function' ? k(i) : k, -d * 0.85, -d);
+    g.fill();
+  }
+  /* 眼睛、锁孔、腮红是贴上去的，不打光；宝石（13）和蝴蝶结（3）要 */
+  const shiny = (i) => sent[i + 9] < 8 || abs(sent[i + 9] - 13) < 0.5;
+  /* 高光：糖的走向和光垂直时最宽，顺着光时没有；越收越细的地方也没有 */
+  function gleam(i) {
+    const x = sent[i + 2] - sent[i],
+      y = sent[i + 3] - sent[i + 1],
+      r = sent[i + 4],
+      l = hypot(x, y);
+    if (l < r * 0.02) return min(0.15, (min(W, H) * 0.02) / r);
+    const face = abs(x * 0.74 - y * 0.67) / l,
+      even = clamp(1.3 - (2.6 * abs(r - sent[i + 5])) / l);
+    return min(0.13, (min(W, H) * 0.0125) / r) * even * clamp((face - 0.3) / 0.6);
+  }
+  /* 一颗糖：小的、要叠着画的，直接一层层画 */
+  function sweet(g, list, gloss) {
+    const body = list.filter((i) => !lone(i)),
+      lit = body.filter((i) => sent[i + 4] > 2.5 && shiny(i));
+    coat(g, body, 0, 1);
+    coat(g, body, 1, 0.93, -0.02, -0.03);
+    coat(g, body, 3, 0.84, -0.04, -0.06);
+    for (const i of list) if (lone(i)) coat(g, [i], 3, 1);
+    milk(g, lit, 0.1 * (0.4 + 0.6 * gloss), 0.62, 0.13);
+    milk(g, lit, 0.13 * (0.4 + 0.6 * gloss), 0.36, 0.22);
+    milk(g, lit, 0.8 * gloss, gleam, 0.46);
+  }
+  /* cuts：从第几段起是另一颗糖。给了就一颗一颗画，叠在一起时前后分明；不给就当成连在一起的 */
+  function drawFlat(bits, sky, wires, time, goo = 0, gloss = 1, cuts = null) {
+    wobble(bits, time);
+    const g = brush,
+      K = min(W, H) / 560,
+      main = [],
+      over = [];
+    const starts = new Set(cuts);
+    let was = -1,
+      bends = []; // 正在并的这一长段，中间经过哪些点：x y 粗细
+    /* 第 i 段能不能并进上一段：颜色一样、首尾相接、并完以后中间的点偏不出三分之一个像素。少画一大半 */
+    const joins = (i) => {
+      if (was < 0 || abs(sent[i + 9] - sent[was + 9]) > 0.01 || hueOf(i) !== hueOf(was)) return false;
+      let same = true;
+      for (let j = 0; j < 6 && same; j++) same = abs(sent[i + j] - sent[was + j]) < 0.01;
+      if (same) return true;
+      const [x0, y0, x1, y1, r0, r1] = sent.subarray(was, was + 6);
+      if (abs(sent[i] - x1) + abs(sent[i + 1] - y1) + abs(sent[i + 4] - r1) > 0.05) return false;
+      const dx = sent[i + 2] - x0,
+        dy = sent[i + 3] - y0,
+        l = hypot(dx, dy);
+      if (l < 0.01) return false;
+      bends.push(x1, y1, r1);
+      for (let j = 0; j < bends.length; j += 3) {
+        const px = bends[j] - x0,
+          py = bends[j + 1] - y0,
+          u = (px * dx + py * dy) / (l * l);
+        if (u < 0 || u > 1 || abs(px * dy - py * dx) / l > 0.33 || abs(mix(r0, sent[i + 5], u) - bends[j + 2]) > 0.33) return false;
+      }
+      for (const j of [2, 3, 5]) sent[was + j] = sent[i + j];
+      return true;
+    };
+    for (let i = 0; i < N * S; i += S) {
+      const top = sent[i + 9];
+      if (top <= HIDE + 0.05 || max(sent[i + 4], sent[i + 5]) < 0.3) continue;
+      if (!starts.has(i / S) && joins(i)) continue;
+      was = i;
+      bends = [];
+      (top > 0.5 ? over : main).push(i);
+    }
+    /* 准备一块干净的小画布，画的时候还用屏幕上的坐标 */
+    const wipe = (c, shrink) => {
+      const w = ceil(W / shrink),
+        h = ceil(H / shrink);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      if (c.canvas.width !== w || c.canvas.height !== h) {
+        c.canvas.width = w;
+        c.canvas.height = h;
+      } else c.clearRect(0, 0, w, h);
+      return [w, h];
+    };
+    const onto = (c, from, x, y, a) => {
+      c.globalAlpha = a;
+      c.drawImage(from.canvas, x, y, c.canvas.width, c.canvas.height);
+      c.globalAlpha = 1;
+    };
+
+    // 糖
+    g.globalCompositeOperation = 'source-over';
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    if (cuts) {
+      let from = 0;
+      for (const cut of [...cuts, N]) {
+        let to = from;
+        while (to < main.length && main[to] < cut * S) to++;
+        if (to > from) sweet(g, main.slice(from, to), gloss);
+        from = to;
+      }
+    } else if (!main.some((i) => sent[i + 4] > 12)) sweet(g, main, gloss); // 全是小颗粒，不用糊
+    else {
+      const body = main.filter((i) => !lone(i));
+      coat(g, main, 0, 1);
+      const [w, h] = wipe(glow, max(1.5, sqrt((W * H) / 95000)));
+      glow.setTransform(w / W, 0, 0, h / H, 0, 0);
+      coat(glow, body, 0, 1);
+      coat(glow, body, 1, 0.95, -0.01, -0.015);
+      coat(glow, body, 2, 0.89, -0.025, -0.035);
+      coat(glow, body, 3, 0.82, -0.045, -0.06);
+      coat(glow, main.filter(lone), 3, 1);
+      for (let m = 0; m < 6; m++) milk(glow, body, 0.05 * (0.5 + 0.5 * gloss), 0.74 - m * 0.115, 0.08 + m * 0.035);
+      g.globalCompositeOperation = 'source-atop';
+      g.drawImage(glow.canvas, 0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+      milk(g, body, 0.8 * gloss, gleam, 0.46);
+    }
+    if (over.length) sweet(g, over, gloss);
+
+    // 糖后面的细线：接着上一段、颜色粗细又一样的，连成一笔。垫在下面画，所以倒着来
+    g.globalCompositeOperation = 'destination-over';
+    g.lineJoin = 'round';
+    const threads = [];
+    for (let j = 0; j < (wires?.length || 0); j += 9) {
+      const [x0, y0, x1, y1, r, gr, b, a, w] = wires.slice(j, j + 9),
+        ink = `rgba(${[r, gr, b].map((v) => round(clamp(v) * 255))},${clamp(a)})`,
+        now = threads[threads.length - 1];
+      if (now && now.ink === ink && now.w === w && abs(x0 - now.x) + abs(y0 - now.y) < 0.01) now.path.lineTo(x1, y1);
+      else {
+        const path = new Path2D();
+        path.moveTo(x0, y0);
+        path.lineTo(x1, y1);
+        threads.push({ ink, w, path });
+      }
+      Object.assign(threads[threads.length - 1], { x: x1, y: y1 });
+    }
+    for (const q of threads.reverse()) {
+      g.strokeStyle = q.ink;
+      g.lineWidth = q.w;
+      g.stroke(q.path);
+    }
+
+    // 影子和底色
+    const tone = (c, a = 1) => `rgba(${unlab(c).map((v) => round(v * 255))},${a})`,
+      [bw, bh] = wipe(haze, 8);
+    haze.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+    coat(haze, main.concat(over), 0, 1);
+    // 近处的影子往四角错开、取平均，做两遍，边就糊了。先糊好再淡着盖：一层层淡着盖，浅的地方会被取整弄花
+    for (const [to, from, q] of [[soft, haze, 1.1], [near, soft, 0.6]]) {
+      wipe(to, 8);
+      to.globalCompositeOperation = 'lighter';
+      for (let m = 0; m < 4; m++) onto(to, from, m & 1 ? q : -q, m & 2 ? q : -q, 0.25);
+    }
+    wipe(dim, 28);
+    onto(dim, near, 0, 0, 1);
+    wipe(back, 8);
+    let fill = back.createLinearGradient(0, 0, bw * 0.12, bh);
+    fill.addColorStop(0, tone(sky[0]));
+    fill.addColorStop(1, tone(sky[1]));
+    back.fillStyle = fill;
+    back.fillRect(0, 0, bw, bh);
+    const sx = bw * (0.72 + 0.1 * sin(time * 0.11)),
+      sy = bh * (0.66 + 0.12 * cos(time * 0.09));
+    fill = back.createRadialGradient(sx, sy, 0, sx, sy, max(bw, bh) * 0.62);
+    fill.addColorStop(0, tone(sky[2], 0.8));
+    fill.addColorStop(1, tone(sky[2], 0));
+    back.fillStyle = fill;
+    back.fillRect(0, 0, bw, bh);
+    onto(back, dim, (7 * K) / 8, (24 * K) / 8, 0.34);
+    onto(back, near, (4 * K) / 8, (10 * K) / 8, 0.28);
+    g.drawImage(back.canvas, 0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+  }
+  function drawCandy(...frame) {
+    if (!brush)
+      try {
+        return drawGL(...frame);
+      } catch (e) {
+        goFlat(e);
+      }
+    drawFlat(...frame);
+  }
+  /* ==================== 排字 ====================
+   按词断行，每行差不多长；放不下就多断一行或者缩小，从不截断。 */
+  const words = window.Intl?.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
+  /* keep：这个词不许从中间断开 */
+  function tokens(text, keep) {
+    if (keep && text.includes(keep)) {
+      const [head, ...rest] = text.split(keep),
+        out = head ? tokens(head) : [];
+      for (const part of rest) {
+        const tail = /^[\s，。！？、；：,.!?;:]*/.exec(part)[0];
+        out.push(keep + tail);
+        if (part.length > tail.length) out.push(...tokens(part.slice(tail.length)));
+      }
+      return out;
+    }
+    const raw = words ? [...words.segment(text)].map((x) => x.segment) : [...text],
+      out = [];
+    for (const w of raw) {
+      const last = out[out.length - 1];
+      // 标点和空格跟着前一个词；「1 月 1 日」这样的数字和单位不拆开
+      if (
+        last !== undefined &&
+        (/^[\s，。！？、；：,.!?;:)）」』”’…%]+$/.test(w) ||
+          (/\d ?$/.test(last) && /^[一-龥]{1,2}$/.test(w)) ||
+          (/(\d ?月 ?|约 ?)$/.test(last) && /^\d/.test(w)))
+      )
+        out[out.length - 1] = last + w;
+      else out.push(w);
+    }
+    return out;
+  }
+  const fontOf = (o) => `${o.weight || 700} 100px ${o.font || ROUND}`;
+  // 汉字和数字写在一起、又是圆体时，数字要放大（见 .n）；量宽度也得照放大后的算
+  const DIGITS = /\d[\d.:%]*/g,
+    WORDS = /[A-Za-z][A-Za-z\d.\-]*/g,
+    mixed = (text, o) => (!o.font || o.font === ROUND) && /[一-龥]/.test(text) && /[A-Za-z\d]/.test(text),
+    lift = (text) => esc(text).replace(/&[^;]+;|[A-Za-z][A-Za-z\d.\-]*|\d[\d.:%]*/g, (x) => (x[0] === '&' ? x : `<b class="${/^\d/.test(x) ? 'n' : 'e'}">${x}</b>`));
+  function measure(text, o = {}) {
+    pen.font = fontOf(o);
+    const wide = pen.measureText(text).width,
+      part = (re) => pen.measureText((text.match(re) || []).join('')).width,
+      more = mixed(text, o) ? part(DIGITS) * 0.13 + part(WORDS) * 0.06 : 0;
+    return (wide + more) / 100 + (o.track || 0) * [...text].length;
+  }
+  function breakLines(text, k, o) {
+    const tk = tokens(text, o.keep);
+    if (k <= 1 || tk.length < k) return k <= 1 ? [text] : null;
+    const pos = [0];
+    for (const t of tk) pos.push(pos[pos.length - 1] + measure(t, o));
+    const n = tk.length,
+      avg = pos[n] / k,
+      best = Array.from({ length: k + 1 }, () => new Array(n + 1).fill(null));
+    best[0][0] = [0, -1];
+    for (let l = 1; l <= k; l++)
+      for (let j = l; j <= n; j++)
+        for (let i = l - 1; i < j; i++) {
+          if (!best[l - 1][i]) continue;
+          const w = pos[j] - pos[i],
+            cut = j < n && !/[\s，。！？；：,.!?;:]$/.test(tk[j - 1]) ? 0.26 : 0,
+            c = best[l - 1][i][0] + ((w - avg) / avg) ** 2 + cut;
+          if (!best[l][j] || c < best[l][j][0]) best[l][j] = [c, i];
+        }
+    const out = [];
+    for (let l = k, j = n; l > 0; l--) {
+      const i = best[l][j][1];
+      out.unshift(tk.slice(i, j).join('').trim());
+      j = i;
+    }
+    return out;
+  }
+  /* 给一个框，找最大的字号。o：w h 框，size 字号上限，lh 行高，rows 最多几行 */
+  function typeset(text, o) {
+    const lh = o.lh || 1.35;
+    let best = null;
+    for (let k = 1; k <= (o.rows || 5); k++) {
+      const lines = String(text ?? '')
+          .split('\n')
+          .flatMap((t) => breakLines(t, k, o) || [t]),
+        wide = max(...lines.map((l) => measure(l, o)));
+      const size = min(o.size, o.w / wide, (o.h || 1e9) / (lines.length * lh)),
+        score = size * (1 - 0.045 * (k - 1));
+      if (!best || score > best.score * 1.02)
+        best = { lines, size, score, wide: wide * size, high: lines.length * lh * size };
+      if (size >= o.size) break;
+    }
+    return best;
+  }
+
+  /* 在当前这一页放一段字。x 是对齐点，y 是顶边（valign:'mid' 时是中线）；at 第几秒淡入，until 第几秒淡出 */
+  let page, fades;
+  function put(text, o) {
+    text = String(text ?? ''); // 缺的字段就空着，不写出 undefined
+    const small = P ? 12 : 14,
+      set = typeset(text, o),
+      size = max(small, set.size),
+      high = (size / set.size) * set.high,
+      el = document.createElement('div');
+    el.className = 't ' + (o.cls || '');
+    el.innerHTML = set.lines.map((l) => `<span>${o.html ? o.html(l) : mixed(text, o) ? lift(l) : esc(l)}</span>`).join('');
+    const align = o.align || 'left',
+      top = o.valign === 'mid' ? o.y - high / 2 : o.valign === 'bottom' ? o.y - high : o.y;
+    el.style.cssText =
+      `top:${top}px;font-size:${size}px;line-height:${o.lh || 1.35};text-align:${align};` +
+      (align === 'left'
+        ? `left:${o.x}px`
+        : align === 'right'
+          ? `right:${W - o.x}px`
+          : `left:${o.x - W}px;width:${2 * W}px`) +
+      (o.color ? `;color:${o.color}` : '') +
+      (o.weight ? `;font-weight:${o.weight}` : '') +
+      (o.font ? `;font-family:${o.font.replace(/"/g, "'")}` : '') +
+      (o.track ? `;letter-spacing:${o.track}em` : '');
+    page.append(el);
+    fade(el, o.at || 0, o.until, o.dur);
+    return { el, size, top, bottom: top + high, high, wide: (size / set.size) * set.wide, lines: set.lines };
+  }
+  function fade(el, at, until = Infinity, dur = 0.5) {
+    fades.push({ el, at, until, dur });
+    el.style.opacity = 0;
+  }
+  /* ==================== 十三页 ====================
+   每一页自成一段，互不牵连。build() 搭好这一页，返回：
+     pose(s, out)  第 s 秒时糖的样子。pose(0) 是上一页的糖要变成的样子（进场），放完时的样子就是下一页接手的样子（退场）
+     end           最后一样东西出完是第几秒；hold 出完再留几秒
+     sky(s)        三种底色；ink 字的颜色；lead 翻进来时，字要等糖先变一会儿（秒）
+     tick(s)       可选，每一帧要改的字；wires(s) 可选，糖后面的细线，每条 9 个数：x0 y0 x1 y1 r g b 透明度 粗细
+     goo、gloss    可选，这一页糖有多黏（像素）、反光有多亮（默认 1） */
+  const PAGES = {};
+  /* 这一页离不开的列表：空的就当这一页放不出来，跳过去 */
+  const need = (list) => {
+    if (!list.length) throw new Error('没有内容');
+    return list.length;
+  };
+  const sky3 = (...list) => list.map(lab),
+    mixSky = (a, b, t) => a.map((v, i) => dusk(v, b[i], t));
+  /* 底色过渡沿着色环走，绕开绿色：从暖黄到夜里的蓝紫，中间经过粉，像天黑下来，不会发灰 */
+  function dusk(a, b, t) {
+    const h0 = atan2(a[2], a[1]),
+      h1 = atan2(b[2], b[1]),
+      green = (h) => {
+        const v = ((h % TAU) + TAU) % TAU;
+        return v > 1.95 && v < 3.6;
+      };
+    let d = ((((h1 - h0 + PI * 3) % TAU) + TAU) % TAU) - PI;
+    if (green(h0 + d / 2) && !green(h0) && !green(h1)) d -= Math.sign(d) * TAU;
+    const c = mix(hypot(a[1], a[2]), hypot(b[1], b[2]), t),
+      h = h0 + d * t;
+    return [mix(a[0], b[0], t), cos(h) * c, sin(h) * c];
+  }
+  const area = () => (P ? { top: 66, bottom: H - 84 } : { top: 78, bottom: H - 92 }); // 避开右上角按钮和底下的进度条
+
+  /* ---------- 封面：鼓鼓的年份 ---------- */
+  const SWEETS = [
+    ['#ff2f5b', '#ff4f86'],
+    ['#ff7a1a', '#ff9a2a'],
+    ['#ffb800', '#ffcf30'],
+    ['#1fc27c', '#53d68e'],
+  ];
+  PAGES.cover = (fresh) => {
+    const text = String(YEAR),
+      colors = SWEETS;
+    let parts, y0;
+    if (P) {
+      const size = min((W * 0.9) / wordWidth(text.slice(0, 2), FAT, 0.04), H * 0.36),
+        top = H * 0.16;
+      parts = [
+        ...puffWord(text.slice(0, 2), { cx: W / 2, base: top + size * 0.74, size, gap: 0.04, colors }),
+        ...puffWord(text.slice(2), { cx: W / 2, base: top + size * 1.58, size, gap: 0.04, colors: colors.slice(2) }),
+      ];
+      y0 = top + size * 1.58 + H * 0.045;
+    } else {
+      const size = min((W * 0.84) / wordWidth(text, FAT, 0.04), H * 0.82),
+        title = min(W * 0.052, H * 0.1),
+        high = size * 0.74 + H * 0.05 + title * 1.3,
+        top = (H - 30 - high) / 2 + 6;
+      parts = puffWord(text, { cx: W / 2, base: top + size * 0.74, size, gap: 0.04, colors });
+      y0 = top + size * 0.74 + H * 0.05;
+    }
+    put(C.cover.title, {
+      x: W / 2,
+      y: y0,
+      w: W * 0.86,
+      size: P ? W * 0.098 : min(W * 0.052, H * 0.1),
+      align: 'center',
+      at: fresh ? 0.9 : 0,
+      track: 0.04,
+    });
+    const still = knead(parts);
+    return {
+      ink: '#7a1238',
+      lead: 0.75,
+      sky: () => sky3('#ffd0de', '#ffe6c9', '#fff4d6'),
+      // 「换风格」的提示从第 1.45 秒开始，占 2.8 秒，见 coverGuide
+      end: 4.3,
+      hold: 2.6,
+      pose(s, out) {
+        out.set(still);
+        if (!fresh) return;
+        parts.forEach((p, j) => {
+          // 刚打开时，四个数字挨个吹起来
+          const k = jelly((s - 0.1 - j * 0.16) * 1.05);
+          for (let i = p.from * S, end = i + p.count * S; i < end; i += S) {
+            for (const e of [0, 2]) {
+              out[i + e] = mix(p.x, out[i + e], k);
+              out[i + e + 1] = mix(p.y, out[i + e + 1], k);
+            }
+            out[i + 4] *= k;
+            out[i + 5] *= k;
+          }
+        });
+      },
+    };
+  };
+  /* ---------- 倒带 ②：泡泡 ----------
+   满屏泡泡，一个泡泡一句话，正中那个是第一句。从最近的一句开始，一个个倒着飞回正中，缩进去；
+   剩下的跟着往里靠，正中那个越来越大，最后只剩它，里面是第一句话。 */
+  function rewindQuotes(limit) {
+    const R = C.rewind,
+      last = R.total - 1,
+      when = [];
+    for (const [d, n] of R.days) for (let j = 0; j < n; j++) when.push(d);
+    const pool = R.say.filter(([i, t]) => i > 0 && i < last && t).sort((a, b) => b[0] - a[0]),
+      n = min(limit, pool.length),
+      used = new Set([R.end[1], R.first[1]]),
+      mid = [],
+      again = [];
+    // 一年平分成 n 段，每段取最靠中间、前面没出现过的一句
+    for (let j = 0; j < n; j++) {
+      const part = pool.slice(floor((j * pool.length) / n), floor(((j + 1) * pool.length) / n)),
+        c = (part.length - 1) / 2,
+        near = part.map((q, i) => [abs(i - c), q]).sort((a, b) => a[0] - b[0]),
+        one = near.find(([, q]) => !used.has(q[1]));
+      (one ? mid : again).push((one || near[0])[1]);
+      used.add((one || near[0])[1][1]);
+    }
+    // 有人一年到头就说那么几句：重复的只在不够四句时才补上
+    mid.push(...again.slice(0, max(0, 4 - mid.length)));
+    mid.sort((a, b) => b[0] - a[0]);
+    return [[last, R.end[1], R.end[0]], ...mid.map(([i, t]) => [i, t, when[i] || '']), [0, R.first[1], R.first[0]]];
+  }
+  /* 一句话放进圆里：试几种断行，挑字最大的。返回每行的字，和「字号 1 时要多大半径才装得下」 */
+  function inCircle(text, rows, lh) {
+    let best = null;
+    for (let k = 1; k <= rows; k++) {
+      const lines = breakLines(text, k, {});
+      if (!lines) break;
+      const wide = lines.map((l) => measure(l)),
+        need = max(...wide.map((w, i) => hypot(w / 2, (abs(i - (k - 1) / 2) + 0.42) * lh))),
+        open = lines.map((l, i) => i > 0 && !/[，。！？；,.!?;]$/.test(lines[i - 1])), // 这一行是从半句断下来的
+        cost = need * (1 + 0.05 * (k - 1) + sum(lines.map((l, i) => (open[i] ? ([...l].length < 3 ? 0.2 : 0.07) : 0)))); // 多断一行、断在半句上，都要换来明显大一点的字才值
+      if (!best || cost < best.cost * 0.95) best = { lines, wide, need, lh, cost };
+    }
+    return best;
+  }
+  PAGES.rewind = () => {
+    const R = C.rewind,
+      list = rewindQuotes(P ? 6 : 9),
+      last = list.length - 1,
+      M = last, // 除了第一句，外面有几个带字的泡泡
+      rnd = rand(R.total * 13 + 5);
+    const top = P ? 62 : 58,
+      bottom = H - (P ? 80 : 88),
+      cx = W / 2,
+      cy = (top + bottom) / 2;
+    const STEP = clamp(5 / M, 0.6, 0.95), // 隔多久收回去一个带字的
+      LAG = 0.4, // 第一个多等一会儿，先鼓起来再走
+      RUN = 1.9,
+      TIME = LAG + STEP * M + 0.45,
+      STOP = RUN + TIME; // 先看清满屏的泡泡，再往回倒
+
+    // 正中那个是第一句。开始时它最小，每收回一个就大一点
+    const small = P ? W * 0.215 : min(H * 0.185, W * 0.105),
+      huge = P ? W * 0.41 : min(H * 0.29, W * 0.2),
+      cyEnd = P ? H * 0.43 : top + huge + H * 0.012;
+    // 外面的：字号尽量一样大，句子长泡泡就大
+    const area = (W - 24) * (bottom - top) * (P ? 0.52 : 0.55) - PI * small * small;
+    const fits = list.slice(0, M).map(([, t]) => inCircle(String(t), P ? 5 : 4, 1.2));
+    const lo = P ? W * 0.115 : min(H * 0.09, W * 0.06),
+      hi = P ? W * 0.215 : min(H * (M < 6 ? 0.21 : 0.185), W * 0.11);
+    let font = P ? 34 : 84;
+    const roomy = (f) => fits.map((q) => clamp((q.need * f) / 0.86, lo, hi));
+    while (font > (P ? 12 : 15) && sum(roomy(font).map((r) => PI * r * r)) > area) font *= 0.97;
+    const big = roomy(font);
+    const pad = P ? 4 : 6,
+      apart = (a, b) => pad + (max(a, b) < lo ? min(a, b) * 0.6 : min(a, b) < lo ? max(a, b) * 0.27 : (a + b) * 0.095); // 至少隔开这么远，不然会粘住
+
+    const dist = (x, y) => sqrt(x * x + y * y); // 下面要算几十万次，比 hypot 快得多
+    /* 摆满屏幕：越近的话离正中越近。随手撒几次，让它们互相推开，挑最匀的一次 */
+    let seats = [],
+      score = -1e9;
+    for (let go = 0; go < 9; go++) {
+      const ps = big.map((r, j) => {
+          const a = (j + rnd() * 0.7) * 2.4 + go * 0.9,
+            d = 0.45 + (0.55 * (j + 0.5)) / M;
+          return [cx + cos(a) * d * W * 0.5, cy + sin(a) * d * (bottom - top) * 0.5, r];
+        }),
+        rooms = () => {
+          let low = 1e9;
+          for (let i = 0; i < M; i++) {
+            const [x, y, r] = ps[i];
+            low = min(low, dist(x - cx, y - cy) - small - r - apart(small, r));
+            for (let j = 0; j < i; j++) low = min(low, dist(x - ps[j][0], y - ps[j][1]) - r - ps[j][2] - apart(r, ps[j][2]));
+          }
+          return low;
+        };
+      for (let it = 0; it < 170; it++) {
+        const soft = (P ? 60 : 150) * (1 - it / 260),
+          shove = (gap) => (gap < 0 ? -gap * 0.42 : 0) + (gap < soft ? (soft - gap) * 0.03 : 0);
+        for (let i = 0; i < M; i++) {
+          const p = ps[i],
+            r = p[2];
+          let dx = p[0] - cx,
+            dy = p[1] - cy,
+            d = dist(dx, dy) || 1,
+            f = shove(d - small - r - apart(small, r)) * 1.3;
+          p[0] += (dx / d) * f;
+          p[1] += (dy / d) * f;
+          for (let j = 0; j < i; j++) {
+            const q = ps[j];
+            dx = p[0] - q[0];
+            dy = p[1] - q[1];
+            d = dist(dx, dy) || 1;
+            f = shove(d - r - q[2] - apart(r, q[2])) * 0.8;
+            p[0] += (dx / d) * f;
+            p[1] += (dy / d) * f;
+            q[0] -= (dx / d) * f;
+            q[1] -= (dy / d) * f;
+          }
+          const m = r + (P ? 6 : 20);
+          p[0] = clamp(p[0] + shove(p[0] - m) * 0.5 - shove(W - m - p[0]) * 0.5, m, W - m);
+          p[1] = clamp(p[1], top + r, bottom - r);
+        }
+      }
+      // 右边和左边差不多重、谁也不压谁，就是好的
+      const lean = abs(sum(ps.map((p) => (p[0] - cx) * p[2] * p[2]))) / (sum(ps.map((p) => p[2] * p[2])) * W),
+        v = min(rooms(), P ? 4 : 12) - lean * (P ? 20 : 60);
+      if (v > score) {
+        score = v;
+        seats = ps;
+      }
+    }
+
+    /* B：所有泡泡，按被收回去的先后。at 是第几秒收完。小泡泡没写字，是你说过的别的话：一共说了几句，就最多几个 */
+    const B = big.map((r, j) => ({ r, at: LAG + STEP * (j + 1), say: j, tone: j % 6, x: seats[j][0], y: seats[j][1] }));
+    for (let j = 0, n = clamp(R.total - list.length, 0, P ? 16 : 26); j < n; j++) {
+      // 哪里空就填哪里
+      let best = [0, 0, -1e9];
+      for (let q = 0; q < 100; q++) {
+        const x = mix(10, W - 10, rnd()),
+          y = mix(top, bottom, rnd());
+        let room = min(x - 10, W - 10 - x, y - top + 8, bottom - y, dist(x - cx, y - cy) - small - apart(small, 0));
+        for (const b of B) room = min(room, dist(x - b.x, y - b.y) - b.r * (b.far ? 1.5 : 1) - apart(b.r, 0));
+        if (room > best[2]) best = [x, y, room];
+      }
+      const r = min(best[2], (P ? 17 : 40) * mix(0.4, 1, rnd()));
+      if (r < (P ? 4 : 9)) break;
+      B.push({ r, x: best[0], y: best[1], tone: floor(rnd() * 7), far: dist(best[0] - cx, best[1] - cy) });
+    }
+    // 近的先回去
+    B.filter((b) => b.far)
+      .sort((a, b) => a.far - b.far)
+      .forEach((b, i, l) => (b.at = LAG + STEP * mix(0.7, M - 0.25, (i + rnd() * 0.6) / l.length)));
+    B.sort((a, b) => a.at - b.at);
+    const NB = B.length;
+
+    // 多大：离收完还有 a 秒。快轮到时先鼓一下，然后缩没
+    const puff = (b, a) =>
+      a <= 0 ? 0 : b.r * outCubic(a / 0.42) * (1 + (b.far ? 0 : 0.15) * exp(-(((a - 0.64) / 0.24) ** 2)));
+    const all = sum(B.map((b) => b.r * b.r)),
+      plump = huge * 0.86;
+    const core = (tau) => {
+      let v = 0;
+      for (const b of B) v += b.r * b.r * smooth((tau - b.at + 0.3) / 0.4);
+      return sqrt(mix(small * small, plump * plump, v / all));
+    };
+
+    /* 先把每一步算好存下来：轮到的往正中飞，别的慢慢往里靠，碰上了互相让开 */
+    const DT = 1 / 60,
+      FLY = 0.62, // 飞回去要多久
+      steps = ceil(TIME / DT),
+      film = new Float32Array((steps + 1) * NB * 2);
+    for (let k = 0; k <= steps; k++) {
+      const tau = k * DT,
+        c = core(tau),
+        live = B.filter((b) => b.at - tau > FLY);
+      for (const b of B) {
+        b.now = puff(b, b.at - tau);
+        if (b.at - tau > FLY) {
+          const pull = 0.0042 * smooth(tau / 0.8);
+          b.x += (cx - b.x) * pull;
+          b.y += (cy - b.y) * pull;
+        } else {
+          b.from ||= [b.x, b.y];
+          const u = clamp(1 - (b.at - tau) / FLY),
+            e = u * u * (1.6 * u - 0.6); // 先往外退一点，再冲进去
+          b.x = mix(b.from[0], cx, e);
+          b.y = mix(b.from[1], cy, e);
+        }
+      }
+      for (let it = 0; it < 3; it++)
+        live.forEach((p, i) => {
+          let dx = p.x - cx,
+            dy = p.y - cy,
+            d = dist(dx, dy) || 1,
+            f = c + p.now + apart(c, p.now) - d;
+          if (f > 0) {
+            p.x += (dx / d) * f * 0.3;
+            p.y += (dy / d) * f * 0.3;
+          }
+          for (let j = 0; j < i; j++) {
+            const q = live[j];
+            dx = p.x - q.x;
+            dy = p.y - q.y;
+            f = p.now + q.now + apart(p.now, q.now);
+            if (dx * dx + dy * dy >= f * f) continue;
+            d = dist(dx, dy) || 1;
+            f = (f - d) * 0.3;
+            const w = (q.now * q.now) / (p.now * p.now + q.now * q.now);
+            p.x += (dx / d) * f * w;
+            p.y += (dy / d) * f * w;
+            q.x -= (dx / d) * f * (1 - w);
+            q.y -= (dy / d) * f * (1 - w);
+          }
+        });
+      for (const p of live) {
+        p.x = clamp(p.x, p.now + 8, W - p.now - 8);
+        p.y = clamp(p.y, top - 3 + p.now, bottom + 6 - p.now);
+      }
+      B.forEach((b, i) => {
+        film[(k * NB + i) * 2] = b.x;
+        film[(k * NB + i) * 2 + 1] = b.y;
+      });
+    }
+
+    const wind = (s) => {
+      const u = clamp((s - RUN) / TIME);
+      return TIME * mix(u, smooth(u), 0.55);
+    };
+    const near = (s) => glide((s - STOP + 0.55) / 1.1);
+    let memo = {};
+    /* 第 s 秒每个泡泡在哪、多大 */
+    function at(s) {
+      if (memo.s === s) return memo;
+      const tau = wind(s),
+        k = min(steps, tau / DT),
+        k0 = floor(k),
+        k1 = min(steps, k0 + 1),
+        f = k - k0,
+        n = near(s);
+      let bump = 0;
+      const spots = B.map((b, i) => {
+        const r = puff(b, b.at - tau),
+          gone = smooth((tau - b.at + 0.42) / 0.42),
+          sway = media.matches ? 0 : min(b.r, 60) * 0.07 * (1 - gone),
+          late = tau - b.at + 0.1;
+        if (late > 0 && !b.far) bump += exp(-late * 5.5) * sin(late * 15) * 0.035;
+        return {
+          x: mix(film[(k0 * NB + i) * 2], film[(k1 * NB + i) * 2], f) + sin(s * 1.2 + i * 1.7) * sway,
+          y: mix(film[(k0 * NB + i) * 2 + 1], film[(k1 * NB + i) * 2 + 1], f) + cos(s * 1.05 + i * 2.3) * sway,
+          r,
+          gone,
+        };
+      });
+      const rest = max(0, s - STOP),
+        boing = rest > 0 ? exp(-3 * rest) * sin(rest * 10) * 0.035 : 0;
+      memo = { s, tau, n, spots, x: cx, y: mix(cy, cyEnd, n), r: mix(core(tau), huge, n) * (1 + bump + boing) };
+      return memo;
+    }
+
+    // 糖怎么分：每个泡泡至少一小段，大的多分
+    const quota = share([huge * huge * 0.5, ...B.map((b) => b.r * b.r)], GROUPS).map((n) => n * SPAN);
+    const TONES = [
+      ['#ff7a33', '#ff4d6d'],
+      ['#7d5cff', '#c25bf2'],
+      ['#16ad92', '#2f9fe8'],
+      ['#2f86ff', '#7a63ff'],
+      ['#e545b8', '#ff6a8e'],
+      ['#ff5470', '#ff8f3c'],
+      ['#ffb92e', '#ff8f3c'],
+    ].map((c) => c.map(lab));
+    const HEART = ['#fb2f72', '#b13ef0'].map(lab);
+    /* 一个泡泡：一个大圆定形状，里面贴着边排一圈小圆负责颜色。小圆都和大圆内切，所以边始终是圆的。
+       小圆的粗细决定抹平的力度：半径一半刚好，再粗相邻的泡泡会粘成一片，再细边就不圆了。 */
+    const plan = quota.map((n) =>
+      Array.from({ length: n - 1 }, (_, m) => {
+        const rim = min(22, n - 2);
+        return m < rim ? [(m / rim) * TAU, 0.5, 0.48, 0] : m === rim ? [0, 0, 0.5, 0] : [m * 2.4, sqrt((m - rim) / (n - 1 - rim)) * 0.75, 0.15, HIDE];
+      }),
+    );
+    const sheen = (tone, a, spin, d) => mixLab(tone[0], tone[1], smooth(0.5 + cos(a - spin) * d));
+    function bubble(out, k, set, x, y, r, tone, spin) {
+      if (brush) {
+        // 简化画法不会把颜色混在一起：改成一个套一个，越往里越偏向另一种颜色
+        for (let m = 0; m <= set.length; m++) {
+          const u = m / (set.length + 1),
+            q = m ? 0.84 * (1 - u * 0.92) : 1,
+            d = m ? (0.84 - q) * 0.96 * r : 0,
+            X = x + cos(spin * 2) * d,
+            Y = y + sin(spin * 2) * d;
+          out.set(seg(X, Y, X, Y, q * r, q * r, mixLab(tone[0], tone[1], smooth(u)), m ? -3 : 0), k++ * S);
+        }
+        return k;
+      }
+      out.set(seg(x, y, x, y, r, r, tone[0], HIDE), k++ * S);
+      for (const [a0, d, q, top] of set) {
+        const a = a0 + spin,
+          u = x + cos(a) * d * r,
+          v = y + sin(a) * d * r;
+        out.set(seg(u, v, u, v, q * r, q * r, sheen(tone, a, spin * 2, d), top), k++ * S);
+      }
+      return k;
+    }
+    /* 已经收回去的，散在正中那个里面。只剩它一个的时候，每份里有一段鼓起来帮着撑，翻页时才是整个一起化开，不是剥一层皮 */
+    function melted(out, k, n, z, spin) {
+      for (let m = 0; m < n; m++, k++) {
+        const a = k * 2.4,
+          e = m % SPAN || brush ? 0 : z.n, // 简化画法里一直藏着
+          d = m % SPAN ? sqrt((k * 0.618) % 1) * 0.8 : 0.5 * sqrt((k * 0.618) % 1),
+          q = mix(0.12, 0.985 - d, e) * z.r,
+          u = z.x + cos(a) * d * z.r,
+          v = z.y + sin(a) * d * z.r;
+        out.set(seg(u, v, u, v, q, q, sheen(HEART, a, spin * 2, d), mix(HIDE, 0, e)), k * S);
+      }
+      return k;
+    }
+
+    const ink = document.createElement('canvas'),
+      q = ink.getContext('2d');
+    ink.className = 'ink';
+    page.append(ink);
+    const D = min(2, devicePixelRatio || 1);
+    ink.width = W * D;
+    ink.height = H * D;
+    const t0 = P ? W * 0.058 : min(H * 0.052, W * 0.032),
+      under = cyEnd + huge + H * (P ? 0.04 : 0.028);
+    const one = put(R.outro[0], { x: cx, y: under, w: W * 0.86, size: t0, align: 'center', at: STOP + 0.75 });
+    if (R.outro[1])
+      put(R.outro[1], {
+        x: cx,
+        y: one.bottom + H * 0.006,
+        w: W * 0.86,
+        size: t0 * 0.82,
+        align: 'center',
+        at: STOP + 1.75,
+        cls: 'thin',
+      });
+    /* 在圆里写一段字，中心在 (x, y) */
+    function write(fit, x, y, size, alpha) {
+      if (alpha < 0.01 || size < 1) return;
+      q.globalAlpha = alpha;
+      q.setTransform(D * size / 100, 0, 0, D * size / 100, D * x, D * y);
+      q.font = `700 100px ${ROUND}`;
+      fit.lines.forEach((l, i) => q.fillText(l, 0, (i - (fit.lines.length - 1) / 2) * fit.lh * 100));
+    }
+    const first = typeset(String(list[last][1]), { w: huge * 1.68, h: huge * 0.94, size: huge * 0.35, rows: 6, lh: 1.24 });
+    first.lh = 1.24;
+    const intro = inCircle(R.intro || '', 2, 1.24);
+    const one1 = (t) => ({ lines: [t], lh: 1 });
+    return {
+      ink: '#3b2a78',
+      lead: 0.85,
+      gloss: 0.3,
+      end: STOP + (R.outro[1] ? 2.25 : 1.25),
+      hold: 2.7,
+      sky: () => sky3('#cfe8ff', '#e6dcff', '#ffe4f1'),
+      pose(s, out) {
+        const z = at(s);
+        const turn = s * 0.12 - 0.9;
+        let k = bubble(out, 0, plan[0], z.x, z.y, z.r, HEART, turn);
+        B.forEach((b, i) => {
+          const p = z.spots[i];
+          k = p.gone > 0.98 ? melted(out, k, quota[i + 1], z, turn) : bubble(out, k, plan[i + 1], p.x, p.y, p.r, TONES[b.tone], b.at * 5);
+        });
+      },
+      tick(s) {
+        const z = at(s),
+          alpha = smooth(s / 0.45);
+        q.setTransform(1, 0, 0, 1, 0, 0);
+        q.clearRect(0, 0, ink.width, ink.height);
+        q.textBaseline = 'middle';
+        q.textAlign = 'center';
+        q.fillStyle = '#fff';
+        q.shadowColor = '#3a0a5a59';
+        q.shadowOffsetY = 2 * D;
+        q.shadowBlur = 5 * D;
+        let i = 0;
+        B.forEach((b, j) => {
+          if (b.say === undefined) return;
+          const p = z.spots[j],
+            fit = fits[b.say];
+          if (z.tau >= b.at - 0.15) i = b.say + 1;
+          if (p.r > 1) write(fit, p.x, p.y, (p.r * 0.86) / fit.need, alpha * smooth((b.at - z.tau - 0.24) / 0.2));
+        });
+        // 正中：现在倒到第几句、哪一天。最后让出位置，给第一句
+        const prev = max(0, i - 1),
+          t = i ? smooth((z.tau - LAG - STEP * i + 0.15) / 0.42) : 1,
+          n = round(mix(list[prev][0], list[i][0], t)) + 1,
+          day = list[t > 0.5 ? i : prev][2],
+          e = z.n,
+          count = smooth((s - RUN + 0.1) / 0.3);
+        // 刚开始正中写的是「倒回第一句话」，动起来以后换成数字
+        const open = alpha * (1 - smooth((s - RUN + 0.35) / 0.3));
+        write(intro, z.x, z.y, (z.r * 0.84) / intro.need, open);
+        const num = one1('第 ' + n + ' 句'),
+          size = z.r * mix(0.33, 0.17, e);
+        write(num, z.x, z.y - z.r * mix(0.09, 0.62, e), size, count);
+        write(one1(day), z.x, z.y + z.r * mix(0.27, 0.64, e), z.r * mix(0.165, 0.105, e), count);
+        write(first, z.x, z.y, first.size * (z.r / huge) * mix(0.75, 1, e), smooth((e - 0.62) / 0.36));
+        q.globalAlpha = 1;
+      },
+    };
+  };
+  /* ---------- 来过多少天：一天一颗糖豆 ---------- */
+  const DAY_TONES = ['#ffe6ee', '#ffa9c4', '#ff6d9b', '#ea2c6b', '#a80a45'],
+    REST = '#ffa21f';
+  /* 分四档：有 token 的日子按四分位，没有 token 记录但来过的算最浅一档；全年都没有 token 就按句数分。总结图用同一份 */
+  function heatmap({ daily, tokens }) {
+    const measured = Array.isArray(tokens) && tokens.some((n, i) => daily[i] && n > 0),
+      values = measured ? tokens : daily;
+    const used = values.filter((v, i) => daily[i] && v > 0).sort((a, b) => a - b),
+      cuts = [0.25, 0.5, 0.75].map((q) => used[ceil(used.length * q) - 1]);
+    const days = daily.map((n, i) => {
+      const d = new Date(YEAR, 0, i + 1),
+        v = values[i] || 0,
+        level = n ? 1 + cuts.filter((x) => v > x).length : 0;
+      const use = !measured ? '' : n && !v ? ' · token 未记录' : ` · ${v} token`;
+      return {
+        level,
+        color: level ? DAY_TONES[level] : '#4a214014',
+        tip: `${d.getMonth() + 1} 月 ${d.getDate()} 日${use} · ${n} 句`,
+      };
+    });
+    const caption = measured ? '当天用掉的 token' : '当天说的话';
+    return {
+      days,
+      caption,
+      legend: `<div class="heat-key"><b>${caption}</b>少${DAY_TONES.slice(1)
+        .map((c) => `<i style="background:${c}"></i>`)
+        .join('')}多</div>`,
+    };
+  }
+  // 一条记录都没有的人没有 days；数据坏了也只丢日历这一页
+  let heat;
+  try {
+    if (C.days) heat = window.flowHeat = heatmap(C.days);
+  } catch (e) {
+    console.warn('日历算不出来：', e);
+  }
+  PAGES.days = () => {
+    const { daily, notes: said, count, line, sub } = C.days,
+      notes = said?.length ? said : [{ text: sub, mark: [] }];
+    const came = daily.flatMap((n, i) => (n ? [i] : [])),
+      first = came[0] ?? 0,
+      lastDay = came[came.length - 1] ?? 0;
+    const { top, bottom } = area(),
+      cols = P ? 3 : 4,
+      rows = 12 / cols;
+    // 日历：竖屏放中间，横屏放右边
+    const p = P
+      ? min((W * 0.9) / (cols * 8 - 1), (H * 0.475) / (rows * 7.7 - 0.7))
+      : min((W * 0.56) / (cols * 8.1 - 1.1), (bottom - top - 30) / (rows * 7.9 - 0.3));
+    const wide = p * (cols * (P ? 8 : 8.1) - (P ? 1 : 1.1)),
+      left = P ? (W - wide) / 2 : W * 0.955 - wide,
+      y0 = P ? H * 0.195 : top + 8,
+      stepX = p * (P ? 8 : 8.1),
+      stepY = p * (P ? 7.7 : 7.9);
+    const cells = [];
+    for (let m = 0; m < 12; m++) {
+      const x = left + (m % cols) * stepX,
+        y = y0 + floor(m / cols) * stepY,
+        lead = (new Date(YEAR, m, 1).getDay() + 6) % 7,
+        n = new Date(YEAR, m + 1, 0).getDate();
+      put(`${m + 1} 月`, { x: x + p * 0.1, y: y - p * 0.1, w: p * 5, size: max(P ? 12 : 14, p * 0.86), lh: 1, at: 0 });
+      for (let d = 0; d < n; d++)
+        cells.push([x + (((lead + d) % 7) + 0.5) * p, y + (floor((lead + d) / 7) + 1.75) * p]);
+    }
+    // 左边：来过多少天，再一句一句说
+    const [before, after = ''] = line.split(String(count)),
+      lx = P ? W * 0.055 : W * 0.05;
+    const SWEEP = 1,
+      WAY = min(3.4, 0.5 + came.length * 0.03),
+      NOTE = SWEEP + WAY + 0.25,
+      BEAT = 1.6,
+      noteAt = (j) => NOTE + j * BEAT;
+    const cap = P ? W * 0.052 : min(W * 0.025, H * 0.046),
+      num = P ? W * 0.17 : min(W * 0.15, H * 0.26);
+    const head = put(before, { x: lx, y: P ? H * 0.098 : H * 0.165, w: W * 0.4, size: cap, at: 0.1 });
+    const digits = put(String(count), {
+      x: P ? lx + head.wide + W * 0.025 : lx - num * 0.03,
+      y: P ? H * 0.098 + cap * 0.68 - num * 0.5 : head.bottom + num * 0.03,
+      w: W * 0.4,
+      size: num,
+      lh: 1,
+      cls: 'fat',
+      at: 0.1,
+    });
+    const dw = measure(String(count), { font: FAT }) * digits.size * 0.96;
+    put(after, {
+      x: (P ? lx + head.wide + W * 0.025 : lx) + dw + num * 0.05,
+      y: P ? H * 0.098 : digits.bottom - cap * 1.75,
+      w: W * 0.2,
+      size: cap,
+      at: 0.1,
+    });
+    const nSize = P ? W * 0.05 : min(W * 0.0215, H * 0.04);
+    let ny = P ? y0 + rows * stepY + p * 1.9 : digits.bottom + H * 0.035;
+    notes.forEach((n, j) => {
+      const e = put(n.text, {
+        x: lx,
+        y: ny,
+        w: P ? W * 0.89 : left - lx - W * 0.03,
+        size: nSize * (n.rest ? 1.12 : 1),
+        rows: 2,
+        at: noteAt(j),
+        color: n.rest ? '#c25a00' : '',
+      });
+      ny = e.bottom + H * (P ? 0.006 : 0.012);
+    });
+    const key = document.createElement('div');
+    key.className = 't';
+    key.innerHTML = heat.legend;
+    key.style.cssText = P
+      ? `right:${W * 0.055}px;top:${y0 + rows * stepY - p * 0.1}px;font-size:12px`
+      : `left:${lx}px;top:${bottom - 26}px;font-size:${max(14, W * 0.0098)}px`;
+    page.append(key);
+    fade(key, 0.3);
+
+    const marks = notes.map((n) => new Set(n.mark)),
+      pale = lab(DAY_TONES[0]),
+      warm = lab(REST),
+      tone = heat.days.map((d) => lab(DAY_TONES[d.level]));
+    const reach = (i) => SWEEP + (WAY * (i - first)) / max(1, lastDay - first); // 第 i 天什么时候亮
+    // 鼠标停在糖豆上看当天的数
+    cells.forEach(([x, y], i) => {
+      const e = document.createElement('i');
+      e.className = 'day';
+      e.dataset.tip = heat.days[i].tip;
+      e.dataset.color = heat.days[i].level ? DAY_TONES[heat.days[i].level] : '#d9e6dc';
+      e.style.cssText = `left:${x - p / 2}px;top:${y - p / 2}px;width:${p}px;height:${p}px`;
+      page.append(e);
+    });
+    let shown = -1;
+    return {
+      ink: '#0b5240',
+      lead: 0.85,
+      end: noteAt(notes.length - 1) + 1.1,
+      hold: 4,
+      sky: () => sky3('#c6f2df', '#e4fada', '#fff3c4'),
+      pose(s, out) {
+        const j = floor((s - NOTE) / BEAT),
+          age = s - noteAt(j),
+          hot = j >= 0 && j < notes.length ? marks[j] : null,
+          whole = hot && !hot.size && !notes[j].rest;
+        for (let i = 0, k = 0; i < cells.length; i++) {
+          const [x, y] = cells[i],
+            on = daily[i] ? clamp((s - reach(i)) / 0.3) : 0;
+          let c = on ? mixLab(pale, tone[i], smooth(on)) : pale;
+          let r = p * mix(i >= first && i <= lastDay ? 0.3 : 0.22, 0.41, on ? jelly(on * 0.55) : 0),
+            up = on > 0 && on < 1 ? sin(on * PI) * p * 0.22 : 0;
+          for (let m = 0; m < notes.length; m++)
+            if (notes[m].rest && marks[m].has(i)) {
+              const w = clamp((s - noteAt(m) - 0.1) / 0.5);
+              if (w) {
+                c = mixLab(c, warm, smooth(w));
+                r = mix(r, p * 0.4, jelly(w * 0.6));
+              }
+            }
+          if (hot?.has(i) && !notes[j].rest) up += sin(clamp((age - 0.05 - (i % 7) * 0.03) / 0.5) * PI) * p * 0.5; // 说到哪些天，哪些天跳一下
+          if (whole && i >= first && i <= lastDay)
+            up += sin(clamp((age - ((i - first) / max(1, lastDay - first)) * 0.8) / 0.35) * PI) * p * 0.34;
+          const n = i === cells.length - 1 ? N - k : 4;
+          for (let m = 0; m < n; m++, k++) {
+            const q = m ? r * 0.55 : r;
+            out.set(seg(x, y - up, x, y - up, q, q, c, m ? HIDE : 0), k * S);
+          }
+        }
+      },
+      tick(s) {
+        let n = 0;
+        for (const i of came) if (s >= reach(i)) n++;
+        if (n !== shown) {
+          shown = n;
+          digits.el.firstChild.textContent = n;
+        }
+      },
+    };
+  };
+  /* ---------- 之最：一顶皇冠，每说一项亮一颗宝石 ---------- */
+  PAGES.best = () => {
+    const { line, items } = C.best,
+      n = need(items),
+      size = P ? min(W * 0.5, H * 0.22) : min(W * 0.34, H * 0.58),
+      u = size / 260;
+    const cx = P ? W / 2 : W * 0.225,
+      cy = P ? H * 0.265 : H * 0.535,
+      gold = ['#ffd23c', '#ff9d0a'].map(lab),
+      jewels = ['#ff3d7f', '#2fc98a', '#8a5bff', '#2f9bff', '#ff6a3a', '#ff4fb0'].map(lab);
+    // 五个尖角从箍上长出来，尖上各顶一颗珠子
+    const spikes = [
+      [-78, -118, -34],
+      [-41, -62, -66],
+      [0, 0, -92],
+      [41, 62, -66],
+      [78, 118, -34],
+    ];
+    const legs = spikes.map(([a, b, h]) =>
+      chain(
+        Array.from({ length: 16 }, (_, k) => {
+          const t = k / 15;
+          return [mix(a, b, t), mix(50, h, t), mix(30, 9, t ** 0.8)];
+        }),
+      ),
+    );
+    const band = chain(
+      Array.from({ length: 31 }, (_, k) => {
+        const t = k / 15 - 1;
+        return [t * 92, 66 - t * t * 13, 23];
+      }),
+    );
+    const paint = (_, y) => mixLab(gold[0], gold[1], smooth((y - cy) / size + 0.5)),
+      body = { w: 5.2, make: (m) => mold([...legs, band], m, { x: cx, y: cy, s: u, paint }) };
+    const spots = [...spikes.map(([, x, y]) => [x, y - 13, 18]), [0, 63, 25]],
+      order = [2, 0, 4, 1, 3, 5]; // 先中间，再两边，最后箍上那颗
+    const gems = spots.map(([x, y, r]) => ({
+      w: 0.3,
+      make: (m) =>
+        Array.from({ length: m }, (_, k) =>
+          seg(
+            cx + x * u,
+            cy + y * u,
+            cx + x * u,
+            cy + y * u,
+            k ? r * u * 0.5 : r * u,
+            k ? r * u * 0.5 : r * u,
+            gold[0],
+            k ? HIDE : 13,
+          ),
+        ),
+    }));
+    const still = knead([body, ...gems]);
+    const START = 0.7,
+      BEAT = 1.05,
+      at = (j) => START + j * BEAT;
+
+    const title = P ? W * 0.085 : min(W * 0.036, H * 0.072),
+      cols = n > 3 ? 2 : 1,
+      rows = ceil(n / cols);
+    put(
+      line,
+      P
+        ? { x: W / 2, y: H * 0.092, w: W * 0.8, size: title, align: 'center', at: 0.1 }
+        : { x: cx, y: H * 0.135, w: W * 0.38, size: title, align: 'center', at: 0.1 },
+    );
+    const x0 = P ? W * 0.06 : W * 0.455,
+      wide = P ? W * 0.88 : W * 0.5,
+      y0 = P ? H * 0.395 : H * 0.15,
+      tall = (P ? H * 0.88 : H * 0.875) - y0,
+      cw = wide / cols,
+      ch = min(tall / rows, P ? H * 0.16 : H * 0.3),
+      top = y0 + (tall - ch * rows) / 2;
+    const big = min(ch * 0.37, P ? W * 0.088 : W * (cols === 1 ? 0.062 : 0.043)),
+      small = max(P ? 12.5 : 15, big * (P ? 0.43 : 0.41));
+    items.forEach(([name, value, note], j) => {
+      const alone = cols === 2 && n % 2 && j === n - 1,
+        x = x0 + (alone ? 1 : (j % cols) + 0.5) * cw,
+        y = top + floor(j / cols) * ch + (ch - small * 1.4 * 2 - big * 1.28) / 2,
+        o = { x, w: cw * 0.94, align: 'center', at: at(j), rows: 1 };
+      const a = put(name, { ...o, y, size: small, cls: 'thin' }),
+        b = put(value, { ...o, y: a.bottom, size: big, lh: 1.28, color: '#7a1fa8' });
+      put(note, { ...o, y: b.bottom, size: small, cls: 'thin' });
+    });
+    return {
+      ink: '#54246f',
+      lead: 0.8,
+      end: at(n - 1) + 0.5,
+      hold: 2.9,
+      sky: () => sky3('#e4d3ff', '#ffdcec', '#fff0cc'),
+      pose(s, out) {
+        out.set(still);
+        order.forEach((g, j) => {
+          // 说到第 j 项，第 j 颗宝石跳一下、亮起来
+          const k = smooth((s - at(j)) / 0.3),
+            hop = sin(clamp((s - at(j)) / 0.55) * PI) * size * (g === 5 ? 0.012 : 0.07),
+            swell = 1 + 0.28 * k * (1 + 0.5 * sin(clamp((s - at(j)) / 0.55) * PI)),
+            p = gems[g];
+          for (let i = p.from * S, end = i + p.count * S; i < end; i += S) {
+            const c = mixLab(gold[0], jewels[g], n > j ? k : 0);
+            out[i + 1] -= hop;
+            out[i + 3] -= hop;
+            if (n > j) {
+              out[i + 4] *= swell;
+              out[i + 5] *= swell;
+            }
+            out[i + 6] = c[0];
+            out[i + 7] = c[1];
+            out[i + 8] = c[2];
+          }
+        });
+      },
+    };
+  };
+  /* ---------- 一共多少 token：大数字 ---------- */
+  PAGES.tokens = () => {
+    const { unit, line, sub } = C.tokens,
+      big = String(C.tokens.big),
+      n = big.length,
+      wide = wordWidth(big, FAT, 0.05);
+    const tl = P ? W * 0.068 : min(W * 0.031, H * 0.062),
+      tu = P ? W * 0.125 : min(W * 0.058, H * 0.108),
+      ts = P ? W * 0.046 : min(W * 0.02, H * 0.038);
+    const lines = typeset(line, { w: W * 0.86, size: tl, rows: P ? 2 : 1, lh: 1.4 }).lines.length,
+      { top, bottom } = area();
+    const texts = tl * 1.4 * lines + H * 0.055 + H * 0.045 + tu * 1.2 + H * 0.012 + ts * 1.5 + (P ? 0 : H * 0.015); // 除了大数字，别的要占多高
+    const size = min((W * (P ? 0.9 : 0.78)) / wide, H * (P ? 0.34 : 0.58), (bottom - top - texts) / 0.8),
+      high = size * 0.8,
+      y0 = top + max(0, bottom - top - texts - high) / 2;
+    const cool = [
+      ['#2f7bff', '#55b0ff'],
+      ['#8a4dff', '#b58aff'],
+      ['#19b6d8', '#5cdcf0'],
+      ['#ff5fa8', '#ff9ccb'],
+      ['#4a5bff', '#7f9bff'],
+    ];
+    const a = put(line, { x: W / 2, y: y0, w: W * 0.86, size: tl, rows: P ? 2 : 1, lh: 1.4, align: 'center', at: 0.1 }),
+      base = a.bottom + H * 0.055 + size * 0.77;
+    const parts = puffWord(big, {
+      cx: W / 2,
+      base,
+      size,
+      gap: 0.05,
+      fat: 0.034,
+      colors: cool,
+      sway: (j) => (n > 1 ? (j % 2 ? 0.02 : -0.02) : 0),
+      tilt: (j) => (n > 1 && big[j] !== '.' ? (j % 2 ? 0.07 : -0.07) : 0),
+    });
+    const b = put(unit, {
+      x: W / 2,
+      y: base + size * 0.03 + H * 0.045,
+      w: W * 0.8,
+      size: tu,
+      lh: 1.2,
+      align: 'center',
+      at: 1.35,
+    });
+    put(sub, {
+      x: W / 2,
+      y: b.bottom + H * 0.012,
+      w: W * 0.88,
+      size: ts,
+      lh: 1.5,
+      align: 'center',
+      at: 2.35,
+      cls: 'thin',
+    });
+    const still = knead(parts);
+    return {
+      ink: '#1d2c80',
+      lead: 0.8,
+      end: sub ? 2.85 : 1.85,
+      hold: 2.9,
+      sky: () => sky3('#b9dcff', '#d9d6ff', '#ffe1ef'),
+      pose(s, out) {
+        out.set(still);
+        parts.forEach((p, j) => {
+          // 数字挨个压扁、弹起来
+          const v = s - 0.35 - j * 0.16;
+          if (v <= 0 || v > 1.4) return;
+          const k = 0.16 * exp(-3.4 * v) * sin(v * 10),
+            foot = base;
+          for (let i = p.from * S, end = i + p.count * S; i < end; i += S)
+            for (const e of [0, 2]) {
+              out[i + e] = p.x + (out[i + e] - p.x) * (1 + k * 0.6);
+              out[i + e + 1] = foot + (out[i + e + 1] - foot) * (1 - k);
+            }
+        });
+      },
+    };
+  };
+  /* ---------- 每周 ①：软糖柱 ----------
+   先是铺在地上的一条糖，再一周一根地鼓起来，两种颜色分两个工具。 */
+  const TOOL_INK = [
+    ['#ff8a4c', '#ff6a2e'],
+    ['#8f74ff', '#6a48f2'],
+  ];
+  const toolInk = (name, j) => TOOL_INK[/codex/i.test(name) ? 1 : /claude/i.test(name) ? 0 : j]; // 「每周」和「你不在时」用同一套颜色
+  const amount = (v, unit) => {
+    const n = v / unit;
+    return n > 0 && n < 0.1 ? '<0.1' : String(round(n * 10) / 10);
+  };
+  const percent = (v, all) => {
+    const p = all ? (v / all) * 100 : 0;
+    return p > 0 && p < 0.05 ? '<0.1%' : p < 100 && p > 99.95 ? '>99.9%' : round(p * 10) / 10 + '%';
+  };
+  const dot = (c) => `<i class="dot" style="background:${c}"></i>`;
+  PAGES.weeks = () => {
+    const D = C.weeks,
+      rows = D.weeks.map(([day, ...v]) => {
+        const [, m, d] = day.split('-').map(Number);
+        return { day, m, d, v, all: sum(v) };
+      }),
+      n = rows.length,
+      high = max(1, ...rows.map((r) => r.all));
+    const best = max(
+      0,
+      rows.findIndex((r) => r.day === D.peak && r.all === high) >= 0
+        ? rows.findIndex((r) => r.day === D.peak && r.all === high)
+        : rows.findIndex((r) => r.all === high),
+    );
+    const tools = D.tools.map((name, j) => ({
+        name,
+        j,
+        all: sum(rows.map((r) => r.v[j] || 0)),
+        ink: toolInk(name, j),
+      })),
+      total = sum(tools.map((t) => t.all)),
+      [unit, word] = high >= 1e8 ? [1e8, '亿'] : high >= 1e4 ? [1e4, '万'] : [1, ''];
+    // 横屏：左边一栏放字，右边整块给柱子，谁高谁低都碰不到字。竖屏：上面字、中间柱子、下面模型；周数太多就折成两排
+    const lx = P ? W * 0.06 : W * 0.05,
+      lw = P ? W * 0.88 : W * 0.27,
+      cx0 = P ? W * 0.055 : W * 0.365,
+      cx1 = P ? W * 0.945 : W * 0.955;
+    const fold = (cx1 - cx0) / n < 9,
+      per = fold ? ceil(n / 2) : n,
+      pitch = min((cx1 - cx0) / per, W * (P ? 0.16 : 0.075)),
+      left = cx0 + (cx1 - cx0 - pitch * per) / 2,
+      r = pitch * (pitch > 40 ? 0.33 : 0.39);
+    const f = P ? max(12, W * 0.034) : max(14, min(W * 0.0105, H * 0.02)),
+      t0 = P ? W * 0.075 : min(W * 0.032, H * 0.062),
+      { top, bottom } = area();
+    const title = put(D.line, {
+      x: lx,
+      y: P ? H * 0.098 : H * 0.155,
+      w: lw,
+      size: t0,
+      rows: P ? 1 : 2,
+      lh: 1.28,
+      at: 0.1,
+    });
+    let y = title.bottom + H * (P ? 0.008 : 0.03);
+    if (tools.length > 1)
+      for (const t of tools) {
+        const e = put(`${t.name} ${percent(t.all, total)}`, {
+          x: P ? lx + t.j * W * 0.42 : lx,
+          y,
+          w: lw,
+          size: P ? W * 0.044 : min(W * 0.0175, H * 0.033),
+          rows: 1,
+          lh: 1.6,
+          at: 0.4,
+          html: (l) => dot(t.ink[0]) + esc(l),
+        });
+        if (!P) y = e.bottom;
+      }
+    const MODEL_H = P && D.models.length ? H * 0.1 : 0,
+      foot = f * 3.3,
+      y1 = P ? H * (fold && best >= per ? 0.2 : 0.285) : top + H * 0.145,
+      y2 = bottom - foot - MODEL_H,
+      fp = P ? W * 0.036 : max(15, min(W * 0.0125, H * 0.024)),
+      fb = P ? W * 0.075 : min(W * 0.036, H * 0.07);
+    const gap = foot * 0.75 + (best >= per ? fp * 1.3 + fb * 1.15 + f * 0.6 : f * 0.4), // 最高那周在第二排时，两排之间要留出写字的地方
+      tall = fold ? (y2 - y1 - gap) / 2 : y2 - y1,
+      floorY = (j) => (fold && j < per ? y1 + tall : y2);
+    const STEP = min(0.14, 4.6 / max(1, n - 1)),
+      START = 0.75,
+      at = (j) => START + j * STEP,
+      STOP = at(n - 1) + 0.55,
+      last = D.partial ? n - 1 : -1;
+    // 每根柱子：底下是第一个工具，上面是第二个
+    const bars = rows.map((q, j) => {
+      const x = left + ((j % per) + 0.5) * pitch,
+        base = floorY(j),
+        h = q.all ? max(P ? 3 : 4, (q.all / high) * tall) : 0;
+      return { x, base, h, cut: h * (tools.length > 1 && q.all ? q.v[0] / q.all : tools.length > 1 ? 1 : 0), q };
+    });
+    const share_ = share(
+      bars.map((b) => b.h + r * 2),
+      N,
+      6,
+    );
+    let from = 0;
+    bars.forEach((b, j) => {
+      b.from = from;
+      b.n = share_[j];
+      from += b.n;
+    });
+    const ink = tools.map((t) => t.ink.map(lab)),
+      solo = tools.length > 1 ? null : ink[0],
+      strip = P ? H * 0.012 : H * 0.02;
+
+    // 月份写在每个月第一根柱子底下；最高那周的字放在柱子顶上，那儿不会有别的柱子
+    let seenAt = -1e9,
+      seenRow = 0;
+    bars.forEach((b, j) => {
+      const row = floor(j / per),
+        fresh = j === 0 || rows[j].m !== rows[j - 1].m || (fold && j === per);
+      if (!fresh || (b.x - seenAt < f * 3 && row === seenRow)) return;
+      seenAt = b.x;
+      seenRow = row;
+      put(`${rows[j].m} 月`, {
+        x: b.x,
+        y: b.base + f * 0.55,
+        w: f * 5,
+        size: f,
+        align: 'center',
+        at: at(j),
+        cls: 'thin',
+      });
+    });
+    const wide = max(...bars.map((b) => (b.h ? measure(amount(b.q.all, unit)) * f : 0)));
+    if (wide < pitch * 0.94)
+      bars.forEach((b, j) => {
+        if (b.h && j !== best)
+          put(amount(b.q.all, unit), {
+            x: b.x,
+            y: b.base - max(b.h, r) - f * 0.35,
+            valign: 'bottom',
+            w: pitch * 1.4,
+            size: f,
+            lh: 1.2,
+            align: 'center',
+            at: at(j) + 0.4,
+            cls: 'thin',
+          });
+      });
+    const b0 = bars[best],
+      when = `${b0.q.m} 月 ${b0.q.d} 日这周最高`,
+      half = max(measure(when) * fp, measure(amount(b0.q.all, unit) + ' ' + word) * fb) / 2;
+    const px = clamp(b0.x, cx0 + half, cx1 - half),
+      top2 = put(`${amount(b0.q.all, unit)} ${word}`, {
+        html: (l) => l.replace(/ (\S+)$/, '<b class=\"u\"> $1</b>'),
+        x: px,
+        y: b0.base - b0.h - f * 0.5,
+        valign: 'bottom',
+        w: W,
+        size: fb,
+        lh: 1.15,
+        align: 'center',
+        at: STOP,
+      });
+    put(when, { x: px, y: top2.top, valign: 'bottom', w: W, size: fp, lh: 1.3, align: 'center', at: STOP });
+    let end = STOP + 0.5;
+    if (D.partial) {
+      // 没过完的一周：虚线框，颜色淡一点
+      const b = bars[n - 1],
+        w = r * 2 + 8,
+        box = document.createElement('div'),
+        hh = max(b.h, r * 2) + 8;
+      box.style.cssText = `position:absolute;left:${b.x - w / 2}px;top:${b.base - hh + 4}px;width:${w}px;height:${hh}px;border:2px dashed #3c2f7a99;border-radius:${w}px`;
+      page.append(box);
+      fade(box, at(n - 1) + 0.4);
+      put(D.partial, {
+        x: min(cx1, b.x + r + pitch * 0.3),
+        y: b.base + f * 1.9,
+        w: W * 0.4,
+        size: f,
+        align: 'right',
+        at: at(n - 1) + 0.4,
+      });
+    }
+    if (D.models.length) {
+      // 用得最多的模型
+      const [name, tool, , pct] = D.models[0],
+        c = tools.find((t) => t.name.toLowerCase() === tool)?.ink[1] || '#4a2140';
+      end = STOP + 1.3;
+      if (P) {
+        const a = put(D.modelLine, {
+          x: lx,
+          y: y2 + foot + H * 0.012,
+          w: lw * 0.7,
+          size: W * 0.036,
+          at: end - 0.5,
+          cls: 'thin',
+        });
+        put(name, { x: lx, y: a.bottom, w: lw * 0.7, h: H * 0.062, size: W * 0.058, rows: 2, lh: 1.2, at: end - 0.5 });
+        put(pct + '%', {
+          x: W - lx,
+          y: a.top + H * 0.008,
+          w: lw * 0.28,
+          size: W * 0.095,
+          lh: 1.2,
+          align: 'right',
+          at: end - 0.5,
+          color: c,
+        });
+      } else {
+        const p1 = put(name, {
+            x: lx,
+            y: bottom - H * 0.045,
+            valign: 'bottom',
+            w: lw,
+            h: H * 0.15,
+            size: min(W * 0.026, H * 0.05),
+            rows: 3,
+            lh: 1.24,
+            at: end - 0.5,
+          }),
+          p2 = put(D.modelLine, {
+            x: lx,
+            y: p1.top - H * 0.006,
+            valign: 'bottom',
+            w: lw,
+            size: min(W * 0.0145, H * 0.028),
+            at: end - 0.5,
+            cls: 'thin',
+          });
+        put(pct + '%', {
+          x: lx,
+          y: p2.top + H * 0.004,
+          valign: 'bottom',
+          w: lw,
+          size: min(W * 0.062, H * 0.118),
+          lh: 1.15,
+          at: end - 0.5,
+          color: c,
+          font: FAT,
+        });
+      }
+    }
+    bars.forEach((b, j) => {
+      const e = document.createElement('i'),
+        q = rows[j];
+      e.className = 'day';
+      e.dataset.tip =
+        `${q.m} 月 ${q.d} 日 · ` + tools.map((t) => `${t.name} ${amount(q.v[t.j] || 0, unit)} ${word}`).join(' · ');
+      e.dataset.color = tools[tools.length > 1 && q.v[1] > q.v[0] ? 1 : 0].ink[0];
+      e.style.cssText = `left:${b.x - pitch / 2}px;top:${b.base - max(b.h, 24) - 6}px;width:${pitch}px;height:${max(b.h, 24) + 6}px;border-radius:0`;
+      page.append(e);
+    });
+    return {
+      ink: '#33246e',
+      lead: 0.75,
+      end,
+      hold: 2.9,
+      sky: () => sky3('#cfe8ff', '#e6ecff', '#ffeeda'),
+      pose(s, out) {
+        bars.forEach((b, j) => {
+          const up = s < at(j) ? 0 : 1 - exp(-6.5 * (s - at(j))) * cos((s - at(j)) * 11),
+            k = clamp(up),
+            h = b.h * up,
+            pale = j === last ? 0.45 : 0;
+          const rb = min(r, max(h / 2, 1.4)),
+            y0 = b.base - rb,
+            y1 = b.base - h + rb; // 矮的柱子压成小豆子
+          for (let m = 0; m < b.n; m++) {
+            const u = m / b.n,
+              v = (m + 1) / b.n,
+              ya = mix(y0, min(y0, y1), u),
+              yb = mix(y0, min(y0, y1), v),
+              two = !solo && b.base - (ya + yb) / 2 > b.cut;
+            let c = solo || ink[two ? 1 : 0];
+            c = mixLab(c[1], c[0], u);
+            if (pale) c = mixLab(c, [0.97, 0, 0], pale);
+            const xa = b.x + (u - 0.5) * pitch,
+              xb = b.x + (v - 0.5) * pitch,
+              flat = strip * (0.92 + 0.08 * sin(xa * 0.05)); // 还没轮到的糖铺在地上
+            const e = b.h ? k : smooth((s - at(j)) / 0.4),
+              rr = b.h ? rb : 0;
+            out.set(
+              seg(
+                mix(xa, b.x, e),
+                mix(b.base - flat, ya, e),
+                mix(xb, b.x, e),
+                mix(b.base - flat, yb, e),
+                mix(flat, rr, e),
+                mix(flat, rr, e),
+                c,
+              ),
+              (b.from + m) * S,
+            );
+          }
+        });
+      },
+    };
+  };
+  /* ---------- 做成的事：做成几件，就有几颗鼓鼓的星星 ---------- */
+  PAGES.done = () => {
+    const { line, items } = C.done,
+      n = need(items),
+      inks = [
+        ['#ffd83a', '#ffab12'],
+        ['#ff7eb0', '#f5457f'],
+        ['#5fd9a6', '#1fb57d'],
+      ].map((c) => c.map(lab));
+    const rows = P || n === 1,
+      { top, bottom } = area(),
+      t0 = P ? W * 0.085 : min(W * 0.042, H * 0.082);
+    const head = put(line, { x: W / 2, y: P ? H * 0.1 : H * 0.125, w: W * 0.88, size: t0, align: 'center', at: 0.1 }),
+      y0 = head.bottom + H * (P ? 0.02 : 0.03),
+      room = bottom - y0;
+    const START = 0.75,
+      BEAT = 1.35,
+      at = (j) => START + j * BEAT;
+    // 一颗星：五个胖胖的角从中间伸出去
+    const arms = (R) =>
+      Array.from({ length: 5 }, (_, k) => {
+        const a = (k / 5) * TAU - PI / 2;
+        return chain(
+          Array.from({ length: 13 }, (_, m) => {
+            const t = m / 12;
+            return [cos(a) * t * R * 0.8, sin(a) * t * R * 0.8, mix(R * 0.43, R * 0.17, t ** 0.85)];
+          }),
+        );
+      });
+    const stars = items.map(([name, note], j) => {
+      if (rows) {
+        // 一行一件：星星在左，字在右
+        const h = min(room / n, P ? H * (n === 1 ? 0.42 : 0.24) : H * 0.6),
+          y = y0 + (room - h * n) / 2 + (j + 0.5) * h,
+          R = P ? min(W * (n === 1 ? 0.27 : 0.15), h * 0.42) : H * 0.25,
+          x = P ? (n === 1 ? W / 2 : W * 0.05 + R) : W * 0.27,
+          tx = P ? (n === 1 ? W / 2 : x + R + W * 0.045) : W * 0.46,
+          w = P ? (n === 1 ? W * 0.88 : W * 0.955 - tx) : W * 0.47,
+          align = P && n === 1 ? 'center' : 'left';
+        const big = {
+            w,
+            h: P ? h * 0.5 : H * 0.28,
+            size: P ? W * (n === 1 ? 0.095 : 0.062) : min(W * 0.056, H * 0.105),
+            rows: 3,
+            lh: 1.24,
+            align,
+          },
+          small = {
+            w,
+            h: h * 0.4,
+            size: P ? W * (n === 1 ? 0.055 : 0.042) : min(W * 0.026, H * 0.05),
+            rows: 3,
+            lh: 1.4,
+            align,
+            cls: 'thin',
+          };
+        const a = typeset(name, big).high,
+          b = note ? typeset(note, small).high : 0,
+          up = P && n === 1 ? y + h * 0.17 : y - (a + b + H * 0.008) / 2,
+          e = put(name, { ...big, x: tx, y: up, at: at(j) });
+        if (note) put(note, { ...small, x: tx, y: e.bottom + H * 0.008, at: at(j) + 0.45 });
+        return { x, y: P && n === 1 ? y - h * 0.22 : y, R };
+      }
+      const cw = min((W * 0.9) / n, W * 0.36),
+        x = W / 2 + (j - (n - 1) / 2) * cw,
+        R = min(H * 0.175, cw * 0.36),
+        y = y0 + max(H * 0.01, (room - R * 2 - H * 0.24) / 2) + R,
+        w = cw * 0.88;
+      const e = put(name, {
+        x,
+        y: y + R + H * 0.03,
+        w,
+        h: H * 0.13,
+        size: min(W * 0.0265, H * 0.052),
+        rows: 2,
+        lh: 1.28,
+        align: 'center',
+        at: at(j),
+      });
+      if (note)
+        put(note, {
+          x,
+          y: e.bottom + H * 0.008,
+          w,
+          h: H * 0.13,
+          size: min(W * 0.0165, H * 0.032),
+          rows: 3,
+          lh: 1.45,
+          align: 'center',
+          at: at(j) + 0.45,
+          cls: 'thin',
+        });
+      return { x, y, R };
+    });
+    const parts = stars.map((q, j) => ({
+        w: 1,
+        make: (m) =>
+          mold(arms(q.R), m, {
+            x: q.x,
+            y: q.y,
+            s: 1,
+            paint: (_, y) => mixLab(inks[j % 3][0], inks[j % 3][1], smooth(((y - q.y) / q.R) * 0.5 + 0.5)),
+          }),
+      })),
+      still = knead(parts),
+      milk = lab('#fff3fb');
+    return {
+      ink: '#2f2a7e',
+      lead: 0.8,
+      end: at(n - 1) + 0.95,
+      hold: 2.8,
+      goo: P ? 2 : 7,
+      sky: () => sky3('#c9d6ff', '#e6dbff', '#ffe2ee'),
+      pose(s, out) {
+        out.set(still);
+        parts.forEach((p, j) => {
+          // 轮到哪件，那颗星转一格、鼓起来、上色
+          const v = s - at(j) + 0.1,
+            k = clamp(v / 0.45),
+            big = mix(0.7, 1, jelly(v * 0.8)),
+            a = ((1 - outCubic(v / 0.7)) * -TAU) / 5,
+            c = cos(a),
+            d = sin(a),
+            { x, y } = stars[j],
+            hue = 0.62 * (1 - smooth(k));
+          for (let i = p.from * S, end = i + p.count * S; i < end; i += S) {
+            for (const e of [0, 2]) {
+              const dx = (out[i + e] - x) * big,
+                dy = (out[i + e + 1] - y) * big;
+              out[i + e] = x + dx * c - dy * d;
+              out[i + e + 1] = y + dx * d + dy * c;
+            }
+            out[i + 4] *= big;
+            out[i + 5] *= big;
+            for (let m = 0; m < 3; m++) out[i + 6 + m] = mix(out[i + 6 + m], milk[m], hue);
+          }
+        });
+      },
+    };
+  };
+  /* ---------- 聊得最多的一场对话 ③：一串糖 ----------
+   一天一颗，哪天聊得多哪颗就大。一堆糖一颗颗穿到绳上，绕着字走一圈，最后首尾系成一个圈。 */
+  PAGES.long = () => {
+    const L = C.long,
+      days = need(L.days),
+      most = max(...L.days),
+      total = sum(L.days) || 1;
+    const y0 = P ? 62 : max(50, H * 0.062),
+      y1 = H - (P ? 76 : 86),
+      cx = W / 2,
+      cap = P ? W * 0.135 : min(H * 0.132, W * 0.08), // 最大那颗的直径
+      few = days < 4 ? 1.25 : 1, // 只有一两颗的时候，每颗再大一点
+      thick = cap * few;
+    // 圈：一个圆角很大的框，字都在里面。从最底下出发，顺时针走一圈
+    const B = (y1 - y0 - thick) / 2,
+      A = P ? W / 2 - 7 - thick / 2 : min(W * 0.41, B * 2.2),
+      cy = (y0 + y1) / 2,
+      power = P ? 4.2 : 2.8;
+    const M = 720,
+      px = new Float32Array(M + 1),
+      py = new Float32Array(M + 1),
+      pl = new Float32Array(M + 1);
+    for (let k = 0; k <= M; k++) {
+      const a = PI / 2 + (k / M) * TAU,
+        c = cos(a),
+        d = sin(a);
+      px[k] = cx + A * Math.sign(c) * abs(c) ** (2 / power);
+      py[k] = cy + B * Math.sign(d) * abs(d) ** (2 / power);
+      if (k) pl[k] = pl[k - 1] + hypot(px[k] - px[k - 1], py[k] - py[k - 1]);
+    }
+    const ring = pl[M],
+      spot = (d) => {
+        d = clamp(d, 0, ring);
+        let lo = 0,
+          hi = M;
+        while (hi - lo > 1) {
+          const m = (lo + hi) >> 1;
+          if (pl[m] < d) lo = m;
+          else hi = m;
+        }
+        const k = (d - pl[lo]) / max(1e-6, pl[hi] - pl[lo]);
+        return [mix(px[lo], px[hi], k), mix(py[lo], py[hi], k)];
+      };
+    // 每颗多大：天数少就到上限为止，天数多就一起缩小，刚好排满
+    const bow = cap * (P ? 0.76 : 0.66), // 蝴蝶结半边多宽
+      raw = L.days.map((v) => cap * mix(0.46, 1, sqrt(v / most))),
+      fit = min(few, (ring - bow * 2.6) / (sum(raw) * 1.03)),
+      size = raw.map((v) => (v * fit) / 2),
+      gap = (ring - bow * 2.6 - sum(size) * 2) / (days + 1);
+    const home = []; // 穿完以后，每颗离蝴蝶结多远。第一天那颗走得最远
+    for (let k = days - 1, d = bow * 1.3 + gap; k >= 0; k--) {
+      home[k] = d + size[k];
+      d += size[k] * 2 + gap;
+    }
+    const inks = ['#ff5c93', '#ff8a5c', '#ffc93a', '#4fd6a0', '#4fb4ff', '#7f82ff', '#c873ff'].map(lab),
+      hue = (v) => {
+        const p = (((v % 1) + 1) % 1) * 7,
+          k = floor(p);
+        return mixLab(inks[k], inks[(k + 1) % 7], smooth(p - k));
+      },
+      tint = size.map((_, k) => hue(k / max(days, 7))),
+      silk = [lab('#ff5a90'), lab('#e92f6c'), lab('#d42a66')];
+
+    // 字：全在圈里，居中
+    const w = P ? (A - thick * 0.5) * 2 - 16 : (A - thick * 0.5) * 1.62,
+      full = String(L.count),
+      digit = measure('0', { font: FAT }),
+      roof = y0 + thick * 0.5 + max(...size),
+      floorY = y1 - thick * 0.5 - bow * 0.86; // 上面那排糖和下面蝴蝶结之间，才是放字的地方
+    const plan = (q) => {
+      // 字号都乘 q：原话长、占两行的时候整块一起小一点
+      const f = {
+        ts: q * (P ? W * 0.042 : min(W * 0.019, H * 0.0365)),
+        hs: q * (P ? W * 0.056 : min(W * 0.026, H * 0.05)),
+        es: q * (P ? W * 0.05 : min(W * 0.0235, H * 0.046)),
+        nf: min(
+          q * (P ? W * 0.27 : min(W * 0.11, H * 0.2)),
+          w / (measure(full, { font: FAT }) + measure(L.unit) * 0.34 + 0.1),
+        ),
+        pad: H * (P ? 0.018 : 0.008),
+        box: { w, h: P ? H * 0.17 : H * 0.135, size: q * (P ? W * 0.077 : min(W * 0.034, H * 0.066)), rows: P ? 5 : 2, lh: 1.26 },
+        low: { x: cx, w, rows: P ? 3 : 2, lh: 1.42, align: 'center' },
+      };
+      f.tall =
+        (f.hs + f.ts) * 1.35 +
+        f.pad * 2 +
+        (L.quote ? typeset(L.quote, f.box).high + f.pad : 0) +
+        f.nf * 1.12 +
+        typeset(L.sub, { ...f.low, size: f.ts }).high +
+        (L.end ? typeset(L.end, { ...f.low, size: f.es }).high : 0);
+      return f;
+    };
+    let fitted = plan(1);
+    for (let q = 0.97; fitted.tall > floorY - roof && q > 0.7; q -= 0.03) fitted = plan(q);
+    const { ts, hs, es, nf, pad, box, low, tall } = fitted,
+      uf = nf * 0.34;
+    const START = 1.15,
+      ROLL = clamp(1.8 + days * 0.26, 2.2, 5.2),
+      STOP = START + ROLL;
+    const c = { x: cx, w, align: 'center' };
+    let yy = (roof + floorY - tall) / 2;
+    const head = put(L.line, { ...c, y: yy, size: hs, at: 0.1 }),
+      when = put(L.date, { ...c, y: head.bottom, size: ts, at: 0.1, cls: 'thin' });
+    yy = when.bottom + pad;
+    if (L.quote) yy = put(L.quote, { ...c, ...box, y: yy, at: 0.6 }).bottom + pad;
+    const nw = measure(full, { font: FAT }) * nf,
+      nx = cx - (nw + measure(L.unit) * uf + nf * 0.1) / 2;
+    const num = put(full, { x: nx, y: yy, w: W, size: nf, lh: 1.12, at: START, color: '#c2255f', font: FAT }),
+      span = num.el.firstElementChild;
+    const unit = put(L.unit, { x: nx + nw + nf * 0.1, y: yy + nf * 0.56, w: W, size: uf, lh: 1.2, at: START });
+    const sub = put(L.sub, { ...low, y: num.bottom + pad, size: ts, at: STOP + 0.35, cls: 'thin' });
+    if (L.end) put(L.end, { ...low, y: sub.bottom, size: es, at: STOP + 1.1 });
+
+    // 还没穿的糖堆在底下，不能碰到上面的数字
+    const heap = max(cap * 0.4, (y1 - thick * 0.5 - num.bottom + nf * 0.08) / 1.95),
+      mean = sum(size) / days,
+      flat = P ? 0.86 : 0.66, // 横屏下面地方矮，堆得扁一点
+      pack = days > 1 ? 0.96 : 0,
+      small = min(1, heap / (mean * sqrt(days) * pack * flat + max(...size))), // 堆着的时候缩小一点
+      step = mean * small * pack,
+      ahead = (bow * 1.3) / (mean * 2 + gap); // 离开糖堆、还没走出蝴蝶结的有几颗
+    const room = N - SPAN * 8,
+      per = room / days >= SPAN ? floor(room / days / SPAN) * SPAN : max(1, floor(room / days)),
+      NB = N - per * days; // 剩下的都给蝴蝶结
+    let rope = []; // 绳子这一刻的样子，一串点
+    // 走到第几颗：先慢后快再慢
+    const way = (s) => {
+      const k = clamp((s - START) / ROLL);
+      return mix(k, smooth(k), 0.7);
+    };
+    const sums = [0];
+    for (const v of L.days) sums.push(sums[sums.length - 1] + v);
+    let shown = -1;
+    return {
+      ink: '#4b1f52',
+      cuts: L.days.map((_, j) => (j + 1) * per), // 一天一颗，只有简化画法用
+      lead: 0.8,
+      goo: 0.5,
+      end: STOP + (L.end ? 1.6 : 0.85),
+      hold: 2.9,
+      sky: () => sky3('#dff1ff', '#fff1e2', '#ffe2ec'),
+      tick(s) {
+        const u = way(s) * days,
+          k = min(days - 1, floor(u)),
+          n = done() || u >= days ? L.count : round((L.count * mix(sums[k], sums[k + 1], u - k)) / total);
+        if (n !== shown) {
+          shown = n;
+          span.textContent = n;
+          const less = ((full.length - String(n).length) * digit * nf) / 2; // 位数少的时候也居中
+          num.el.style.transform = less ? `translateX(${less}px)` : '';
+          unit.el.style.transform = less ? `translateX(${-less}px)` : '';
+        }
+      },
+      /* 绳子画成细线，边才干净：影子、绳身、一道亮边 */
+      wires(s, k) {
+        const list = [],
+          fat = P ? 3.4 : 6,
+          show = smooth((k - 0.85) / 0.15); // 翻进来时等糖到了再露出来
+        for (const [dx, dy, r, g, b, a, w] of [
+          [fat * 0.5, fat * 1.4, 0.55, 0.28, 0.4, 0.13, fat * 1.3],
+          [0, 0, 1, 0.53, 0.69, 1, fat],
+          [-fat * 0.1, -fat * 0.16, 1, 0.8, 0.88, 0.9, fat * 0.36],
+        ])
+          for (let j = 1; j < rope.length; j++)
+            list.push(rope[j - 1][0] + dx, rope[j - 1][1] + dy, rope[j][0] + dx, rope[j][1] + dy, r, g, b, a * show, w);
+        return list;
+      },
+      pose(s, out) {
+        const at = way(s) * days,
+          rest = s - STOP;
+        // 还没穿上的有多长，整串就先少走多远
+        const k0 = min(days - 1, floor(at));
+        let short = 0;
+        for (let k = k0; k < days; k++) short += (size[k] * 2 + gap) * (k === k0 ? 1 - (at - k0) : 1);
+        const left = max(0, days - at - ahead),
+          bulk = step * flat * sqrt(left) + mean * small * min(1, left),
+          by = y1 - thick * 0.5 - bulk * 0.9; // 糖堆的中心，越少越往下落
+        const tied = jelly(rest * 0.8 + 0.02),
+          kick = rest > 0 ? 0.03 * exp(-3 * rest) * sin(rest * 12) : 0; // 系上那一下，整圈弹一弹
+        const lay = (x, y) => [cx + (x - cx) * (1 + kick * 0.6), cy + (y - cy) * (1 + kick)];
+        let k = 0;
+        for (let i = 0; i < days; i++) {
+          const d = home[i] - short,
+            wait = i - at,
+            free = smooth(clamp((d + size[i] * 2) / (size[i] * 3 + 1))); // 从糖堆里出来了多少
+          const a = i * 2.39996,
+            q = step * sqrt(max(0, wait - ahead - 0.5)),
+            hx = cx + (cos(a) * q) / flat,
+            hy = by + sin(a) * q * flat;
+          let [x, y] = lay(...spot(d));
+          x = mix(hx, x, free);
+          y = mix(hy, y, free);
+          // 系好以后，从第一天到最后一天轻轻跳一遍
+          const v = (rest - 0.35) * 0.62 - (i / days) * 0.8,
+            hop = rest > 0 && v > 0 && v < 0.3 ? sin((v / 0.3) * PI) : 0,
+            r = size[i] * mix(small, 1, free) * (1 + 0.1 * hop);
+          const tone = hop ? mixLab(tint[i], [min(0.97, tint[i][0] + 0.06), tint[i][1], tint[i][2]], hop) : tint[i];
+          for (let m = 0; m < per; m++) {
+            if (m === 0) out.set(seg(x, y, x + 0.01, y, r, r, tone), k);
+            else {
+              const w = m * 2.4,
+                o = r * 0.45 * sqrt(m / per);
+              out.set(seg(x + cos(w) * o, y + sin(w) * o, x + cos(w) * o, y + sin(w) * o, r * 0.45, r * 0.45, tone, HIDE), k);
+            }
+            k += S;
+          }
+        }
+        // 绳子：从糖堆拉到第一颗，再多出一小截绳头；最后绕回来接上
+        const lead = home[0] - short + size[0] + (P ? 14 : 26),
+          tail = min(ring, mix(max(0, lead), ring, smooth((at / days - 0.97) / 0.03))),
+          n = 160,
+          wag = at < days ? sin(s * 9) * (P ? 3 : 6) : 0; // 绳头轻轻甩
+        rope = Array.from({ length: n + 1 }, (_, j) => {
+          const d = (tail * j) / n,
+            q = spot(d);
+          return lay(q[0], q[1] + wag * clamp((d - lead + 40) / 40));
+        });
+        // 蝴蝶结：穿的时候是压在糖堆底下的一个小结，首尾碰上就系开
+        const e = clamp(tied, 0, 1.2),
+          kx = cx,
+          ky = y1 - thick * 0.5 + kick * B,
+          b = bow;
+        const wings = [
+          [-0.8, -0.3, 0.14, 0.46],
+          [0.8, -0.3, 0.14, 0.46],
+          [-0.52, 0.6, 0.12, 0.17],
+          [0.52, 0.6, 0.12, 0.17],
+        ]; // 两个圈、两根带子：往哪伸、根上多粗、头上多粗
+        for (let i = 0; i < NB; i++) {
+          if (i === 0) out.set(seg(kx - b * 0.06, ky, kx + b * 0.06, ky, b * 0.29, b * 0.29, silk[1], 3), k);
+          else {
+            const q = wings[i % 4],
+              hull = i <= 4,
+              v = hull ? 1 : ((i * 0.618) % 1) * 0.9,
+              x = kx + q[0] * b * e,
+              y = ky + q[1] * b * e;
+            const r0 = b * q[2] * mix(0.5, 1, e),
+              r1 = b * q[3] * mix(0.4, 1, e);
+            if (hull) out.set(seg(kx, ky, x, y, r0, r1, silk[0]), k);
+            else if (i <= 6) {
+              // 圈里面颜色深一点
+              const j = i - 5,
+                ix = kx + wings[j][0] * b * e * 0.84,
+                iy = ky + wings[j][1] * b * e * 0.84,
+                r = b * 0.2 * e;
+              out.set(seg(ix, iy, ix + wings[j][0] * b * 0.16 * e, iy - b * 0.04 * e, r * 0.7, r, silk[2], 3), k);
+            }
+            else {
+              const hx = mix(kx, x, v),
+                hy = mix(ky, y, v),
+                r = mix(r0, r1, v) * 0.5;
+              out.set(seg(hx, hy, hx, hy, r, r, silk[0], HIDE), k);
+            }
+          }
+          k += S;
+        }
+      },
+    };
+  };
+  /* ---------- 生活：一颗轻轻跳的心 ---------- */
+  PAGES.life = () => {
+    const { date, quote, line } = C.life,
+      [y, m, d] = date.split('-').map(Number);
+    const size = P ? min(W * 0.92, H * 0.42) : min(H * 0.92, W * 0.5),
+      cx = P ? W / 2 : W * 0.265,
+      cy = P ? H * 0.31 : H * 0.49,
+      s0 = size / 270;
+    // 两条骨头各从一个圆瓣走到心尖；goo 让两瓣之间的折痕化开
+    const side = (d) =>
+      chain(
+        Array.from({ length: 41 }, (_, k) => {
+          const u = k / 40;
+          return [d * 52 * (1 - u) ** 1.35, -40 + u * 146, mix(66, 9, u) + 9 * sin(PI * u)];
+        }),
+      );
+    const hi = lab('#ff4d7d'),
+      lo = lab('#f5203f'),
+      still = knead([
+        {
+          w: 1,
+          make: (n) =>
+            mold([side(-1), side(1)], n, {
+              x: cx,
+              y: cy,
+              s: s0,
+              paint: (_, y) => mixLab(hi, lo, smooth((y - cy) / size + 0.5)),
+            }),
+        },
+      ]);
+    const tx = P ? W / 2 : W * 0.53,
+      align = P ? 'center' : 'left',
+      w = P ? W * 0.88 : W * 0.42,
+      set = typeset(quote, {
+        w,
+        h: P ? H * 0.2 : H * 0.42,
+        size: P ? W * 0.115 : min(W * 0.056, H * 0.105),
+        rows: 4,
+        lh: 1.26,
+      });
+    const dSize = P ? W * 0.05 : min(W * 0.02, H * 0.04),
+      y0 = P ? H * 0.565 : H * 0.47 - set.high / 2 - dSize * 2.3;
+    const when = put(`${m} 月 ${d} 日`, { x: tx, y: y0, w, size: dSize, align, at: 0.15 }),
+      say = put(quote, {
+        x: tx,
+        y: when.bottom + H * 0.018,
+        w,
+        h: P ? H * 0.2 : H * 0.42,
+        size: P ? W * 0.115 : min(W * 0.056, H * 0.105),
+        rows: 4,
+        lh: 1.26,
+        align,
+        at: 0.5,
+        dur: 0.8,
+      });
+    if (line)
+      put(line, {
+        x: tx,
+        y: say.bottom + H * 0.035,
+        w,
+        size: P ? W * 0.052 : min(W * 0.023, H * 0.044),
+        align,
+        at: 2.7,
+        cls: 'thin',
+      });
+    return {
+      ink: '#7c1f16',
+      goo: size * 0.06,
+      lead: 0.8,
+      end: line ? 3.2 : 1.3,
+      hold: 2.9,
+      sky: () => sky3('#ffe69a', '#ffcfae', '#ffc0cc'),
+      pose(s, out) {
+        out.set(still); // 一跳一跳：一重一轻
+        const beat = media.matches
+          ? 1
+          : 1 + 0.03 * max(0, sin(s * 3.3)) ** 8 + 0.016 * max(0, sin(s * 3.3 - 0.85)) ** 8;
+        for (let i = 0; i < N * S; i += S) {
+          for (const e of [0, 2]) {
+            out[i + e] = cx + (out[i + e] - cx) * beat;
+            out[i + e + 1] = cy + (out[i + e + 1] - cy) * beat;
+          }
+          out[i + 4] *= beat;
+          out[i + 5] *= beat;
+        }
+      },
+    };
+  };
+  /* ---------- 说得最多的词 ----------
+   先放几句真说过的话，那个词底下垫着糖；看完以后，这几块糖流到一起，鼓成一个大大的词。 */
+  PAGES.word = () => {
+    const D = C.word,
+      quotes = D.quotes || [],
+      n = quotes.length,
+      { top, bottom } = area();
+    const colors = [
+      ['#ff5f8f', '#f43f77'],
+      ['#ff9a3d', '#ff7a1f'],
+      ['#a06bff', '#7f49f5'],
+      ['#23c2a0', '#0fa585'],
+      ['#4f9bff', '#2f78f2'],
+    ];
+    const t0 = P ? W * 0.066 : min(W * 0.032, H * 0.062),
+      head = put(D.line, { x: W / 2, y: P ? H * 0.11 : H * 0.12, w: W * 0.88, size: t0, align: 'center', at: 0.1 });
+
+    // 大词：太长就分两三行，挑字最大的分法
+    const y0 = head.bottom,
+      subSize = P ? W * 0.1 : min(W * 0.046, H * 0.09),
+      room = bottom - y0 - subSize * 1.3 - H * 0.09;
+    let rows = [D.text],
+      size = 0;
+    for (let k = 1; k <= (P ? 4 : 2); k++) {
+      const lines = k === 1 ? [D.text] : breakLines(D.text, k, {});
+      if (!lines) break;
+      const fit = min(
+        (W * 0.88) / max(...lines.map((l) => wordWidth(l, ROUND, 0.06))),
+        room / (lines.length * 1.12),
+        P ? H * 0.3 : H * 0.46,
+      );
+      if (fit > size * 1.15) {
+        size = fit;
+        rows = lines;
+      }
+    }
+    const tall = size * 1.12 * rows.length,
+      all = tall + H * 0.03 + subSize * 1.3,
+      y1 = y0 + (bottom - y0 - all) * 0.45;
+    const word = knead(
+      rows.flatMap((l, j) =>
+        puffWord(l, {
+          cx: W / 2,
+          base: y1 + size * (0.93 + j * 1.12),
+          size,
+          font: ROUND,
+          gap: 0.06,
+          fat: 0.006,
+          colors: [...colors.slice((j * 2) % 5), ...colors],
+        }),
+      ),
+    );
+
+    // 原话：一句一句出来，说到那个词的地方垫一块糖
+    const BEAT = 1.25,
+      at = (j) => 0.55 + j * BEAT,
+      GO = n ? at(n - 1) + 1.75 : -9;
+    const qs = P ? W * 0.072 : min(W * 0.036, H * 0.07),
+      ds = P ? W * 0.038 : min(W * 0.015, H * 0.029),
+      block = (bottom - y0) / max(n, 2.4),
+      pads = [];
+    const GAP = 0.32; // 那个词两边多留一点空，糖才不会压到旁边的字
+    const hit = new RegExp(D.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    quotes.forEach(([day, text], j) => {
+      const box = { w: W * (P ? 0.82 : 0.8), h: block * 0.6, size: qs, rows: P ? 3 : 2, lh: 1.5, keep: D.text },
+        set = typeset(text, box);
+      const high = ds * 1.5 + set.high,
+        y = y0 + (bottom - y0) / 2 + (j - (n - 1) / 2) * block - high / 2;
+      const when = put(day, {
+        x: W / 2,
+        y,
+        w: W,
+        size: ds,
+        lh: 1.5,
+        align: 'center',
+        at: at(j),
+        until: GO - 0.1,
+        cls: 'thin',
+      });
+      const mark = (l) =>
+        esc(l).replace(new RegExp(esc(hit.source), 'gi'), (w) => `<b style="color:#fff;margin:0 ${GAP}em">${w}</b>`);
+      const say = put(text, {
+          ...box,
+          x: W / 2,
+          y: when.bottom,
+          align: 'center',
+          at: at(j),
+          until: GO - 0.1,
+          html: mark,
+        }),
+        f = say.size;
+      say.lines.forEach((l, k) => {
+        const found = [...l.matchAll(hit)],
+          left = W / 2 - ((measure(l) + found.length * GAP * 2) * f) / 2;
+        found.forEach((m, i) => {
+          const x0 = left + (measure(l.slice(0, m.index)) + GAP * (i * 2 + 1)) * f,
+            w = measure(m[0]) * f;
+          pads.push({
+            x: x0 + w / 2,
+            y: when.bottom + (k + 0.5) * f * 1.5,
+            w: w + f * 0.46,
+            r: f * 0.66,
+            j,
+            ink: colors[pads.length % 5],
+          });
+        });
+      });
+    });
+    if (n && !pads.length)
+      quotes.forEach((_, j) =>
+        pads.push({
+          x: W / 2,
+          y: y0 + (bottom - y0) / 2 + (j + 0.5 - n / 2) * block,
+          w: qs,
+          r: qs * 0.5,
+          j,
+          ink: colors[j],
+        }),
+      );
+    const still =
+      n &&
+      knead(
+        pads.map((p) => ({
+          w: p.w,
+          make: (m) =>
+            mold(
+              [
+                chain([
+                  [-p.w / 2 + p.r * 0.9, 0, p.r],
+                  [0, 0, p.r],
+                  [p.w / 2 - p.r * 0.9, 0, p.r],
+                ]),
+              ],
+              m,
+              {
+                x: p.x,
+                y: p.y,
+                s: 1,
+                paint: (x) => mixLab(lab(p.ink[0]), lab(p.ink[1]), smooth((x - p.x) / p.w + 0.5)),
+              },
+            ),
+        })),
+      );
+    const move = n && beginFlow(still, word),
+      owner =
+        n &&
+        Array.from({ length: N }, (_, k) => {
+          // 每段糖属于哪块垫子
+          const x = move.from[k * S],
+            y = move.from[k * S + 1];
+          let best = 0,
+            m = Infinity;
+          pads.forEach((p, j) => {
+            const d = abs(y - p.y) * 9 + max(0, abs(x - p.x) - p.w / 2);
+            if (d < m) {
+              m = d;
+              best = j;
+            }
+          });
+          return pads[best];
+        });
+    const LAND = n ? GO + 1.15 : 0.5;
+    put(D.sub, {
+      x: W / 2,
+      y: y1 + tall + H * 0.03,
+      w: W * 0.88,
+      size: subSize,
+      lh: 1.3,
+      align: 'center',
+      at: LAND + 0.1,
+    });
+    return {
+      ink: '#5a2352',
+      lead: 0.8,
+      end: LAND + 0.6,
+      hold: 2.9,
+      sky: () => sky3('#ffd9ec', '#e6dcff', '#fff0cf'),
+      goo: (s) => {
+        const u = ((s - GO) * 1000) / TURN;
+        return n && u > 0 && u < 1 ? smooth(u / 0.3) * (1 - smooth((u - 0.62) / 0.38)) * min(W, H) * 0.02 : 0;
+      },
+      pose(s, out) {
+        if (!n || (s - GO) * 1000 > TURN + 700) {
+          out.set(word);
+          return;
+        }
+        flowTo(move, (s - GO) * 1000, word, out);
+        if (s < GO)
+          for (let k = 0, i = 0; k < N; k++, i += S) {
+            // 还没轮到的那块先缩成一粒，轮到了鼓起来
+            const p = owner[k],
+              big = mix(0.66, 1, jelly((s - at(p.j) + 0.1) * 0.9));
+            for (const e of [0, 2]) {
+              out[i + e] = p.x + (out[i + e] - p.x) * big;
+              out[i + e + 1] = p.y + (out[i + e + 1] - p.y) * big;
+            }
+            out[i + 4] *= big;
+            out[i + 5] *= big;
+          }
+      },
+    };
+  };
+  /* ---------- 从不放心到放心：一把锁 ----------
+   第一句话时锁着、颜色是冷的；第二句话出来，锁弹开，整页暖起来。 */
+  PAGES.trust = () => {
+    const D = C.trust,
+      { bottom } = area(),
+      align = P ? 'center' : 'left',
+      tx = P ? W / 2 : W * 0.065,
+      tw = P ? W * 0.88 : W * 0.53;
+    const OPEN = 3.35,
+      cx = P ? W / 2 : W * 0.785,
+      cy = P ? H * 0.54 : H * 0.56,
+      u = P ? min(H * 0.094, W * 0.22) : min(H * 0.215, W * 0.125);
+
+    // 字：标题、第一句、隔了多久、第二句
+    const t0 = P ? W * 0.062 : min(W * 0.028, H * 0.055),
+      ts = P ? W * 0.038 : min(W * 0.015, H * 0.029),
+      big = P ? W * 0.076 : min(W * 0.037, H * 0.073);
+    const say = ([when, text], y, at) => {
+      const a = put(when, { x: tx, y, w: tw, size: ts, lh: 1.5, align, at, cls: 'thin' });
+      return put(text, {
+        x: tx,
+        y: a.bottom,
+        w: tw,
+        h: P ? H * 0.13 : H * 0.19,
+        size: big,
+        rows: 3,
+        lh: 1.28,
+        align,
+        at,
+      });
+    };
+    const high = (text) =>
+      ts * 1.5 + typeset(text, { w: tw, h: P ? H * 0.13 : H * 0.19, size: big, rows: 3, lh: 1.28 }).high;
+    const gapSize = P ? W * 0.07 : min(W * 0.03, H * 0.058);
+    if (P) {
+      put(D.line, { x: tx, y: H * 0.098, w: tw, size: t0, align, at: 0.1 });
+      say(D.first, H * 0.16, 0.7);
+      const g = put(D.gap, { x: tx, y: H * 0.68, w: tw, size: gapSize, align, at: 2.3 });
+      say(D.then, g.bottom + H * 0.008, OPEN);
+    } else {
+      const all = t0 * 1.35 + H * 0.05 + high(D.first[1]) + H * 0.045 + gapSize * 1.35 + H * 0.045 + high(D.then[1]);
+      const a = put(D.line, {
+        x: tx,
+        y: H * 0.1 + max(0, bottom - H * 0.1 - all) / 2,
+        w: tw,
+        size: t0,
+        align,
+        at: 0.1,
+      });
+      const b = say(D.first, a.bottom + H * 0.05, 0.7),
+        g = put(D.gap, { x: tx, y: b.bottom + H * 0.045, w: tw, size: gapSize, align, at: 2.3 });
+      say(D.then, g.bottom + H * 0.045, OPEN);
+    }
+
+    // 锁身是一个圆角枕头：中间一条粗骨头，四条细下去的骨头伸向四角。单位长度是 u
+    const line = (x0, y0, r0, x1, y1, r1) =>
+      chain(
+        Array.from({ length: 9 }, (_, k) => {
+          const t = k / 8;
+          return [mix(x0, x1, t), mix(y0, y1, t), mix(r0, r1, t)];
+        }),
+      );
+    const body = [
+      line(-0.24, 0, 0.78, 0.24, 0, 0.78),
+      ...[
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ].map(([a, b]) => line(a * 0.24, 0, 0.78, a * 0.72, b * 0.48, 0.3)),
+    ];
+    // 锁环：两条腿加一段半圆，以右腿的根部为轴转开
+    const ring = chain(
+      Array.from({ length: 41 }, (_, k) => {
+        const t = k / 40,
+          r = 0.19;
+        if (t < 0.2) return [-0.52, mix(-0.3, -0.95, t / 0.2), r];
+        if (t > 0.8) return [0.52, mix(-0.95, -0.3, (t - 0.8) / 0.2), r];
+        const a = PI - ((t - 0.2) / 0.6) * PI;
+        return [cos(a) * 0.52, -0.95 - sin(a) * 0.52, r];
+      }),
+    );
+    const cold = ['#a9d4ff', '#5e98f5', '#2c4f9e'].map(lab),
+      steel = ['#dfeeff', '#a9c6ee'].map(lab),
+      warm = ['#ffd257', '#ff8f3c', '#d9365f'].map(lab),
+      gold = ['#fff0b8', '#ffc65a'].map(lab);
+    const hole = (m) =>
+      Array.from({ length: m }, (_, k) =>
+        k < m / 2
+          ? seg(cx, cy - u * 0.12, cx, cy - u * 0.12, u * 0.2, u * 0.2, cold[2], 12)
+          : seg(cx, cy, cx, cy + u * 0.26, u * 0.1, u * 0.13, cold[2], 12),
+      );
+    const parts = [
+        {
+          w: 3,
+          make: (m) =>
+            mold([ring], m, {
+              x: cx,
+              y: cy,
+              s: u,
+              paint: (_, y) => mixLab(steel[0], steel[1], smooth((y - cy) / u + 1.6)),
+            }),
+        },
+        {
+          w: 7,
+          make: (m) =>
+            mold(body, m, {
+              x: cx,
+              y: cy,
+              s: u,
+              paint: (_, y) => mixLab(cold[0], cold[1], smooth(((y - cy) / u) * 0.6 + 0.5)),
+            }),
+        },
+        { w: 0.3, make: hole },
+      ],
+      still = knead(parts);
+    const heat = (s) => smooth((s - OPEN) / 1.1);
+    return {
+      ink: '#3b2a63',
+      lead: 0.8,
+      end: OPEN + 0.5,
+      hold: 2.9,
+      sky: (s) => mixSky(sky3('#b7d3f5', '#c9d3f7', '#dfe9fb'), sky3('#ffd98f', '#ffc3b0', '#ffe9c2'), heat(s)),
+      pose(s, out) {
+        const v = s - OPEN - 0.1,
+          k = jelly(v * 0.85),
+          hot = heat(s),
+          hop = v > 0 ? sin(min(1, v / 0.5) * PI) * u * 0.1 : 0;
+        // 没开的时候偶尔使劲晃一下，打不开
+        const tug = media.matches ? 0 : sin(s * 15) * exp(-4 * abs(s - 1.7)) * 0.035,
+          px = cx + 0.52 * u,
+          py = cy - 0.3 * u,
+          a = 0.62 * k,
+          c = cos(a),
+          d = sin(a);
+        out.set(still);
+        parts.forEach((p, j) => {
+          for (let i = p.from * S, end = i + p.count * S; i < end; i += S) {
+            for (const e of [0, 2]) {
+              let x = out[i + e],
+                y = out[i + e + 1];
+              if (j === 0) {
+                const dx = x - px,
+                  dy = y - py;
+                x = px + dx * c - dy * d;
+                y = py + dx * d + dy * c - 0.34 * u * k;
+              }
+              const dx = x - cx,
+                dy = y - cy;
+              out[i + e] = cx + dx * cos(tug) - dy * sin(tug);
+              out[i + e + 1] = cy + dx * sin(tug) + dy * cos(tug) - hop;
+            }
+            const tone =
+              j === 2
+                ? warm[2]
+                : j
+                  ? mixLab(warm[0], warm[1], smooth(((still[i + 1] - cy) / u) * 0.6 + 0.5))
+                  : mixLab(gold[0], gold[1], smooth((still[i + 1] - cy) / u + 1.6));
+            for (let m = 0; m < 3; m++) out[i + 6 + m] = mix(out[i + 6 + m], tone[m], hot);
+          }
+        });
+      },
+    };
+  };
+  /* ---------- 你不在时 ----------
+   月亮打着瞌睡，底下每个 AI 一条道：一颗糖球从左滚到右，干活的时候在身后铺一条糖。 */
+  PAGES.away = () => {
+    const D = C.away,
+      lanes = max(1, D.lanes),
+      jobs = D.night,
+      { bottom } = area(),
+      names = D.tools || C.tools || C.weeks?.tools || [];
+    const tones = [0, 1].map((j) => toolInk(names[j] || '', j).map(lab)),
+      used = names.map((name, j) => [name, j]).filter(([, j]) => jobs.some((q) => q[3] === j));
+
+    // 上半屏：左边字，右边月亮。竖屏：月亮在上，字在中间
+    const R = P ? min(W * 0.2, H * 0.1) : min(H * 0.155, W * 0.09),
+      mx = P ? W / 2 : W * 0.82,
+      my = P ? H * 0.2 : H * 0.275;
+    const tx = P ? W / 2 : W * 0.055,
+      align = P ? 'center' : 'left',
+      tw = P ? W * 0.9 : W * 0.62;
+    const START = 0.7,
+      SWEEP = clamp(2.6 + jobs.length * 0.008, 2.8, 4.6),
+      STOP = START + SWEEP;
+    const title = put(D.line, {
+      x: tx,
+      y: P ? H * 0.325 : H * 0.15,
+      w: tw,
+      size: P ? W * 0.092 : min(W * 0.048, H * 0.094),
+      rows: P ? 2 : 1,
+      lh: 1.25,
+      align,
+      at: 0.1,
+    });
+    const sub = put(D.sub, {
+      x: tx,
+      y: title.bottom + H * 0.012,
+      w: tw,
+      size: P ? W * 0.046 : min(W * 0.021, H * 0.041),
+      rows: 2,
+      lh: 1.4,
+      align,
+      at: STOP + 0.2,
+      cls: 'thin',
+    });
+
+    // 下半屏：横着是时间，竖着一行一个 AI
+    const f = P ? W * 0.036 : max(15, min(W * 0.0125, H * 0.024)),
+      x0 = P ? W * 0.07 : W * 0.055,
+      x1 = W - x0;
+    const y0 = P ? sub.bottom + H * 0.045 : H * 0.47,
+      y1 = bottom - f * 2.9,
+      room = y1 - y0,
+      step = min(room / lanes, P ? H * 0.075 : H * 0.13),
+      top = y0 + (room - step * lanes) / 2;
+    const r = min(step * 0.37, (P ? H * 0.017 : H * 0.034) * (lanes < 4 ? 1.4 : 1)),
+      axis = min(y1, top + step * lanes) + f * 0.7,
+      yOf = (l) => top + (l + 0.5) * step,
+      px = (m) => mix(x0, x1, m / D.total);
+    const key =
+      used.length > 1
+        ? used
+            .map(
+              ([name, j]) =>
+                `<span style="display:inline;margin:0 .7em">${dot(toolInk(name, j)[0])}${esc(name)}</span>`,
+            )
+            .join('')
+        : '';
+    put(D.from, { x: x0, y: axis, w: W, size: f, lh: 1.4, at: 0.3 });
+    put(D.to, { x: x1, y: axis, w: W, size: f, lh: 1.4, align: 'right', at: STOP });
+    if (key)
+      put(used.map(([name]) => name).join('  '), {
+        x: W / 2,
+        y: axis,
+        w: W,
+        size: f,
+        lh: 1.4,
+        align: 'center',
+        at: 0.3,
+        html: () => key,
+      });
+
+    // 月牙：一条弯骨头，中间粗两头细；再加闭着的眼睛、嘴和腮红
+    const crescent = chain(
+      Array.from({ length: 41 }, (_, k) => {
+        const t = k / 40,
+          a = mix(-1.95, 1.95, t) + PI + 0.38;
+        return [cos(a) * 0.62 + 0.16, sin(a) * 0.62, 0.06 + 0.4 * sin(PI * t) ** 0.75];
+      }),
+    );
+    const cream = ['#fff3c4', '#ffd97a'].map(lab),
+      dark = lab('#7a4a2c'),
+      blush = lab('#ff9db0');
+    const arc = (x, y, w, h) => (m) =>
+      Array.from({ length: m }, (_, k) => {
+        const at = (t) => [mx + (x + (t - 0.5) * w) * R, my + (y + sin(t * PI) * h) * R],
+          [a, b] = at(k / m),
+          [c, d] = at((k + 1) / m);
+        return seg(a, b, c, d, R * 0.035, R * 0.035, dark, 14);
+      });
+    const MOON = 156,
+      face = [arc(-0.63, -0.12, 0.24, 0.08), arc(-0.27, -0.12, 0.2, 0.08), arc(-0.42, 0.16, 0.12, 0.05)];
+    const moon = [
+      ...mold([crescent], 108, {
+        x: mx,
+        y: my,
+        s: R,
+        paint: (_, y) => mixLab(cream[0], cream[1], smooth(((y - my) / R) * 0.6 + 0.5)),
+      }),
+      ...face.flatMap((make) => make(12)),
+      ...Array.from({ length: 12 }, (_, k) => {
+        const x = mx + (k % 2 ? -0.17 : -0.78) * R,
+          y = my + 0.07 * R;
+        return seg(x, y, x, y, R * 0.07, R * 0.07, blush, 9);
+      }),
+    ];
+
+    // 剩下的糖按时长分给每件活
+    const quota = share(
+        jobs.map(([a, b]) => b - a + D.total * 0.004),
+        N - MOON,
+      ),
+      left = Array.from({ length: lanes }, () => []);
+    jobs.forEach(([a, b, l, j], k) => {
+      for (let m = 0; m < quota[k]; m++)
+        left[l].push([mix(a, b, m / quota[k]), mix(a, b, (m + 1) / quota[k]), a, b, j]);
+    });
+    const rows = left.map((list) => list.sort((p, q) => p[0] - q[0])),
+      busy = rows.map((l) => sum(l.map((q) => q[1] - q[0])) || 1);
+    return {
+      ink: '#fff4e0',
+      lead: 0.8,
+      end: STOP + 0.7,
+      hold: 2.9,
+      gloss: 0.8,
+      sky: () => sky3('#3b3a86', '#6a4fa3', '#a566a8'),
+      pose(s, out) {
+        const u = clamp((s - START) / SWEEP),
+          t = D.total * mix(u, smooth(u), 0.6),
+          nod = media.matches ? 0 : sin(s * 1.25) * 0.07,
+          puff = media.matches ? 1 : 1 + 0.02 * sin(s * 2.1);
+        moon.forEach((q, k) => {
+          // 月亮一点一点地打瞌睡
+          const v = [...q];
+          for (const e of [0, 2]) {
+            const dx = (q[e] - mx) * puff,
+              dy = (q[e + 1] - my) * puff;
+            v[e] = mx + dx * cos(nod) - dy * sin(nod);
+            v[e + 1] = my + dx * sin(nod) + dy * cos(nod);
+          }
+          out.set(v, k * S);
+        });
+        let k = MOON;
+        rows.forEach((list, l) => {
+          const y = yOf(l),
+            rest = sum(list.map((q) => max(0, q[1] - max(q[0], t)))) / busy[l],
+            wx = clamp(px(t), x0 + r, x1 - r),
+            wr = r * (0.6 + 0.85 * sqrt(rest)) * (rest > 0 ? 1 : 0);
+          for (const [a, b, from, to, j] of list) {
+            const c = tones[j][0];
+            if (a >= t) {
+              out.set(seg(wx, y, wx, y, wr, wr, c), k++ * S);
+              continue;
+            } // 还没铺：在糖球里
+            const lo = px(from),
+              hi = px(min(to, t)),
+              h = clamp((hi - lo) / 2, 1.5, r); // 两头收成半圆，太短的活就是一粒小豆子
+            const xa = clamp(px(a), lo + h, max(lo + h, hi - h)),
+              xb = clamp(px(min(b, t)), lo + h, max(lo + h, hi - h));
+            out.set(seg(xa, y, xb, y, h, h, c), k++ * S);
+          }
+        });
+      },
+    };
+  };
+  /* ---------- 结尾 ①：放气球 ----------
+   来过几天就有几只小气球，从糖堆里一只只飘起来，把躺在地上的新年份拉起来。 */
+  const ENDING_LINE = '你来过的每一天，都变成一只气球。'; // 这一句是软糖自己的，不含任何人的数据
+  /* n 只气球在一个椭圆里排成蜂窝：先把格子铺到刚好装得下，再留下最靠里的 n 个 */
+  function bunch(n, a, b) {
+    if (n < 4) {
+      // 一两只的时候又大又开
+      const d = min(a * (n < 3 ? 0.62 : 0.52), b),
+        list = [
+          [[0, 0]],
+          [
+            [-0.7, 0.1],
+            [0.7, -0.1],
+          ],
+          [
+            [-1.3, 0.22],
+            [0, -0.3],
+            [1.3, 0.3],
+          ],
+        ][n - 1].map(([x, y]) => [x * d, y * d]);
+      list.gap = d * 1.12;
+      return list;
+    }
+    let gap = 1,
+      list = [];
+    for (let d = min(a, b, sqrt((PI * a * b) / n) * 1.5); d > 1; d *= 0.985) {
+      const ax = a - d * 0.5,
+        bx = b - d * 0.55,
+        grid = [];
+      const R = ceil(b / d) + 1,
+        K = ceil(a / d) + 1;
+      for (let row = -R; row <= R; row++)
+        for (let col = -K; col <= K; col++) {
+          const x = (col + (row & 1) / 2) * d,
+            y = row * d * 0.87,
+            q = hypot(x / ax, y / bx);
+          if (ax > 0 && bx > 0 && q <= 1) grid.push([x, y, q]);
+        }
+      if (grid.length >= n) {
+        gap = d;
+        list = grid.sort((p, q) => p[2] - q[2]).slice(0, n);
+        break;
+      }
+    }
+    list.gap = gap;
+    return list;
+  }
+  PAGES.ending = () => {
+    const E = C.ending,
+      count = C.days ? max(1, floor(C.days.count) || 1) : 5, // 一条记录都没有的人：放五只，只是装饰，不提天数
+      { top, bottom } = area(),
+      text = String(E.year || YEAR + 1);
+    const RISE = 3.7,
+      FLY = 2.6,
+      PULL = RISE + FLY - 0.5,
+      END = PULL + 2.4;
+
+    // 最后的样子：上面一大簇气球，底下吊着新年份，再底下是祝福
+    const ws = P ? W * 0.11 : min(W * 0.052, H * 0.1),
+      wishY = bottom - ws * 1.35 - H * (P ? 0.072 : 0.005);
+    const size = min((W * (P ? 0.88 : 0.5)) / wordWidth(text, FAT, 0.04), H * (P ? 0.24 : E.line ? 0.27 : 0.34)), // 上面多一句话时，年份让出一点地方
+      base = wishY - H * 0.035,
+      floorY = P ? H * 0.86 : bottom - H * 0.01;
+    // 数据里给了一句话（一条记录都没有的人才有）：放在最上面，一直留着，气球在它下面
+    const told =
+      E.line &&
+      put(E.line, {
+        x: W / 2,
+        y: top + H * (P ? 0.03 : 0.015),
+        w: W * 0.86,
+        size: P ? W * 0.062 : min(W * 0.03, H * 0.058),
+        rows: P ? 4 : 2,
+        lh: 1.45,
+        align: 'center',
+        at: 2.4,
+      });
+    const skyTop = told ? told.bottom + H * 0.02 : P ? H * 0.1 : H * 0.045,
+      skyLow = base - size * 0.77 - H * (P ? 0.09 : 0.06),
+      a = W * (P ? 0.46 : 0.4),
+      b = (skyLow - skyTop) / 2,
+      by = (skyLow + skyTop) / 2;
+    const seats = bunch(count, min(a, b * (1.15 + count / 42)), b),
+      gap = seats.gap,
+      r = min(P ? H * 0.075 : H * 0.13, gap * 0.5),
+      rnd = rand(count * 7 + 3);
+    const inks = ['#ff4f7d', '#ff8a2f', '#ffc62e', '#2fcb8c', '#4b9dff', '#9a6bff', '#ff7fc0'].map(lab);
+    const YEAR_N = clamp(N - count * 3, 480, 600),
+      LOONS = N - floor(YEAR_N / SPAN) * SPAN,
+      per = share(Array(count).fill(1), LOONS);
+    const loons = Array.from({ length: count }, (_, j) => {
+      const [x, y] = seats[j],
+        late = count > 1 ? rnd() : 0,
+        stray = r * (count < 4 ? 0.06 : 0.24);
+      return {
+        x: W / 2 + x + (rnd() - 0.5) * stray,
+        y: by + y + (rnd() - 0.5) * stray,
+        r: r * mix(0.9, 1.06, rnd()),
+        ink: inks[(j * 3 + floor(j / 7)) % 7],
+        phase: rnd() * TAU,
+        at: RISE + late * (FLY - 1.7),
+      };
+    });
+    // 开始时：气球还是一粒粒小糖，堆在地上
+    const heapW = W * (P ? 0.42 : 0.3),
+      flat = size * 0.2,
+      low = wordWidth(text, FAT, 0.04) * size * 0.56; // flat：躺着的年份有多厚
+    [...loons]
+      .sort((p, q) => p.x - q.x)
+      .forEach((p, j) => {
+        const v = count > 1 ? 2 * sin(Math.asin(((j + 0.5) / count) * 2 - 1) / 3) : 0; // 中间多两边少，堆成一个小山
+        p.r0 = min(r * 0.66, H * 0.045);
+        p.x0 = W / 2 + v * heapW;
+        p.y0 =
+          floorY -
+          p.r0 -
+          (abs(v) * heapW < low ? flat : 0) -
+          rnd() * (1 - v * v) * min(H * 0.12, r * 0.8 * sqrt(count));
+      });
+
+    const colors = [
+      ['#ff3f74', '#ff6c97'],
+      ['#ff8a1f', '#ffab3d'],
+      ['#ffc219', '#ffdc55'],
+      ['#1fbf85', '#5fdca6'],
+    ];
+    const digits = puffWord(text, { cx: W / 2, base, size, gap: 0.04, colors }),
+      still = new Float32Array(N * S);
+    {
+      const quota = share(
+        digits.map((p) => p.w),
+        N - LOONS,
+      );
+      let k = LOONS;
+      digits.forEach((p, j) => {
+        for (const q of p.make(quota[j])) still.set(q, S * k++);
+      });
+    }
+    const ropes = loons.map((p) => {
+      const j = clamp(floor((p.x / W - 0.5) * 1.1 * digits.length + digits.length / 2), 0, digits.length - 1);
+      return digits[j].x + (rnd() - 0.5) * size * 0.22;
+    });
+
+    const ts = P ? W * 0.115 : min(W * 0.066, H * 0.13),
+      mid = P ? H * 0.4 : H * 0.4;
+    put(E.thanks, { x: W / 2, y: mid, valign: 'mid', w: W * 0.88, size: ts, align: 'center', at: 0.15, until: 2.1 });
+    if (!told && C.days) put(ENDING_LINE, {
+      x: W / 2,
+      y: P ? H * 0.15 : H * 0.16,
+      valign: 'mid',
+      w: W * 0.9,
+      size: P ? W * 0.066 : min(W * 0.036, H * 0.07),
+      align: 'center',
+      at: 2.4,
+      until: RISE + 1.05,
+    });
+    put(E.wish, { x: W / 2, y: wishY, w: W * 0.88, size: ws, align: 'center', at: PULL + 1.7 });
+
+    const lift = (s) => {
+      const v = (s - PULL) / 1.7;
+      return v <= 0 ? 0 : 1 - exp(-4.6 * v) * cos(v * 6.5);
+    }; // 被拉起来，晃两下停住
+    const spot = (p, s, up) => {
+      const k = glide((s - p.at) / 1.7),
+        sway = media.matches ? 0 : sin(s * 1.1 + p.phase) * r * 0.1,
+        sag = (1 - up) * H * 0.1;
+      return {
+        k,
+        x: mix(p.x0, p.x, k) + sin(k * PI) * cos(p.phase) * r * 1.5 + sway * k,
+        y: mix(p.y0, p.y + sag, k) + sway * 0.7 * k,
+        r: mix(p.r0, p.r, smooth(k * 1.4)),
+      };
+    };
+    return {
+      ink: '#5b2350',
+      cuts: per.map((_, j) => sum(per.slice(0, j + 1))), // 一只气球一颗，只有简化画法用
+      lead: 0.85,
+      end: END,
+      hold: 3,
+      sky: (s) =>
+        mixSky(
+          sky3('#bdb4f5', '#efb4d6', '#ffd2b4'),
+          sky3('#bfe3ff', '#ffe0ec', '#fff0c4'),
+          smooth((s - RISE) / (PULL - RISE + 0.8)),
+        ),
+      pose(s, out) {
+        const up = lift(s),
+          stretch = max(0.13, 0.13 + 0.87 * up);
+        let k = 0;
+        loons.forEach((p, j) => {
+          // 气球：一头圆一头尖
+          const q = spot(p, s, up),
+            belly = q.r * 0.3 * q.k;
+          for (let m = 0; m < per[j]; m++) {
+            if (m === 1) {
+              const y = q.y + q.r * 1.24 * q.k;
+              out.set(seg(q.x, y - q.r * 0.1, q.x, y, q.r * 0.1, q.r * 0.2, p.ink), S * k++);
+              continue;
+            } // 扎口
+            const w = m ? 0.5 : 1;
+            out.set(
+              seg(q.x, q.y, q.x, q.y + belly, q.r * w, q.r * mix(1, 0.84, q.k) * w, p.ink, m ? HIDE : 0),
+              S * k++,
+            );
+          }
+        });
+        out.set(still.subarray(LOONS * S), LOONS * S);
+        const drop = floorY - base,
+          fat = 1 - up;
+        for (let i = LOONS * S; i < N * S; i += S) {
+          // 年份：躺在地上时压成扁扁一摊，被拉起来才立住
+          for (const e of [0, 2]) {
+            out[i + e] = W / 2 + (out[i + e] - W / 2) * (1 + 0.12 * fat);
+            out[i + e + 1] = base + drop * fat + (out[i + e + 1] - base) * stretch - size * 0.07 * fat;
+          }
+        }
+      },
+      wires(s) {
+        // 气球线
+        const up = lift(s),
+          list = [];
+        if (s < RISE) return list;
+        const thin = clamp(sqrt(60 / count), 0.35, 1),
+          yTop = base + (floorY - base) * (1 - up) - size * 0.7 * max(0.13, 0.13 + 0.87 * up);
+        loons.forEach((p, j) => {
+          const q = spot(p, s, up);
+          if (q.k > 0.02)
+            list.push(
+              q.x,
+              q.y + q.r * 1.3,
+              ropes[j],
+              yTop,
+              0.42,
+              0.2,
+              0.4,
+              0.5 * thin * smooth(q.k * 3),
+              P ? 1.2 : 1.6,
+            );
+        });
+        return list;
+      },
+    };
+  };
+  /* ==================== 播放 ==================== */
+  let i = 0,
+    key = '',
+    scene,
+    t = 0,
+    paused = media.matches,
+    last = 0,
+    raf = 0,
+    clock = 0;
+  let flow = null,
+    previewing = false; // 正在变形；暂停着翻页时只放变形，然后停在出完的样子
+  const now = new Float32Array(N * S),
+    target = new Float32Array(N * S);
+  let sky,
+    skyFrom,
+    gloss = 1,
+    glossFrom = 1,
+    gooNow = 0,
+    gooFrom = 0,
+    fresh = true,
+    lastWires = [],
+    goneWires = [];
+  let lastPage = keys.length - 1;
+  const length = () => (scene.lead + scene.end + scene.hold) * 1000;
+  const done = () => media.matches || previewing || (paused && t >= length() - 1); // 这一页直接是出完的样子
+  const second = () => (done() ? scene.end + scene.hold : max(0, t / 1000 - scene.lead));
+
+  /* ---------- 坏了也要能放 ----------
+     哪一页报错就记下来、以后翻页都跳过它，接着放下一页；一页都放不了才换成文字版 */
+  const dead = new Set();
+  let broken = null; // 最近一次的错
+  function bury(j, e) {
+    console.warn(`第 ${j + 1} 页（${keys[j]}）放不出来，跳过：`, e);
+    dead.add(j);
+    broken = e;
+    $('track').children[j].style.display = 'none';
+    // 坏的是最后几页，就当没有这几页，「看总结图」照样跟在最后一页后面
+    while (dead.has(lastPage)) {
+      $('track').lastElementChild.remove();
+      lastPage--;
+    }
+  }
+  /* 从第 j 页起往 dir 方向找一页能放的，没有就是 -1 */
+  function alive(j, dir) {
+    for (; j >= 0 && j <= lastPage; j += dir) if (!dead.has(j)) return j;
+    return -1;
+  }
+  function lose(e) {
+    if (!dead.has(i)) bury(i, e);
+    flow = null;
+    if (go(i + 1) || go(i - 1)) return;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    GUARD.plain(e);
+  }
+  /* 第 s 秒糖的样子。算出来不是数就报错：坏数字混进翻页的配对里会卡死 */
+  function shape(what, s) {
+    what.pose(s, target);
+    let v = 0;
+    for (let k = 0; k < target.length; k++) v += target[k];
+    if (!Number.isFinite(v)) throw new Error('糖的位置算不出来');
+  }
+  /* 一页数据里所有的字 */
+  const said = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' ? Object.values(v).map(said).join('\n') : '');
+  /* 搭第 j 页，搭不成返回 null */
+  function make(j) {
+    const keep = [page, fades];
+    page = document.createElement('div');
+    page.className = 'page';
+    fades = [];
+    try {
+      const made = PAGES[keys[j]](fresh);
+      made.fades = fades;
+      made.page = page;
+      page.style.color = made.ink;
+      // 字里冒出 NaN、null，又不是使用者自己写的，也算坏了。数字是边放边涨的，涨到底和刚开始各看一次
+      const odd = /NaN|undefined|null|Infinity|\[object/;
+      for (const s of [made.end + made.hold, 0]) {
+        made.tick?.(s);
+        if (odd.test(page.textContent) && !odd.test(said(C[keys[j]]))) throw new Error('有的字算不出来');
+      }
+      shape(made, paused || media.matches ? made.end + made.hold : 0);
+      return made;
+    } catch (e) {
+      [page, fades] = keep;
+      bury(j, e);
+      return null;
+    }
+  }
+  function build() {
+    const made = make(i);
+    if (!made) return false;
+    scene = made;
+    $('copy').replaceChildren(scene.page);
+    return true;
+  }
+  function show(s) {
+    // 第 s 秒的字和糖
+    for (const f of scene.fades) {
+      const v = done()
+        ? f.until === Infinity
+          ? 1
+          : 0
+        : smooth((s - f.at) / f.dur) * (1 - smooth((s - f.until) / 0.35));
+      if (f.v !== v) {
+        f.v = v;
+        f.el.style.opacity = v;
+      }
+    }
+    scene.tick?.(s);
+    shape(scene, s);
+  }
+  const gooOf = (s) => (typeof scene.goo === 'function' ? scene.goo(s) : scene.goo || 0);
+  function render() {
+    const s = second();
+    show(s);
+    let k = 1;
+    if (flow) {
+      k = glide(t / TURN);
+      flowTo(flow, t, target, now);
+      if (t >= TURN + 700) flow = null;
+    } else now.set(target);
+    const mine = scene.sky(s);
+    sky = k < 1 ? mixSky(skyFrom, mine, k) : mine;
+    const wires = scene.wires?.(s, k) || [],
+      left = 1 - smooth(t / 230); // 上一页的细线跟着上一页的字一起淡掉
+    if (left > 0)
+      for (let j = 0; j < goneWires.length; j += 9)
+        wires.push(...goneWires.slice(j, j + 7), goneWires[j + 7] * left, goneWires[j + 8]);
+    lastWires = wires;
+    $('app').style.setProperty('--ink', scene.ink);
+    $('gone').style.opacity = 1 - smooth(t / 230);
+    if (t > 230 && $('gone').firstChild) $('gone').replaceChildren();
+    const goo = flow ? smooth(t / TURN / 0.3) * (1 - smooth((t / TURN - 0.62) / 0.38)) * min(W, H) * 0.02 : 0,
+      own = (gooNow = gooOf(s)),
+      shine = scene.gloss ?? 1;
+    gloss = k < 1 ? mix(glossFrom, shine, k) : shine;
+    drawCandy(now, sky, wires, media.matches ? 0 : clock, max(goo, flow && k < 1 ? mix(gooFrom, own, k) : own), gloss, scene.cuts);
+    $('track').children[i].firstElementChild.style.transform = `scaleX(${media.matches ? 1 : clamp(t / length())})`;
+    if (key === 'ending') $('app').classList.toggle('settled', done() || t >= (scene.lead + scene.end) * 1000 + 600);
+  }
+  function draw() {
+    try {
+      render();
+      return true;
+    } catch (e) {
+      lose(e);
+      return false;
+    }
+  }
+  /* 电脑带不动时降一点清晰度，保住流畅。连续 45 帧里大半超过 26 毫秒才降，一般电脑碰不到 */
+  let slow = 0,
+    seen = 0;
+  function watch(gap) {
+    if (gap > 200) return;
+    seen++;
+    if (gap > 26) slow++;
+    if (seen >= 45) {
+      if (slow > 30 && quality > 0.4) {
+        quality *= 0.8;
+        sizeGL();
+      }
+      seen = slow = 0;
+    }
+  }
+  function frame(ts) {
+    raf = 0;
+    const gap = last ? ts - last : 0;
+    last = ts;
+    if (document.hidden || GUARD.down) return;
+    if (gap) watch(gap);
+    const step = min(100, gap),
+      stop = key === 'ending' && t >= length(); // 最后一页放完就停住不动
+    if (!paused || previewing) t += step;
+    if (!stop) clock += min(0.05, step / 1000);
+    mouse.x += (mouse.tx - mouse.x) * min(1, step * 0.004);
+    mouse.y += (mouse.ty - mouse.y) * min(1, step * 0.004);
+    if (previewing && t >= TURN + 700) {
+      previewing = false;
+      flow = null;
+      t = length();
+    }
+    if (!paused && t >= length()) {
+      if (i < lastPage && go(i + 1)) return;
+      t = length();
+    }
+    try {
+      coverGuide();
+    } catch {
+      showGuide = null; // 提示放不出来不要紧，页面接着放
+      guideJobs = [];
+    }
+    if (draw()) wake();
+  }
+  /* 暂停、又没有东西在变的时候不用一直画 */
+  function wake() {
+    if (!raf && !document.hidden && !GUARD.down && (!paused || previewing)) raf = requestAnimationFrame(frame);
+  }
+  function note() {
+    $('play').innerHTML =
+      `<svg viewBox="0 0 24 24" fill="currentColor">${paused ? '<path d="M8 5.200v13.600a1.200 1.200 0 0 0 1.850 1l10.200-6.800a1.200 1.200 0 0 0 0-2L9.850 4.200A1.200 1.200 0 0 0 8 5.200Z"/>' : '<rect x="5.500" y="4.500" width="4.600" height="15" rx="2"/><rect x="13.900" y="4.500" width="4.600" height="15" rx="2"/>'}</svg>`;
+    $('play').setAttribute('aria-label', paused ? '播放' : '暂停');
+    $('prev').disabled = alive(i - 1, -1) < 0;
+    // 一条记录都没有的人没有总结图，最后一页就不能再往后了
+    $('next').disabled = i === lastPage && !C.summary?.stats?.length;
+    $('next').setAttribute('aria-label', i === lastPage ? '看总结图' : '下一页');
+  }
+  /* 去第 j 页；坏的跳过，顺着翻的方向找下一页。真翻过去了才返回 true */
+  function go(j) {
+    if (GUARD.down || !(j >= 0 && j <= lastPage)) return false;
+    const dir = key && j < i ? -1 : 1;
+    let made = null;
+    while (!made) {
+      j = alive(j, dir);
+      if (j < 0 && !key) j = alive(lastPage, -1);
+      if (j < 0 && !key) GUARD.plain(broken);
+      if (j < 0 && key) note(); // 后面几页全坏：这一页就是最后一页了，按钮跟着变
+      if (j < 0 || (j === i && key)) return false;
+      fresh = !key;
+      made = make(j);
+    }
+    dropGuide();
+    $('tip').hidden = true;
+    const move = !!key && !media.matches;
+    if (move) {
+      $('gone').replaceChildren(...$('copy').childNodes);
+      $('gone').style.color = scene.ink;
+      skyFrom = sky;
+      goneWires = lastWires;
+      glossFrom = gloss;
+      gooFrom = gooNow;
+    } else {
+      $('gone').replaceChildren();
+      goneWires = [];
+    }
+    i = j;
+    key = keys[i];
+    $('app').className = key;
+    t = 0;
+    previewing = paused && move;
+    scene = made;
+    $('copy').replaceChildren(scene.page);
+    if (paused && !move) t = length(); // 直接看出完的样子
+    flow = move ? beginFlow(now, target) : null;
+    [...$('track').children].forEach((b, k) => {
+      b.toggleAttribute('aria-current', k === i);
+      b.firstElementChild.style.transform = `scaleX(${k < i ? 1 : 0})`;
+    });
+    if (hashPage() !== i)
+      try {
+        history.replaceState(null, '', '#s=' + i);
+      } catch {
+        location.hash = 's=' + i;
+      }
+    note();
+    last = 0;
+    if (draw()) {
+      GUARD.ok();
+      wake();
+    }
+    return true;
+  }
+  /* 窗口还没显示出来时宽高是 0，拿它排版全是坏数字，先按最小的算 */
+  function look() {
+    W = max(240, $('app').clientWidth);
+    H = max(240, $('app').clientHeight);
+    P = H > W;
+  }
+  function relayout() {
+    // 窗口变了：重新排这一页，时间接着走
+    if (GUARD.down) return;
+    look();
+    sizeGL();
+    flow = null;
+    if (previewing) {
+      previewing = false;
+      t = 1e9;
+    }
+    if (!key) return;
+    const past = t;
+    if (!build()) return lose(broken);
+    t = min(past, length());
+    $('gone').replaceChildren();
+    if (draw()) wake();
+  }
+  function toggle() {
+    if (GUARD.down) return;
+    if ((paused && t >= length() - 1 && i < lastPage) || previewing) {
+      t = 0;
+      previewing = false;
+      flow = null;
+    } // 停在出完的样子时再按播放：从这一页开头放
+    paused = !paused;
+    note();
+    last = 0;
+    if (draw()) wake();
+  }
+  function next() {
+    if (i < lastPage && go(i + 1)) return;
+    if (i === lastPage) window.SHOW_SUM?.();
+  }
+  function replay() {
+    if (GUARD.down) return;
+    paused = false;
+    note();
+    if (i === alive(0, 1)) {
+      t = 0;
+      flow = null;
+      fresh = true;
+      if (!build()) return lose(broken);
+      last = 0;
+      if (draw()) wake();
+    } else go(0);
+  }
+  const hashPage = () => {
+    const m = /[#&]s=(\d+)/.exec(location.hash);
+    return m ? min(lastPage, +m[1]) : 0;
+  };
+
+  /* 「换风格」的提示动效是 styles.js 自带的，原本要 6 秒。这里接过来跟着这一页的钟走：放快一倍、暂停就停 */
+  let showGuide = null,
+    guideJobs = [];
+  const GUIDE_AT = 1450,
+    GUIDE_RATE = 2.15,
+    GUIDE_LONG = 5980;
+  if (hashPage() === 0) {
+    const real = window.setTimeout;
+    addEventListener(
+      'load',
+      () => {
+        window.setTimeout = (fn, ms, ...rest) => {
+          if (fn?.name === 'guide') {
+            if (!media.matches) showGuide = fn;
+            return 0;
+          }
+          return real(fn, ms, ...rest);
+        };
+      },
+      { once: true, capture: true },
+    );
+    addEventListener('DOMContentLoaded', () =>
+      addEventListener(
+        'load',
+        () => {
+          window.setTimeout = real;
+        },
+        { once: true },
+      ),
+    );
+  }
+  function coverGuide() {
+    if (key !== 'cover') return;
+    if (showGuide && t >= GUIDE_AT) {
+      showGuide();
+      showGuide = null;
+      const g = $('sw-g');
+      if (g)
+        guideJobs = [...g.getAnimations({ subtree: true }), ...$('sw-b').getAnimations()].map((a) => {
+          a.pause();
+          return { a, end: a.effect.getComputedTiming().endTime };
+        });
+    }
+    const run = (t - GUIDE_AT) * GUIDE_RATE;
+    for (const { a, end } of guideJobs) if (a.playState !== 'idle') a.currentTime = clamp(run, 0, end);
+    if (run >= GUIDE_LONG && guideJobs.length) dropGuide();
+  }
+  function dropGuide() {
+    showGuide = null;
+    guideJobs.forEach(({ a }) => a.cancel());
+    if (guideJobs.length) $('sw-g')?.remove();
+    guideJobs = [];
+  }
+
+  /* ==================== 操作 ==================== */
+  document.title = `${YEAR} ${C.cover?.title || '年度报告'}`;
+  $('range').textContent = [C.from, C.to].filter(Boolean).map((d) => String(d).replaceAll('-', '.')).join(' – ');
+  keys.forEach((k, j) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', `第 ${j + 1} 页`);
+    b.innerHTML = '<em></em>';
+    b.onclick = () => go(j);
+    $('track').append(b);
+  });
+  $('play').onclick = toggle;
+  $('replay').onclick = replay;
+  $('next').onclick = next;
+  $('prev').onclick = () => go(i - 1);
+  const busy = () => window.SUM || window.SW?.opened?.(); // 总结图或换风格面板开着时不翻页
+
+  /* 滚轮和触控板：滚一下只翻一页。触控板松手后还会送来一长串越来越小的惯性，要等它停下、反向，或者明显又推了一把才算新的一下 */
+  let wheelAt = -1e9,
+    wheelSum = 0,
+    wheelDir = 0,
+    wheelLast = 0,
+    tail = Infinity,
+    locked = false,
+    turnedAt = -1e9;
+  addEventListener(
+    'wheel',
+    (e) => {
+      if (GUARD.down || e.ctrlKey || e.metaKey || !e.deltaY || abs(e.deltaX) > abs(e.deltaY)) return;
+      const at = performance.now(),
+        gap = at - wheelAt,
+        dir = Math.sign(e.deltaY),
+        v = abs(e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1);
+      wheelAt = at;
+      if (busy()) {
+        locked = true;
+        turnedAt = at;
+        wheelLast = v;
+        return;
+      }
+      e.preventDefault();
+      if (locked && at - turnedAt > 95) tail = min(tail, v);
+      const push = at - turnedAt > 170 && v > max(9, tail * 2.2) && v > wheelLast,
+        notch = gap > 65 && v >= 40 && abs(v - wheelLast) < 0.1;
+      if (gap > 165 || (dir !== wheelDir && v >= 4) || push || notch) {
+        wheelSum = 0;
+        locked = false;
+      }
+      wheelLast = v;
+      if (locked) return;
+      wheelDir = dir;
+      wheelSum += v;
+      if (wheelSum < 12) return;
+      locked = true;
+      turnedAt = at;
+      tail = Infinity;
+      $(dir > 0 ? 'next' : 'prev').click();
+    },
+    { passive: false },
+  );
+  let start = null,
+    swiped = false;
+  $('app').addEventListener('pointerdown', (e) => {
+    swiped = false;
+    start = e.target.closest('button') ? null : [e.clientX, e.clientY];
+  });
+  $('app').addEventListener('pointerup', (e) => {
+    if (!start) return;
+    const dx = e.clientX - start[0],
+      dy = e.clientY - start[1];
+    start = null;
+    if (max(abs(dx), abs(dy)) > 42) {
+      swiped = true;
+      if ((abs(dx) > abs(dy) ? dx : dy) < 0) next();
+      else go(i - 1);
+    }
+  });
+  $('app').addEventListener('pointercancel', () => {
+    start = null;
+  });
+  $('app').addEventListener('click', (e) => {
+    if (swiped || e.composedPath().includes($('nav'))) return;
+    /* 播放按钮一点就换图标，这时 e.target 已经不在页面上，只能看路径 */ const day = e.target.closest('.day');
+    if (day && e.pointerType !== 'mouse') return tip(day);
+    if (e.clientX < W * 0.28) go(i - 1);
+    else next();
+  });
+  function tip(day) {
+    if (!day) {
+      $('tip').hidden = true;
+      return;
+    }
+    const b = $('tip'),
+      r = day.getBoundingClientRect();
+    b.textContent = day.dataset.tip;
+    b.style.setProperty('--c', day.dataset.color);
+    b.hidden = false;
+    b.style.left = clamp(r.left + r.width / 2 - b.offsetWidth / 2, 8, W - b.offsetWidth - 8) + 'px';
+    b.style.top = r.top - b.offsetHeight - 8 + 'px';
+  }
+  $('app').addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    mouse.tx = (e.clientX / W) * 2 - 1;
+    mouse.ty = (e.clientY / H) * 2 - 1;
+    tip(e.target.closest('.day'));
+  });
+  addEventListener('keydown', (e) => {
+    if (GUARD.down || e.metaKey || e.altKey || e.ctrlKey || e.target.closest?.('#sw-f,#sw-p,#sum')) return;
+    const act = {
+      ArrowRight: next,
+      ArrowDown: next,
+      PageDown: next,
+      ArrowLeft: () => go(i - 1),
+      ArrowUp: () => go(i - 1),
+      PageUp: () => go(i - 1),
+      Home: () => go(0),
+      End: () => go(lastPage),
+      ' ': toggle,
+    }[e.key];
+    if (act) {
+      e.preventDefault();
+      act();
+    }
+  });
+  addEventListener('hashchange', () => go(hashPage()));
+  let resizing;
+  addEventListener('resize', () => {
+    clearTimeout(resizing);
+    resizing = setTimeout(relayout, 120);
+  });
+  document.addEventListener('visibilitychange', () => {
+    last = 0;
+    wake();
+  });
+  matchMedia(media.media).addEventListener('change', () => {
+    if (GUARD.down || !key) return;
+    paused = media.matches;
+    previewing = false;
+    flow = null;
+    if (paused) t = length();
+    note();
+    last = 0;
+    if (draw()) wake();
+  });
+
+  /* 保存图片时 share.js 会抄一份当前页面。抄之前先把这一页摆成出完的样子，免得存到淡入一半的字 */
+  document.body.cloneNode = function (deep) {
+    if (GUARD.down) return Node.prototype.cloneNode.call(this, deep);
+    const keep = [t, paused, previewing, flow];
+    t = length();
+    paused = true;
+    previewing = false;
+    flow = null;
+    $('gone').replaceChildren();
+    const shot = scene;
+    if (!draw()) return Node.prototype.cloneNode.call(this, deep);
+    setTimeout(() => {
+      if (scene !== shot) return; // 已经翻到别的页了
+      [t, paused, previewing, flow] = keep;
+      if (draw()) wake();
+    });
+    return Node.prototype.cloneNode.call(this, deep);
+  };
+  /* 总结图顶上的那幅画：同一颗糖捏的年份，按总结图要的尺寸单独画一张 */
+  window.flowCover = () => {
+    try {
+      return paintCover();
+    } catch (e) {
+      console.warn('总结图顶上的画没画出来，用现成的一张：', e);
+      return window.ART?.['claude-3'] || '';
+    } finally {
+      look();
+      sizeGL();
+      if (key && draw()) wake();
+    }
+  };
+  const paintCover = () => {
+    [W, H, P] = [1440, 566, false];
+    sizeGL();
+    const text = String(YEAR),
+      size = min((W * 0.8) / wordWidth(text, FAT, 0.04), 470);
+    drawCandy(
+      knead(puffWord(text, { cx: W / 2, base: 262 + size * 0.37, size, gap: 0.04, colors: SWEETS })),
+      sky3('#ffd0de', '#ffe6c9', '#fff4d6'),
+      null,
+      0,
+      0,
+      1,
+    );
+    return canvas.toDataURL('image/jpeg', 0.92);
+  };
+  /* 检查用：直接看第 n 页第 s 秒；给了 from 就看从第 from 页翻过来、翻到第 s 秒的样子 */
+  window.FILM = {
+    at(n, s, from) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      paused = true;
+      previewing = false;
+      if (from !== undefined) {
+        key = '';
+        go(from);
+        t = length();
+        render();
+      }
+      key = from === undefined ? '' : key;
+      if (from === undefined) go(n);
+      else {
+        go(n);
+        cancelAnimationFrame(raf);
+        raf = 0;
+        previewing = false;
+      }
+      paused = false;
+      t = s * 1000;
+      clock = 5 + s;
+      render();
+      paused = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    },
+    get long() {
+      return [scene.lead, scene.end, scene.hold, length() / 1000];
+    },
+  };
+  /* 后面几页的大字要先算出骨架，一个字十几毫秒。趁放前面几页的时候一个一个算好，翻页就不卡 */
+  const jobs = [
+    ['tokens', C.tokens?.big, FAT],
+    ['word', C.word?.text, ROUND],
+    ['ending', C.ending?.year, FAT],
+  ].flatMap(([k, text, font]) => (keys.includes(k) ? [...String(text ?? '')].map((ch) => [ch, font]) : []));
+  function warm() {
+    const job = jobs.shift();
+    if (!job || GUARD.down) return;
+    glyph(...job);
+    const soon = window.requestIdleCallback || ((fn) => setTimeout(fn, 60));
+    setTimeout(() => soon(warm), 160);
+  }
+  /* 大字是从画布上读回来的。有的浏览器为了防跟踪，读回来的是假图，那就只能放文字版 */
+  {
+    pen.fillRect(0, 0, 4, 4);
+    const seen1 = pen.getImageData(2, 2, 7, 1).data;
+    pen.clearRect(0, 0, 4, 4);
+    if (seen1[3] < 250 || seen1[27] > 5) return GUARD.plain('画布读不出来');
+  }
+  look();
+  try {
+    startGL();
+    sizeGL();
+  } catch (e) {
+    goFlat(e);
+  }
+  go(hashPage());
+  setTimeout(warm, 2600);
+})();
+</script>
+</body>
+</html>

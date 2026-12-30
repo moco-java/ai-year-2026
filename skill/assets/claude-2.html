@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<script src="guard.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>年度报告 · 积木</title>
+<link rel="icon" href="data:,">
+<style>
+/* 直接点名“特黑”字形：Chrome 按家族名会挑到最细的一档 */
+@font-face{font-family:Fat;font-weight:100 900;src:local("FZLTTHK--GBK1-0"),local("LantingheiSC-Heavy"),local("Lantinghei SC Heavy")}
+/* 大数字用的字：原本的字框比笔画高出一截，收到差不多一样高，和上下的字才好对距离（基线位置不变） */
+@font-face{font-family:Num;font-weight:100 900;src:local("Futura-Bold"),local("Futura Bold");ascent-override:90%;descent-override:12%;line-gap-override:0%}
+:root{
+  --fat:Fat,"Hiragino Sans GB","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --num:Num,Futura,"Avenir Next",Fat,"Segoe UI Black",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#ff4b2b}
+body{font-family:var(--fat);font-weight:900;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:pointer;color:#fff1dc;transition:color .7s}
+#art,.copy{position:absolute;inset:0;width:100%;height:100%}
+.copy{pointer-events:none}
+.t{position:absolute;opacity:0}
+.t>div{white-space:pre}
+.count b{font-family:var(--num);font-weight:900}
+.mark{color:#ffc62e}
+
+header{position:absolute;z-index:3;display:flex;align-items:center;pointer-events:none;
+  left:max(16px,2.2vw);top:max(18px,env(safe-area-inset-top));height:clamp(36px,2.8vw,46px);gap:.7em;
+  padding:0 1.1em 0 .8em;border-radius:99px;font:600 clamp(14px,1.05vw,17px)/1 "PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--chip,transparent);transition:background-color .7s;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#brand{display:grid;grid-template-columns:repeat(2,.62em);grid-auto-rows:.62em;gap:.08em}
+#brand i:nth-child(1){background:#ffc62e;border-radius:100% 0 0 0}
+#brand i:nth-child(2){background:#ffb3c7;border-radius:50%}
+#brand i:nth-child(3){background:#a9d5ff}
+#brand i:nth-child(4){background:#ff4b2b;border-radius:0 0 100% 0;box-shadow:0 0 0 1px #fff1dc55}
+.ending header{opacity:0}
+
+footer{position:absolute;z-index:4;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;align-items:center;gap:6px;width:min(820px,92vw);height:54px;padding:0 10px;border-radius:99px;cursor:default;
+  color:#fff1dc;background:var(--bar,#1c2b6b);transition:background-color .7s}
+footer>button{flex:none;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;transition:scale .18s,opacity .18s}
+footer>button svg{width:20px;height:20px;display:block}
+#play{background:#ffc62e;color:#1c2b6b}
+#track{flex:1;min-width:0;display:flex;gap:5px;padding:0 8px;height:44px}
+#track button{position:relative;flex:1;min-width:0;border:0;background:none;cursor:pointer}
+#track button:before,#track em{content:"";position:absolute;left:0;right:0;top:calc(50% - 4px);height:8px;background:currentColor;color:#fff1dc}
+#track button:before{opacity:.24}
+#track em{transform-origin:left;transform:scaleX(0)}
+#track [aria-current] em{background:#ffc62e}
+#num{flex:none;padding:0 6px 0 2px;font:600 14px/1 "PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+button:disabled{opacity:.3;cursor:default}
+button:focus-visible{outline:3px solid #ffc62e;outline-offset:2px}
+@media(hover:hover){footer>button:enabled:hover{scale:1.12}#track button:hover:before{opacity:.6}}
+
+#tip{position:absolute;z-index:5;padding:.55em .9em;border-radius:10px;background:#1c2b6b;color:#fff1dc;box-shadow:0 0 0 2px #fff1dc;
+  font:600 14px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;pointer-events:none}
+.heat-key{display:flex;align-items:center;gap:.34em;white-space:nowrap;color:#fff1dc;font:600 15px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
+.heat-key span{margin-right:.7em}
+.heat-key i{width:.95em;height:.95em}
+.sum .heat-key{font-size:12px;justify-content:flex-end;margin-bottom:6px}
+.legend{display:flex;gap:1.3em;white-space:nowrap}
+.legend i{display:inline-block;width:.8em;height:.8em;margin-right:.4em;border-radius:.8em .8em 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+/* 结尾的画面放完之前，不出「看总结图」 */
+body:has(#app.ending:not(.settled)) #sv-g{opacity:0;visibility:hidden;pointer-events:none}
+@media(max-width:600px){
+  header{padding:0 .7em 0 .5em;height:34px;top:max(14px,env(safe-area-inset-top));left:12px;font-size:12px;gap:.5em}
+  footer{height:50px;bottom:max(14px,env(safe-area-inset-bottom));gap:1px;padding:0 6px}
+  footer>button{width:36px;height:36px}
+  #track{gap:2px;padding:0 5px}#track button:before,#track em{height:6px;top:calc(50% - 3px)}
+  #num{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><script src="styles.js"></script>
+<main id="app" aria-roledescription="幻灯片">
+  <canvas id="art" aria-hidden="true"></canvas>
+  <div id="old" class="copy" aria-hidden="true"></div>
+  <div id="copy" class="copy" aria-live="polite"></div>
+  <header><span id="brand" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="range"></span></header>
+  <footer>
+    <button id="play" aria-label="暂停"></button>
+    <button id="replay" aria-label="从头重播" title="从头重播"></button>
+    <nav id="track" aria-label="选择页面"></nav>
+    <span id="num"></span>
+    <button id="prev" aria-label="上一页" title="上一页"></button>
+    <button id="next" aria-label="下一页" title="下一页"></button>
+  </footer>
+  <div id="tip" role="status" hidden></div>
+</main>
+<script src="content.js"></script>
+<script>'use strict';
+(()=>{
+/* ================================================================
+   积木：全片只有这 N 块。每页把它们拼成一样东西，翻页时每一块直接飞到新位置。
+   结构：引擎（积木、花纹、字）→ 13 页各自一段（pages.xxx）→ 翻页和操作。
+   每页都是「第 s 秒长什么样」的函数，不靠累加，所以暂停、存图、往回翻都能直接算出来。
+   ================================================================ */
+const C=window.CONTENT;if(!C)return GUARD.plain('没有内容');
+const YEAR=+(C.cover?.year||C.from?.slice(0,4))||new Date().getFullYear();
+const N=1200;
+const RED='#ff4b2b',CR='#fff1dc',YE='#ffc62e',NA='#1c2b6b',PK='#ffb3c7',GR='#0b8a5b',BL='#1f3be0',SK='#a9d5ff';
+const OR='#ff9524'; // 只用来给黄色做深浅，不单独当一种颜色用
+const {PI,sin,cos,abs,min,max,floor,ceil,round,sqrt,hypot,atan2}=Math,TAU=PI*2;
+const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,p)=>a+(b-a)*p;
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+const inout=x=>{x=clamp(x);return x<.5?4*x*x*x:1-(-2*x+2)**3/2};
+const out=x=>1-(1-clamp(x))**3;
+const back=x=>{x=clamp(x);return 1+2.2*(x-1)**3+1.2*(x-1)**2}; // 稍微冲过头再回来
+// 固定种子的随机数，每次打开画面都一样。算法是 Mulberry32（公有领域）
+const random=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const need=(v,what)=>{if(v==null||v===''||v.length===0)throw Error('没有'+what);return v}; // 缺了就放不成这一页的东西；抛出去，由翻页那段跳过这一页
+const $=id=>document.getElementById(id),el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const app=$('app'),art=$('art'),g=art.getContext('2d',{alpha:false}),media=matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- 版心：宽屏时内容收在中间，花纹铺满 ---------- */
+let W,H,D,P,U,L,R,CW,FOOT;
+function measure(){
+  W=innerWidth;H=innerHeight;D=min(2,devicePixelRatio||1);P=W/H<.9;
+  const stage=P?W:min(W,H*1.78);
+  L=(W-stage)/2+stage*(P?.06:.055);R=W-L;CW=R-L;
+  U=P?min(W/390,H/760):min(stage/1440,H/900);   // 字号单位：电脑按 1440×900 算 1，手机按 390 宽算 1
+  FOOT=H-(P?72:88);                               // 控制条的上沿
+}
+
+/* ---------- 颜色：两块底色之间沿着色相走，直接混中间会发灰；隔得远的两种颜色中途压淡一点，不闪出刺眼的第三种颜色。
+   换算公式是 Björn Ottosson 的 OKLab（公有领域） ---------- */
+const lch=hex=>{
+  const [r,gg,b]=[1,3,5].map(n=>{const v=parseInt(hex.slice(n,n+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
+  const l=Math.cbrt(.4122*r+.5363*gg+.0515*b),m=Math.cbrt(.2119*r+.6807*gg+.1074*b),s=Math.cbrt(.0883*r+.2817*gg+.63*b);
+  const A=1.978*l-2.4286*m+.4506*s,B=.0259*l+.7828*m-.8087*s;
+  return[.2105*l+.7936*m-.0041*s,hypot(A,B),atan2(B,A)]; // 明暗、浓淡、色相
+};
+function blendColor(a,b,p){
+  if(p<=0||a===b)return a;if(p>=1)return b;
+  const [l1,c1,h1]=lch(a),[l2,c2,h2]=lch(b);let turnBy=(h2-h1)%TAU;if(turnBy>PI)turnBy-=TAU;if(turnBy<-PI)turnBy+=TAU;
+  const h=c1<.05?h2:c2<.05?h1:h1+turnBy*p,c=mix(c1,c2,p)*(1-.55*sin(p*PI)*abs(turnBy)/PI),L=mix(l1,l2,p),A=c*cos(h),B=c*sin(h); // 米白几乎没有色相，跟着另一头走
+  const l=(L+.3963*A+.2158*B)**3,m=(L-.1056*A-.0639*B)**3,s=(L-.0895*A-1.2915*B)**3;
+  return'#'+[4.0767*l-3.3077*m+.231*s,-1.2685*l+2.6098*m-.3413*s,-.0042*l-.7034*m+1.7076*s]
+    .map(v=>round(255*clamp(v<=.0031308?12.92*v:1.055*max(0,v)**(1/2.4)-.055)).toString(16).padStart(2,'0')).join('');
+}
+
+/* ---------- 积木的形状：都画在边长 1 的格子里，用的时候再拉到需要的大小 ---------- */
+const SQ=0,CI=1,QU=2,HA=3,TR=4,LE=5,CA=6,BU=7; // 方 圆 四分之一圆 半圆 三角 叶子 拱门 一头圆的长条
+const SHAPES=[SQ,CI,QU,HA,TR,LE,CA].map(k=>{
+  const p=new Path2D(),h=.5;
+  if(k===SQ)p.rect(-h,-h,1,1);
+  if(k===CI)p.arc(0,0,h,0,TAU);
+  if(k===QU){p.moveTo(h,h);p.lineTo(-h,h);p.arc(h,h,1,PI,PI*1.5);p.closePath()}
+  if(k===HA){p.ellipse(0,h,h,1,0,PI,TAU);p.closePath()}
+  if(k===TR){p.moveTo(-h,h);p.lineTo(h,h);p.lineTo(h,-h);p.closePath()}
+  if(k===LE){p.moveTo(-h,h);p.arc(h,h,1,PI,PI*1.5);p.arc(-h,-h,1,0,PI/2);p.closePath()}
+  if(k===CA){p.arc(0,0,h,PI,TAU);p.lineTo(h,h);p.lineTo(-h,h);p.closePath()}
+  return p;
+});
+/* 一块积木：中心、宽高、角度、形状、颜色；f 是翻面时的压扁程度（1 正面，0 最薄） */
+function paintTile(c,q,scale){
+  if(q.w<.05||q.h<.05)return;
+  const f=max(.035,q.f),a=cos(q.r),b=sin(q.r);
+  c.setTransform(scale*f*a,scale*b,-scale*f*b,scale*a,scale*q.x,scale*q.y);
+  c.fillStyle=q.c;
+  if(q.k===BU){ // 圆头按自己的高度算，不能跟着拉长
+    const r=min(q.w*.6,q.h/2);c.beginPath();c.roundRect(-q.w/2,-q.h/2,q.w,q.h,[0,r,r,0]);c.fill();return;
+  }
+  c.scale(q.w+1/scale,q.h+1/scale); // 多画一个像素，相邻两块之间不漏缝
+  c.fill(SHAPES[q.k]);
+}
+/* 在第 at 秒翻一面：最薄的那一下换颜色、换形状，看不出跳变 */
+function turnOver(q,s,at,c,k,dur=.42){
+  const p=(s-at)/dur;if(p<=0)return;
+  if(p>=.5){q.c=c;if(k!=null)q.k=k}
+  if(p<1)q.f*=abs(cos(p*PI));
+}
+
+/* ---------- 花纹：把 count 块积木织进一片格子，一块不多一块不少 ---------- */
+const rowsOf=(x,y,cols,rows,s)=>Array.from({length:cols*rows},(_,i)=>({x:x+(i%cols+.5)*s,y:y+(floor(i/cols)+.5)*s,s}));
+const strip=(y0,y1,s0)=>{const n=max(4,round(W/s0)),s=W/n;return rowsOf(0,y0,n,ceil((y1-y0)/s-.02),s)}; // 横贯全宽的一条
+/* 一格里放 n 块：有底色时先铺一块方的，再往上叠 */
+function motif(cell,n,{base,top,seed},rand,add){
+  const {x,y,s}=cell,pick=(list,not)=>{let c;do c=list[floor(rand()*list.length)];while(c===not&&list.length>1);return c};
+  const e=rand(),lay=(dx,dy,w,h,k,c,r)=>add({x:x+dx,y:y+dy,w,h,k,c,r,cx:x,cy:y,e});
+  let ground=null;
+  if(base&&n>1){ground=pick(base);add({x,y,w:s,h:s,k:SQ,c:ground,r:0,cx:x,cy:y});n--}
+  const r=floor(rand()*4)*PI/2,q=rand(),a=pick(top,ground),b=pick(top,a);
+  if(n===1){
+    if(q<.42)lay(0,0,s,s,QU,a,r);
+    else if(q<.6)lay(0,0,s,s,LE,a,r);
+    else if(q<.74)lay(0,0,s*.72,s*.72,CI,a,r);
+    else if(q<.88)lay(0,0,s,s,TR,a,r);
+    else lay(-sin(r)*s*.25,cos(r)*s*.25,s,s/2,HA,a,r);
+  }else if(n<4){ // 同心的一套：圆套圆，或四分之一圆套四分之一圆
+    const ring=q<.34;
+    for(let i=0;i<n;i++){
+      const z=s*(ring?.88:1)*(1-i/n),off=ring?0:(s-z)/2;
+      lay(off*cos(r)-off*sin(r),off*sin(r)+off*cos(r),z,z,ring?CI:QU,i%2?b:a,r);
+    }
+  }else{ // 四小块拼一朵：花瓣、风车、圆盘
+    const kind=q<.45?LE:q<.75?QU:TR;
+    for(let i=0;i<4;i++){
+      const u=i%2?.25:-.25,v=i>1?.25:-.25,k=kind;
+      const rot=k===LE?(u*v<0?0:PI/2):k===QU?[0,PI/2,-PI/2,PI][i]:[0,PI/2,-PI/2,PI][i];
+      lay(u*s,v*s,s/2,s/2,k,i===0||i===3?a:b,rot);
+    }
+    for(let i=4;i<n;i++)lay(0,0,s*(.34-.16*(i-4)),s*(.34-.16*(i-4)),CI,i%2?pick(top,a):a,0);
+  }
+}
+function weave(cells,count,skin){
+  const rand=random(skin.seed||1),most=skin.base?6:5,ideal=skin.base?3.5:2.7,tiles=[];
+  let list=cells.slice();
+  if(!list.length)list=[{x:W/2,y:H,s:20}];
+  while(count/list.length>ideal*1.22){ // 积木多、格子少：把一部分格子一分为四，花纹自然变细
+    const need=max(1,min(list.length,ceil((count/ideal-list.length)/3)));
+    for(let i=list.length-1;i>0;i--){const j=floor(rand()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+    const cut=list.splice(0,need);
+    for(const {x,y,s} of cut)for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1]])list.push({x:x+u*s/4,y:y+v*s/4,s:s/2});
+  }
+  if(count<list.length)list=list.slice(0,count);
+  const avg=count/list.length,cost=list.map(()=>clamp(round(avg+(rand()-.5)*3.4),1,most));
+  let left=count-cost.reduce((a,b)=>a+b,0);
+  for(let guard=0;left&&guard<1e5;guard++){
+    const i=floor(rand()*cost.length),d=Math.sign(left);
+    if(cost[i]+d>=1&&cost[i]+d<=most){cost[i]+=d;left-=d}
+  }
+  list.forEach((cell,i)=>motif(cell,cost[i],skin,rand,t=>tiles.push(t)));
+  return tiles;
+}
+/* 花纹里的小块绕着自己那一格转；垫底的方块没有 e，不转 */
+function spin(q,t,angle){
+  if(t.e==null)return;
+  const c=cos(angle),s=sin(angle),dx=q.x-t.cx,dy=q.y-t.cy;
+  q.x=t.cx+dx*c-dy*s;q.y=t.cy+dx*s+dy*c;q.r+=angle;
+}
+/* 隔一阵转四分之一圈，像有人在拨弄 */
+const fiddle=(q,s,t)=>{if(t.e==null)return;const u=s/9+t.e,n=floor(u);spin(q,t,(n+smooth((u-n)*9/.7))*PI/2)};
+
+/* 一张格子图 → 积木：四周没有邻居的角换成圆角，拼出来才不像像素画 */
+function carve(cols,rows,inside){
+  const on=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows&&inside(x,y),cells=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(on(x,y)){
+    const T=!on(x,y-1),B=!on(x,y+1),A=!on(x-1,y),E=!on(x+1,y);let k=SQ,r=0;
+    if(T&&B&&A&&E)k=CI;
+    else if(T&&A&&E)k=CA;else if(B&&A&&E){k=CA;r=PI}else if(T&&B&&A){k=CA;r=-PI/2}else if(T&&B&&E){k=CA;r=PI/2}
+    else if(T&&A)k=QU;else if(T&&E){k=QU;r=PI/2}else if(B&&E){k=QU;r=PI}else if(B&&A){k=QU;r=-PI/2}
+    cells.push({x,y,k,r});
+  }
+  return cells;
+}
+
+/* ---------- 3×5 拼出来的数字：a 左上圆 b 右上圆 c 右下圆 d 左下圆 ---------- */
+const GLYPH={0:'a#b#.##.##.#d#c',1:'a#..#..#..#.###',2:'a#b..#a#c#..###',3:'a#b..#.##..#d#c',4:'#.##.#d##..#..#',5:'####..##b..#d#c',6:'a#b#..##b#.#d#c',7:'###..#.ac.#..#.',8:'a#b#.#####.#d#c',9:'a#b#.#d##..#d#c'};
+const DIGIT=13; // 每个数字固定用 13 块；笔画少的数字，多出来的叠在自己的笔画上，看不出来
+const glyphCells=ch=>{
+  const list=[...GLYPH[ch]].flatMap((q,i)=>q==='.'?[]:[{x:i%3+.5,y:floor(i/3)+.5,k:q==='#'?SQ:QU,r:q==='#'?0:'abcd'.indexOf(q)*PI/2}]);
+  return Array.from({length:DIGIT},(_,i)=>({...list[i%list.length],i:i%list.length}));
+};
+const wide=str=>[...str].reduce((a,c)=>a+(GLYPH[c]?3.4:1.2),0)-.4;
+function numberTiles(str,x,y,u,palette,seed){
+  const rand=random(seed),tiles=[];
+  for(const ch of str){
+    if(!GLYPH[ch]){tiles.push({x:x+.4*u,y:y+4.6*u,w:u*.8,h:u*.8,k:CI,c:palette[1],r:0});x+=1.2*u;continue}
+    const colors=Array.from({length:DIGIT},()=>palette[floor(rand()*palette.length)]);
+    glyphCells(ch).forEach((c,i)=>tiles.push({x:x+c.x*u,y:y+c.y*u,w:u,h:u,k:c.k,c:colors[c.i],r:c.r,slot:i,left:x}));
+    x+=3.4*u;
+  }
+  return tiles;
+}
+
+/* ---------- 字：先量好再放，放不下就换行或缩小，不截断 ---------- */
+const FAT='Fat,"Hiragino Sans GB","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif',NUM='Num,Futura,"Avenir Next",Fat,"Segoe UI Black",sans-serif';
+const LITE='"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif';
+const ruler=document.createElement('canvas').getContext('2d');
+const widthOf=(text,size,font=FAT,weight=900)=>{ruler.font=`${weight} 100px ${font}`;return ruler.measureText(text).width*size/100};
+const segmenter=window.Intl&&Intl.Segmenter?new Intl.Segmenter('zh',{granularity:'word'}):null;
+/* 切成不能再断的小段：词、日期、「15 天」这样的数字带单位；标点和「吧、了、的」跟着前一个字 */
+function pieces(text){
+  const out=[];let prefix='';
+  for(const chunk of text.split(/(\d+ 月 \d+ 日|\d+ 月|[一二三四五六七八九初高大]年级)/)){
+    const parts=/^(\d+ 月|.年级$)/.test(chunk)?[chunk]:segmenter?Array.from(segmenter.segment(chunk),x=>x.segment):[...chunk];
+    for(const p of parts){
+      if(!p)continue;
+      if(/^[（【「『《“‘(\[]$/u.test(p)){prefix+=p;continue}
+      const prev=out.at(-1);
+      const mark=/^[\s，。？！、：；,.?!;:）】」』》”’%)\]…]+$/u.test(p),tail=/^[吧吗呢啊呀啦嘛了的]$/.test(p);
+      const unit=/\d\s?$/.test(prev)&&/^[\u4e00-\u9fff]$/u.test(p); // 数字后面的单位
+      if(prev!=null&&!prefix&&(mark||tail||unit))out[out.length-1]+=p;
+      else{out.push(prefix+p);prefix=''}
+    }
+  }
+  if(prefix)out.push(prefix);
+  return out;
+}
+function typeset(text,width,height,size,{least=14,lh=1.24,font=FAT,weight=900,most=9}={}){
+  const measureAll=list=>list.map(p=>({p,all:widthOf(p,1,font,weight),ink:widthOf(p.trimEnd(),1,font,weight)}));
+  const wrap=(list,size,width)=>{
+    const lines=[];let row='',len=0;
+    for(const {p,all,ink} of list){
+      if(row&&len+ink*size>width){lines.push(row.trimEnd());row='';len=0}
+      row+=p;len+=all*size;
+    }
+    if(row)lines.push(row.trimEnd());
+    return lines;
+  };
+  let list=measureAll(pieces(text)),lines;
+  for(;;){
+    const long=list.some(x=>x.ink*size>width+.5);
+    lines=wrap(list,size,width);
+    if(!long&&lines.length<=most&&lines.length*size*lh<=height+.5)break;
+    if(!(size>least)){ // 已经最小了还有超长的词：只好从词中间断开
+      if(long)lines=wrap(measureAll([...text]),size,width);
+      break;
+    }
+    size=max(least,size*.965);
+  }
+  const k=lines.length;
+  if(k>1&&list.every(x=>x.ink*size<=width+.5)){ // 行数不变，挑最匀的断法，尽量断在标点或空格后面
+    const n=list.length,even=list.reduce((a,x)=>a+x.all,0)*size/k,best=Array.from({length:k+1},()=>Array(n+1).fill(null));best[0][0]={cost:0,from:0};
+    for(let row=1;row<=k;row++)for(let end=1;end<=n;end++){
+      let len=0;
+      for(let from=end-1;from>=0;from--){
+        len+=from===end-1?list[from].ink*size:list[from].all*size;if(len>width+.5)break;
+        const prev=best[row-1][from];if(!prev)continue;
+        const loose=end<n&&!/[\s，。！？；：、,.!?;:]$/.test(list[end-1].p),cost=prev.cost+((len-even)/even)**2+(loose?.16:0);
+        if(!best[row][end]||cost<best[row][end].cost)best[row][end]={cost,from};
+      }
+    }
+    if(best[k][n]){lines=[];for(let row=k,end=n;row;row--){const {from}=best[row][end];lines.unshift(list.slice(from,end).map(x=>x.p).join('').trim());end=from}}
+  }
+  return{size,lines};
+}
+
+/* ================================================================
+   一页怎么搭：build(b) 里往 b 上放积木和字，报出最后一样东西几秒出完（b.end）。
+   b.add 放一块；b.fill 把剩下的全部织成花纹（保证总数正好 N 块）；b.put 放字；b.cue 定字几秒出。
+   move / words / sky / under / over 都是「第 s 秒」的函数，s=0 是积木刚飞到位的时候。
+   ================================================================ */
+class Page{
+  constructor(key){
+    this.key=key;this.def=pages[key];this.tiles=[];this.cues=[];this.box=el('div','copy');this.end=3;
+    this.def.build(this,C[key]);
+    if(this.tiles.length!==N){ // 多了去掉、少了补看不见的，翻页时一块对一块才配得上
+      console.warn(`${key} 用了 ${this.tiles.length} 块，应该是 ${N} 块`);
+      while(this.rest>0)this.add({x:W/2,y:H,w:0,h:0,c:this.def.bg});this.tiles.length=N;
+    }
+    if(!isFinite(this.end)||this.tiles.some(t=>!isFinite(t.x+t.y+t.w+t.h)))throw Error('有的数不对，算不出位置'); // 不拦的话这一页是空的，或者永远翻不过去
+    this.tiles=this.tiles.map((t,i)=>({...t,i})).sort((a,b)=>(a.z||0)-(b.z||0)||a.i-b.i);
+  }
+  add(t){this.tiles.push({r:0,k:SQ,...t});return this.tiles.at(-1)}
+  addAll(list,more){for(const t of list)this.add({...t,...more})}
+  get rest(){return N-this.tiles.length}
+  fill(cells,skin,more,count=this.rest){this.addAll(weave(cells,count,skin),more)}
+  /* x、y 是左上角；from:'bottom' 时 y 是底边，'middle' 时 y 是中线 */
+  put(text,{x,y,w,h=1e4,size,align='left',color,from='top',cls='',font=FAT,weight=900,lh=1.24,...more}){
+    text=text==null?'':String(text); // 缺哪句就空着哪句
+    const fit=typeset(text,w,h,size,{lh,font,weight,...more}),tall=fit.size*lh*fit.lines.length,e=el('div','t '+cls);
+    const top=from==='bottom'?y-tall:from==='middle'?y-tall/2:y;
+    e.style.cssText=`left:${x}px;top:${top}px;width:${w}px;font:${weight} ${fit.size}px/${lh} ${font};text-align:${align};${color?`color:${color}`:''}`;
+    for(const line of fit.lines)e.append(el('div','',line));
+    Object.assign(e,{top,tall,size:fit.size,ink:max(...fit.lines.map(l=>widthOf(l,fit.size,font,weight)))});
+    this.box.append(e);return e;
+  }
+  cue(e,at,{dur=.45,gone=Infinity}={}){this.cues.push({e,at,dur,gone});return e}
+  say(text,at,o){return this.cue(this.put(text,o),at,o)}
+  /* 数字在滚的时候，跟在后面的单位贴着它走 */
+  roll(num,text,unit){if(num.firstChild.textContent===text)return;num.firstChild.textContent=text;if(unit)unit.style.transform=`translateX(${widthOf(text,num.size,NUM)-num.ink}px)`}
+  sky(s){return this.def.sky?this.def.sky(this,s):this.def.bg}
+  /* 第 s 秒每一块在哪 */
+  pose(s,live){
+    this.tiles.forEach((t,i)=>{
+      const q=live[i];q.x=t.x;q.y=t.y;q.w=t.w;q.h=t.h;q.r=t.r;q.k=t.k;q.c=t.c;q.f=1;
+      t.act?.(q,s,t);
+    });
+  }
+  text(s){
+    for(const {e,at,dur,gone} of this.cues){
+      const o=round(1e3*smooth((s-at)/dur)*(1-smooth((s-gone)/.35)))/1e3;
+      if(e.shown!==o){e.shown=o;e.style.opacity=o;e.style.visibility=o?'':'hidden'}
+    }
+    this.words?.(s);
+  }
+}
+const pages={};
+const GUIDE={start:1.45,length:5.98,rate:2.15,show:null,jobs:[]}; // 「换风格」的引导：几秒开始、原本多长、放快多少
+
+/* ---------------- 1 封面：大大的年份，上下两条花边 ---------------- */
+function coverArt(w,h,tall,titleSize){
+  const year=String(YEAR),n=tall?12:round(w/36),s=w/n,head=(tall?2:h<500?1:2)*s,foot=h-(tall?5:h<500?2:4)*s;
+  const lines=tall?[year.slice(0,2),year.slice(2)]:[year],gap=titleSize?titleSize*.55:0;
+  const free=foot-head,span=wide(lines[0]);
+  const u=min(min(w*.86,h*1.6)/span,(free*.86-gap-titleSize)/(lines.length*5.5-.5));
+  const tallDigits=u*(lines.length*5.5-.5),y0=head+(free-tallDigits-gap-titleSize)/2,x0=(w-span*u)/2;
+  const digits=lines.flatMap((str,i)=>numberTiles(str,x0,y0+i*5.5*u,u,[CR,CR,YE,PK,NA],11+i*3));
+  const cells=[...rowsOf(0,0,n,round(head/s),s),...rowsOf(0,foot,n,round((h-foot)/s),s)];
+  const border=weave(cells,N-digits.length,{base:[YE,NA,PK,CR,RED],top:[YE,NA,PK,CR,RED],seed:8});
+  return{digits,border,x:x0,w:span*u,titleTop:y0+tallDigits+gap};
+}
+pages.cover={
+  bg:RED,ink:CR,bar:NA,chip:NA,hold:2.6,
+  build(b,c){
+    const size=P?40*U:66*U,a=coverArt(W,H,P,size);
+    b.addAll(a.border,{act:fiddle});
+    b.addAll(a.digits);
+    b.say(c.title,.15,{x:P?a.x:0,y:a.titleTop,w:P?W-a.x*2+8:W,size,align:P?'left':'center',lh:1.1,most:1});
+    b.end=GUIDE.start+GUIDE.length/GUIDE.rate;
+  }
+};
+
+/* ---------------- 2 倒带③：拆积木，拼好的年份从后往前一块块拆下来，翻过来就是一句原话，拆到最后一块 ---------------- */
+function rewindFrames(r,limit){
+  const days=(r.days||[]).flatMap(([d,n])=>Array(n).fill(d)),end=max(1,r.total||days.length)-1;
+  const pool=[...new Map(r.say||[])].filter(([i,text])=>i>0&&i<end&&text).sort((a,b)=>b[0]-a[0]);
+  const n=min(limit,pool.length),list=[{i:end,text:r.end[1],date:r.end[0]}];
+  for(let j=0;j<n;j++){const [i,text]=pool[floor((j+.5)*pool.length/n)];list.push({i,text,date:days[i]||''})}
+  return[...list,{i:0,text:r.first[1],date:r.first[0]}];
+}
+const SHADES={[RED]:['#d8300f','#ff7a5f'],[YE]:['#f0a90f','#ffdc7a'],[NA]:['#111c4e','#34489c'],[PK]:['#ff8fae','#ffd3de'],[GR]:['#066743','#24a874'],[BL]:['#1229ab','#4f6cf5'],[CR]:['#f3d3a0','#fffaf0']}; // 每种颜色的深一档、浅一档
+pages.rewind={
+  bg:SK,ink:NA,bar:NA,hold:2.8,
+  build(b,r){
+    const F=rewindFrames(r,5),last=F.length-1,rand=random(29);
+    // 年份：一格是一块。从最后一个数字的右上角开始拆，拆到第一个数字的左下角
+    const year=String(YEAR),span=wide(year),u=P?W*.86/span:min(H*.072,CW*.6/span),x0=(W-span*u)/2,y0=P?H*.105:H*.118;
+    const cells=[];[...year].forEach((ch,d)=>[...GLYPH[ch]].forEach((q,i)=>{if(q!=='.')cells.push({d,col:i%3,row:floor(i/3),k:q==='#'?SQ:QU,r:q==='#'?0:'abcd'.indexOf(q)*PI/2})}));
+    cells.sort((a,b)=>b.d-a.d||a.row-b.row||b.col-a.col);
+    const M=cells.length,T=floor((N-90)/M);
+    // 拆下来的在底下码成一片，从右往左、从下往上
+    let deep=P?5:2;while(deep>2&&deep*W/ceil((M-1)/deep)>H*.27)deep--;
+    const across=ceil((M-1)/deep),hb=W/across,tier=P?2:1,studs=floor((N-M*T)/2/tier),stud=W/studs,floorY=H-tier*stud;
+    const slot=n=>({x:W-(n%across+.5)*hb,y:floorY-(floor(n/across)+.5)*hb});
+    const heapTop=floorY-deep*hb;
+
+    /* 卡片：每句话那一块翻过来的样子 */
+    const yearEnd=y0+u*5,card={w:P?W*.9:min(CW*.68,H*1.3),h:P?H*.235:min(H*.29,(heapTop-yearEnd)*.88)};card.x=W/2;card.y=P?yearEnd+(heapTop-yearEnd)*.45:yearEnd+(heapTop-yearEnd)*.51;
+    const final={w:P?W*.9:min(CW*.84,H*1.62),h:P?H*.3:H*.4,x:W/2,y:P?H*.335:H*.375};
+
+    const start=1.2,beat=1.02,quoteOf=k=>round(k*(M-1)/last),turnIn=.62,turnOut=.6,grow=.85;
+    const blocks=cells.map((c,n)=>({...c,n,x:x0+(c.d*3.4+c.col+.5)*u,y:y0+(c.row+.5)*u,spin:rand()<.5?PI/2:-PI/2}));
+    F.forEach((f,k)=>{const o=blocks[quoteOf(k)];o.say=k;o.at=start+k*beat;o.out=o.at+beat});
+    for(let k=0;k<last;k++){const a=quoteOf(k),z=quoteOf(k+1);for(let n=a+1;n<z;n++)blocks[n].at=start+(k+.18+.8*(n-a)/(z-a))*beat}
+    // 颜色：左右挨着的不一样；最后一块固定是黄色
+    const colors=[RED,BL,YE,NA,PK,GR,CR];
+    for(const o of blocks){const near=blocks.filter(v=>v.c&&abs(v.x-o.x)+abs(v.y-o.y)<u*1.5).map(v=>v.c);let c,tries=0;do c=colors[floor(rand()*colors.length)];while((near.includes(c)||o.say!=null&&(c===blocks[quoteOf(o.say-1)]?.c||c===CR)||o.n===M-1&&c!==YE&&!near.includes(YE))&&++tries<999);o.c=o.n===M-1?YE:c}
+    const stop=start+last*beat+grow;
+
+    /* 第 s 秒，第 n 块在哪、多大、哪一面朝外（open 是翻面时压扁的程度） */
+    const fallen=p=>1.32*p*p-.32*p; // 先往上抬一点再掉下去
+    const where=(o,s)=>{
+      if(s<=o.at)return{x:o.x,y:o.y,w:u,h:u,r:0,open:1,back:0};
+      if(o.say!=null){
+        const end=o.n===M-1,to=end?final:card,p=clamp((s-o.at)/(end?grow:turnIn)),m=inout(p);
+        if(end||s<o.out){const a=m*PI;return{x:mix(o.x,to.x,m),y:mix(o.y,to.y,m)-sin(p*PI)*u*.4,w:mix(u,to.w,m),h:mix(u,to.h,m),r:0,open:abs(cos(a)),back:a>PI/2?1:0}}
+        const v=clamp((s-o.out)/turnOut),e=smooth(v/.85),t=slot(o.n),a=e*PI;
+        if(v<1)return{x:mix(card.x,t.x,e),y:mix(card.y,t.y,fallen(v)),w:mix(card.w,hb,e),h:mix(card.h,hb,e),r:0,open:abs(cos(a)),back:a<PI/2?1:0};
+        return land(t,s-o.out-turnOut);
+      }
+      const p=clamp((s-o.at)/.74),t=slot(o.n);
+      if(p<1)return{x:mix(o.x,t.x,p),y:mix(o.y,t.y,fallen(p)),w:mix(u,hb,p),h:mix(u,hb,p),r:o.spin*smooth(p),open:1,back:0};
+      return land(t,s-o.at-.74,o.spin);
+    };
+    const land=(t,v,r=0)=>{const k=v<.22?sin(v/.22*PI)*.16:0;return{x:t.x,y:t.y+(r?0:hb*k/2),w:hb,h:hb*(1-(r?0:k)),r,open:1,back:0,dip:k}};
+
+    /* 正面：一块带凸点的积木；背面：一张大卡，角上一道道弧 */
+    const orn=box=>P?box.h*.38:min(box.h*.8,box.w*.3);
+    const front=o=>{
+      const [dark,light]=SHADES[o.c],z=.97,list=[];
+      const at=(size,k,c)=>{const off=(1-size)/2*z;list.push({x:o.k===QU?off*cos(o.r)-off*sin(o.r):0,y:o.k===QU?off*sin(o.r)+off*cos(o.r):0,w:size*z,h:size*z,k,c,r:o.k===QU?o.r:0})};
+      if(o.k===QU){at(1,QU,o.c);at(.62,QU,dark);at(.5,QU,light)}else{at(1,SQ,o.c);at(.6,CI,dark);at(.46,CI,light)}
+      while(list.length<T)list.unshift({x:0,y:0,w:.3,h:.3,k:SQ,c:o.c,r:0}); // 用不上的藏在底下
+      return list;
+    };
+    const plate=(o,box)=>{ // 用实际像素摆，左上角是大圆角
+      const {w,h}=box,R=h*.5,q=h*.16,list=[],add=(x1,y1,x2,y2,k=SQ,c=o.c,r=0)=>list.push({x:(x1+x2)/2/w-.5,y:(y1+y2)/2/h-.5,w:(r%PI?y2-y1:x2-x1)/w*(r%PI?w/h:1),h:(r%PI?x2-x1:y2-y1)/h*(r%PI?h/w:1),k,c,r});
+      add(0,0,R,R,QU);add(R,0,w-q,h);add(0,R,q,h-q);add(q,R,R,h);add(0,h-q,q,h,QU,o.c,-PI/2);P?add(w-q,0,w,h-q):add(w-q,q,w,h);P||add(w-q,0,w,q,QU,o.c,PI/2);P&&add(w-q,h-q,w,h,QU,o.c,PI);
+      const arcs={[RED]:[YE,PK,NA,CR],[BL]:[PK,CR,RED,YE],[YE]:[RED,CR,BL,NA],[NA]:[BL,PK,RED,YE],[PK]:[RED,CR,NA,YE],[GR]:[YE,CR,NA,PK],[CR]:[RED,YE,BL,NA]}[o.c],big=orn({w,h});
+      arcs.forEach((c,j)=>{const z=big*(1-j*.24);P?add(w-z,0,w,z,QU,c,-PI/2):add(w-z,h-z,w,h,QU,c)}); // 手机上放右上角，给字让出地方
+      while(list.length<T)list.unshift({x:0,y:0,w:.2,h:.2,k:SQ,c:o.c,r:0});
+      return list;
+    };
+    const now=blocks.map(()=>null);let when=-1;
+    const at=s=>{if(when!==s){when=s;blocks.forEach((o,n)=>{now[n]=where(o,s)})}return now};
+    for(const o of blocks){
+      const one=front(o),two=o.say!=null?plate(o,o.n===M-1?final:card):one;
+      for(let j=0;j<T;j++)b.add({x:o.x,y:o.y,w:u,h:u,c:o.c,z:o.say!=null?10+o.say:1,act:(q,s)=>{
+        const v=at(s)[o.n],t=(v.back?two:one)[j],side=t.r%PI!==0,dx=t.x*v.w*v.open,dy=t.y*v.h,a=cos(v.r),e=sin(v.r);
+        q.x=v.x+dx*a-dy*e;q.y=v.y+dx*e+dy*a+(v.dip&&v.r?hb*v.dip*.3:0);q.r=t.r+v.r;q.k=t.k;q.c=t.c;
+        if(side){q.w=t.w*v.h;q.h=t.h*v.w*v.open}else{q.w=t.w*v.w*v.open;q.h=t.h*v.h} // 横过来的那几块，压扁的是另一条边
+      }});
+    }
+    // 剩下的铺成最底下一条底板：一格一个凸点
+    for(let i=0;b.rest>0;i++){const j=floor(i/2)%(studs*tier),x=(j%studs+.5)*stud,y=floorY+(floor(j/studs)+.5)*stud,dot=i%2&&i<studs*tier*2;b.add({x,y,w:dot?stud*.52:stud,h:dot?stud*.52:stud,k:dot?CI:SQ,c:dot?SHADES[GR][1]:GR,z:i<studs*tier*2?0:-1})}
+
+    /* 卡片上的字，跟着卡片一起长大、翻面 */
+    const labels=F.map((f,k)=>{
+      const o=blocks[quoteOf(k)],end=k===last,box=end?final:card,e=el('div','t'),ink=[YE,PK,CR].includes(o.c)?NA:CR,hot=[YE,PK,CR].includes(o.c)?(o.c===YE?'#c4290b':BL):YE;
+      const pad=box.h*(P?.12:.15),in1=box.h*(P?.06:.08),w=box.w-pad*2-(P?0:orn(box)*.95),head=(P?17:end?36:31)*U,hy=pad*(P?.9:.8);
+      e.style.cssText=`left:${box.x-box.w/2}px;top:${box.y-box.h/2}px;width:${box.w}px;height:${box.h}px;color:${ink}`;b.box.append(e);
+      const top0=o=>({y:hy,w:box.w,size:head,font:LITE,weight:700,least:12,most:1,...o}),date=b.put(f.date,top0({x:pad+in1,color:hot})),num=b.put(`第 ${f.i+1} 句`,top0({x:pad+in1+date.ink+head*.9}));
+      const top=P?max(hy+head*1.5,orn(box)*.96):hy+head*1.5,room=box.h-top-pad*.75,q=b.put(f.text,{x:pad,y:top+room/2,w,h:room,from:'middle',size:P?(end?84:62)*U:(end?200:118)*U,lh:1.16,least:15});
+      date.style.opacity=num.style.opacity=q.style.opacity=1;e.append(date,num,q);return e;
+    });
+    b.words=s=>{const v=at(s);labels.forEach((e,k)=>{
+      const o=v[quoteOf(k)],box=k===last?final:card,on=o.back&&o.open>.02;e.style.visibility=on?'':'hidden';e.style.opacity=on?1:0;
+      if(on)e.style.transform=`translate(${o.x-box.x}px,${o.y-box.y}px) scale(${o.w/box.w*o.open},${o.h/box.h})`;
+    })};
+    const line=(text,t,o)=>b.say(text,t,{x:L,w:CW,from:'middle',align:'center',...o}),below=(final.y+final.h/2+heapTop)/2,gap=(P?15:27)*U,size=P?17*U:37*U;
+    line(r.intro,.15,{y:card.y,size:P?22*U:44*U,gone:start+.05});
+    line(r.outro?.[0],stop+.15,{y:below-gap,size});
+    if(r.outro?.[1])line(r.outro[1],stop+1.05,{y:below+gap,size,color:'#c4290b'});
+    b.end=stop+(r.outro?.[1]?1.55:.65);
+  }
+};
+
+/* ---------------- 3 来过多少天：一天一块 ---------------- */
+/* 按当天 token 分四档；分好的档和颜色也给总结图用，两处一致 */
+function heatmap({daily,tokens}){
+  const measured=Array.isArray(tokens)&&tokens.some((v,i)=>daily[i]&&v>0),values=measured?tokens:daily;
+  const used=values.filter((v,i)=>daily[i]&&v>0).sort((a,b)=>a-b),cuts=[.25,.5,.75].map(q=>used[ceil(used.length*q)-1]);
+  const colors=['#ffffff26','#5d80f6','#8db1fb','#bcd9ff','#f4faff'];
+  const days=daily.map((n,i)=>{
+    const d=new Date(YEAR,0,i+1),v=values[i]||0,level=n?1+cuts.filter(x=>v>x).length:0;
+    const usage=!measured?'':n&&!v?' · token 未记录':` · ${v} token`;
+    return{level,color:colors[level],tip:`${d.getMonth()+1} 月 ${d.getDate()} 日${usage} · ${n} 句`};
+  });
+  const caption=measured?'当天用掉的 token':'当天说的话';
+  const legend=`<div class="heat-key"><span>${caption}</span>少${colors.slice(1).map(c=>`<i style="background:${c}"></i>`).join('')}多</div>`;
+  return{days,legend,colors,caption};
+}
+let heat;try{heat=C.days&&heatmap(C.days)}catch(e){console.warn('日历的数据不对：',e)}
+window.flowHeat=heat;
+pages.days={
+  bg:BL,ink:CR,bar:NA,hold:4,
+  build(b,d){
+    need(heat,'日历');
+    const x0=P?L+30*U:L+CW*.445,pitch=(R-x0)/31,y0=P?H*.27:H*.135,rowH=(P?H*.335:H*.665)/12,tw=pitch*.9,th=rowH*.8;
+    const came=d.daily.flatMap((n,i)=>n?[i]:[]),first=came[0]??0,lastDay=came.at(-1)??0;
+    const scan=min(3,.4+came.length*.05),litAt=i=>.25+scan*(i-first)/max(1,lastDay-first),scanEnd=.25+scan+.4;
+    const notes=d.notes?.length?d.notes:[{text:d.sub,mark:[]}],beat=1.55,noteAt=j=>scanEnd+.15+j*beat;
+    const marks=notes.map(n=>new Set(n.mark||[]));
+    /* 哪句话说到哪些天，那些天就跳一下；没来的日子翻成暖色的圆，一直留着 */
+    const react=(q,s,i,base)=>{
+      notes.forEach((n,j)=>{
+        const at=noteAt(j)+.1;if(s<at)return;
+        if(n.rest){if(base&&marks[j].has(i)){turnOver(q,s,at+(i%7)*.03,YE,CI,.5);const p=back((s-at)/.7);q.w=mix(tw,min(th,tw*1.45),p);q.h=q.w}return}
+        const all=!marks[j].size,on=all?i>=first&&i<=lastDay:marks[j].has(i);if(!on)return;
+        const p=clamp((s-at-(all?.75*(i-first)/max(1,lastDay-first):0))/.5),hop=sin(p*PI);
+        q.y-=hop*rowH*.24;q.h*=1+hop*.16;q.w*=1+hop*.12;
+      });
+    };
+    const spots=d.daily.map((n,i)=>{const t=new Date(YEAR,0,i+1);return{x:x0+(t.getDate()-.5)*pitch,y:y0+(t.getMonth()+.5)*rowH}});
+    spots.forEach((p,i)=>b.add({...p,w:tw,h:th,c:heat.colors[0],act:(q,s)=>react(q,s,i,true)}));
+    for(const i of came)b.add({...spots[i],w:tw,h:th,c:'#3e57e4',act:(q,s)=>{turnOver(q,s,litAt(i),heat.days[i].color,SQ,.4);react(q,s,i,false)}});
+    const bed=H*(P?.875:.875);
+    b.fill(strip(bed,H,P?28:34),{base:['#1a32c6','#2f4cf0',NA],top:['#2f4cf0',NA,'#4a68f6',SK,'#1a32c6'],seed:12},{act:fiddle});
+
+    for(let m=0;m<12;m++)b.say(`${m+1} 月`,0,{x:x0-70*U-8*U,y:y0+(m+.5)*rowH,w:70*U,from:'middle',align:'right',size:P?12.5*U:16*U,least:12});
+    const key=el('div','t');key.innerHTML=heat.legend;key.firstChild.style.justifyContent='flex-end';key.firstChild.style.fontSize=(P?max(12,12*U):15*U)+'px';
+    key.style.cssText=`left:${L}px;width:${CW}px;top:${y0+rowH*12+(P?4:8)*U}px`;b.box.append(key);b.cue(key,.2);
+
+    const [before,after='']=(d.line||'').split(String(need(d.count,'天数'))),big=(P?92:210)*U,ny=P?H*.118:H*.165;
+    const head=b.say(before,.05,{x:L,y:P?H*.092:H*.13,w:CW*(P?1:.42),size:P?21*U:34*U,most:1});
+    const n=b.put(String(d.count),{x:L-big*.05,y:head.top+head.tall-(P?2:6)*U,w:CW*.5,size:big,font:NUM,color:YE,lh:1.02});b.cue(n,.05);
+    const unit=b.say(after.trim(),.05,{x:L+n.ink-big*.05+(P?8:16)*U,y:n.top+n.tall*.88,w:CW*.4,from:'bottom',size:P?28*U:48*U});
+    const y1=P?H*.665:H*.475,step=P?H*.05:H*.082;
+    notes.forEach((t,j)=>b.say(t.text,noteAt(j),{x:L,y:y1+j*step,w:CW*(P?1:.37),h:step*1.1,size:P?18*U:26*U,color:t.rest?YE:CR}));
+    b.words=s=>{const seen=came.filter(i=>s>=litAt(i)+.2).length;b.roll(n,String(s>=scanEnd?d.count:min(d.count,max(came.length?1:0,seen))),unit)};
+    b.hit=(x,y)=>{const m=floor((y-y0)/rowH),k=floor((x-x0)/pitch);if(m<0||m>11||k<0||k>30||k>=new Date(YEAR,m+1,0).getDate())return null;
+      const i=round((Date.UTC(YEAR,m,k+1)-Date.UTC(YEAR,0,1))/864e5);return{text:heat.days[i].tip,x:spots[i].x,y:spots[i].y-th/2}};
+    b.end=noteAt(notes.length-1)+(notes.at(-1).rest||!marks.at(-1).size?1.3:.7);
+  }
+};
+
+/* ---------------- 4 之最：一座奖杯，每出一项亮一层 ---------------- */
+const CUP=[
+  '....############....',
+  '.##################.',
+  '##..############..##',
+  '#...############...#',
+  '#...############...#',
+  '##..############..##',
+  '.##.############.##.',
+  '..################..',
+  '....############....',
+  '.....##########.....',
+  '......########......',
+  '.......######.......',
+  '.........##.........',
+  '.........##.........',
+  '........####........',
+  '......########......',
+  '.....##########.....',
+  '.....##########.....'];
+pages.best={
+  bg:GR,ink:CR,bar:NA,hold:3,
+  build(b,d){
+    const items=need(d.items,'之最'),n=items.length,rows=CUP.length,cols=CUP[0].length;
+    const c=P?min(W*.5/cols,H*.25/rows)*(n<5?1.2:1):min(CW*.4/cols,H*.63/rows),x0=P?W/2-cols*c/2:L,y0=P?H*.145:H*.22;
+    const start=.45,beat=1.05,at=j=>start+j*beat;
+    const litAt=y=>at(floor((rows-.01-y)/rows*n))+((rows-y)/rows*n%1)*.35; // 从底座往上亮
+    const cup=carve(cols,rows,(x,y)=>CUP[y][x]==='#').map(t=>({...t,x:x0+(t.x+.5)*c,y:y0+(t.y+.5)*c,row:t.y}));
+    for(const t of cup){const c2=t.row>14?RED:YE;b.add({x:t.x,y:t.y,w:c,h:c,k:t.k,r:t.r,c:CR,act:(q,s)=>turnOver(q,s,litAt(t.row),c2)})}
+    const cells=cup.filter(t=>t.k===SQ).map(t=>({x:t.x,y:t.y,s:c}));
+    const count=min(b.rest,round(cells.length*2.3)),plain=['#ffe3bd','#ffe9cb'];
+    weave(cells,count,{top:[OR,'#ffe08a',CR,RED,OR],seed:4}).forEach((t,i)=>{
+      const row=(t.cy-y0)/c;b.add({...t,c:plain[i%2],act:(q,s)=>{turnOver(q,s,litAt(row)+.08,t.c);fiddle(q,s,t)}});
+    });
+    b.fill(strip(H*(P?.9:.9),H,P?26:30),{base:['#0a7c51','#0c9a65'],top:['#0c9a65','#0a7c51','#14ab73',YE],seed:9},{act:fiddle});
+    b.say(d.line,.05,{x:L,y:P?H*.085:H*.115,w:P?CW:CW*.42,size:P?28*U:50*U,align:P?'center':'left',most:1});
+    const two=P||n>3,gx=P?L:L+CW*.46,gw=R-gx,lines=ceil(n/(two?2:1)),gh=(P?H*.44:H*.7)/max(lines,P?3:2.35),gy=P?H*(n<5?.48:.435):H*.16+(H*.7-gh*lines)/2,cw=gw/(two?2:1);
+    items.forEach(([name,value,small],j)=>{
+      const x=gx+(two?j%2:0)*cw,y=gy+floor(j/(two?2:1))*gh,w=cw-(P?10:26)*U,t=at(j);
+      const a=b.say(name,t,{x,y,w,size:P?15*U:24*U});
+      const v=b.say(value,t,{x,y:a.top+a.tall+(P?1:3)*U,w,size:P?29*U:(two?56:72)*U,color:YE,lh:1.2,most:1,least:18});
+      b.say(small,t,{x,y:v.top+v.tall+(P?0:2)*U,w,h:gh*.4,size:P?14*U:21*U,font:LITE,weight:600,least:12});
+    });
+    b.end=at(n-1)+.95;
+  }
+};
+
+/* ---------------- 5 一共多少 token：大数字，剩下的铺在底下 ---------------- */
+pages.tokens={
+  bg:CR,ink:NA,bar:NA,hold:2.8,
+  build(b,d){
+    const z=String(need(d.big,'用量')),span=wide(z),colors=[RED,BL,GR,NA,RED,YE,PK];
+    const u=P?min(CW/span,H*.2/5):min(CW*.8/span,H*clamp(.56-.012*span,.4,.5)/5),x0=P?(W-span*u)/2:L,y0=P?H*.17:H*.125,roll=[.45,1.95];
+    // 数字滚动：每一位换几次数，越换越慢，从左到右先后停住
+    const digits=numberTiles(z,x0,y0,u,colors,6),rand=random(17);
+    let slotIndex=0;const order=[...z].map(ch=>GLYPH[ch]?slotIndex++:-1);
+    let k=0;
+    [...z].forEach((ch,j)=>{
+      if(order[j]<0){b.add(digits[k++]);return}
+      const turns=5+order[j]*2,seq=[ch];while(seq.length<=turns){const v=String(floor(rand()*10));if(v!==seq[0])seq.unshift(v)}
+      const shapes=seq.map(glyphCells);
+      for(let i=0;i<DIGIT;i++){
+        const t=digits[k++];
+        b.add({...t,act:(q,s)=>{
+          const p=clamp((s-roll[0])/(roll[1]*(.7+.3*(order[j]+1)/slotIndex))),v=turns*(1-(1-p)**2.2),n=min(turns-1,floor(v)),f=smooth((v-n)/.75);
+          const A=shapes[n][i],B=shapes[n+1][i];
+          q.x=t.left+mix(A.x,B.x,f)*u;q.y=y0+mix(A.y,B.y,f)*u;const e=f<.5?A:B;q.k=e.k;q.r=e.r;
+          if(A.k!==B.k||A.r!==B.r)q.f=max(.06,abs(cos(f*PI)));
+        }});
+      }
+    });
+    // 底下是堆起来的积木：两头高、中间低的一片坡，数字滚的时候跟着翻腾
+    const n=P?13:round(W/38),s=W/n,most=P?H*.4:H*.36;
+    const slope=x=>P?.5+.5*x**1.6:.26+.74*smooth((x-.44)/.5)+.2*(1-smooth(x/.3));
+    const rows=ceil(most/s); // 左右和底下各多铺一格在屏幕外，不然贴边的角会被磨圆、露出底色
+    const pile=carve(n+2,rows+1,(x,y)=>rows-y<=slope(clamp((x-.5)/n))*rows).map(t=>({...t,x:(t.x-.5)*s,y:H-(rows-t.y-.5)*s}));
+    const edge=pile.filter(t=>t.k!==SQ),body=pile.filter(t=>t.k===SQ).map(t=>({x:t.x,y:t.y,s}));
+    edge.forEach((t,i)=>b.add({...t,w:s,h:s,c:[RED,BL,YE,GR,PK,NA][i%6]}));
+    b.fill(body,{base:[RED,BL,YE,GR,PK,NA],top:[RED,BL,YE,GR,PK,NA,CR],seed:21},{act:(q,s,t)=>spin(q,t,PI*2*(1-(1-clamp((s-roll[0]-t.e*.2)/(roll[1]+.1)))**2.4))});
+
+    const digitsEnd=x0+span*u,done=roll[0]+roll[1],room=R-digitsEnd-u*.4;
+    const unitSize=P?min(u*1.05,46*U):min(u*1.1,96*U,room/widthOf(d.unit,1)),unitW=widthOf(d.unit,unitSize);
+    const aside=!P&&unitSize>50*U; // 右边放得下就跟在数字后面，放不下写到下一行
+    const unit=aside
+      ?b.put(d.unit,{x:digitsEnd+u*.35,y:y0+5*u+unitSize*.12,w:unitW+4,from:'bottom',size:unitSize,color:RED,lh:1.1})
+      :b.put(d.unit,{x:P?x0:L,y:y0+5*u+(P?12:18)*U,w:CW,size:min(unitSize,P?40*U:62*U),color:RED,lh:1.15});
+    b.cue(unit,done-.25);
+    const y1=aside?y0+5*u+H*.045:unit.top+unit.tall+(P?16:14)*U;
+    const line=b.say(d.line,.1,{x:P?x0:L,y:y1,w:P?R-x0:CW*.62,size:P?22*U:36*U});
+    b.say(d.sub,done+.85,{x:P?x0:L,y:line.top+line.tall+(P?10:14)*U,w:P?R-x0:CW*.6,size:P?15*U:22*U,font:LITE,weight:600});
+    b.end=done+1.3;
+  }
+};
+
+/* ---------------- 6 每周①：积木从上往下落，一周一列，两色分工具 ---------------- */
+const toolColor=(name,j)=>/codex/i.test(name)?SK:/claude/i.test(name)?RED:[RED,SK][j]; // 你不在时那页也用这一套
+const share=p=>p>0&&p<.05?'<0.1%':`${round(p*10)/10}%`;
+pages.weeks={
+  bg:NA,ink:CR,bar:BL,hold:3,
+  build(b,d){
+    const rows=need(d.weeks,'每周用量').map(([day,...v])=>{const [,m,dd]=day.split('-').map(Number);return{day,m,d:dd,v,sum:v.reduce((x,y)=>x+y,0)}});
+    const n=rows.length,high=max(1,...rows.map(r=>r.sum)),best=rows.find(r=>r.day===d.peak&&r.sum===high)||rows.find(r=>r.sum===high);
+    const [unit,suffix]=high>=1e8?[1e8,'亿']:high>=1e4?[1e4,'万']:[1,''],amount=v=>{const x=v/unit;return x>0&&x<.1?'<0.1':String(round(x*10)/10)};
+    // 上面一条放字，下面一条放柱子，柱子再高也够不到字
+    const base=P?H*.79:H*.775,top=P?H*.45:H*.385,plotH=base-top,side=d.partial?(P?26:132)*U:0,plotW=CW-side;
+    const step=min(plotW/n,(P?62:150)*U),bw=step*(step<12?.86:.8),x0=L+(n<8&&!P?0:(plotW-step*n)/2);
+    // 一块代表多少：尽量接近方块，全部加起来不超过 640 块
+    let size=min(bw,plotH/3);const blocks=z=>rows.reduce((t,r)=>t+r.v.reduce((a,v)=>a+(v?max(1,round(v/high*plotH/z)):0),0),0);
+    while(blocks(size)>640)size*=1.06;
+    const beat=min(.13,3.1/n),begin=.25;
+    rows.forEach((r,j)=>{
+      const x=x0+(j+.5)*step,part=d.partial&&j===n-1;let y=base,level=0;
+      const total=r.v.reduce((a,v)=>a+(v?max(1,round(v/high*plotH/size)):0),0);
+      r.v.forEach((v,t)=>{
+        if(!v)return;
+        const m=max(1,round(v/high*plotH/size)),h=v/high*plotH/m,color=part?blendColor(NA,toolColor(d.tools[t],t),.62):toolColor(d.tools[t],t);
+        for(let i=0;i<m;i++){
+          const cap=level===total-1,ty=y-h/2,from=top-(P?20:26)*U,at=begin+j*beat+level*min(.05,.5/total);level++;y-=h;
+          const pose=cap?{k:BU,w:h,h:bw,r:-PI/2}:{k:SQ,w:bw,h,r:0}; // 最上面一块是圆头
+          b.add({x,y:ty,...pose,c:color,z:1,act:(q,s)=>{
+            const drop=max(.05,sqrt((ty-from)/plotH)*.62),p=(s-at)/drop;
+            if(p<=0){q.y=from;return}
+            q.y=p<1?mix(from,ty,p*p):ty-abs(sin(min(1,(p-1)*2.4)*PI))*max(0,1-(p-1)*2.4)*bw*.16; // 落到底弹一下
+          }});
+        }
+      });
+      r.x=x;r.top=y;r.done=begin+j*beat+.6;
+    });
+    const landed=begin+(n-1)*beat+1.15;
+    const bed=H*(P?.86:.865);
+    b.fill(strip(bed,H,P?28:32),{base:['#26397f','#2f4597','#152052'],top:['#26397f','#2f4597','#3a53b0',BL,'#152052'],seed:31},{act:fiddle});
+
+    // 月份：排不下就隔一个写一个；开头只露出一两周的那个月，挤到了就不写
+    const size2=P?12.5*U:17*U,months=[];rows.forEach((r,j)=>{const m=months.at(-1);if(m?.m===r.m)m.to=r.x;else months.push({m:r.m,from:r.x,to:r.x})});
+    for(const v of months){v.text=`${v.m} 月`;v.x=(v.from+v.to)/2;v.half=widthOf(v.text,size2)/2+4*U}
+    const roomy=list=>list.every((v,j)=>!j||v.x-list[j-1].x>=v.half+list[j-1].half);
+    let labels=[];for(let k=1;k<13&&!labels.length;k++){const list=months.filter((_,j)=>(months.length-1-j)%k===0);labels=[list,list.slice(1)].find(roomy)||[]}
+    for(const v of labels)b.say(v.text,.15,{x:v.x-50*U,y:base+(P?8:12)*U,w:100*U,align:'center',size:size2,least:12});
+    b.say(d.line,.05,{x:L,y:P?H*.092:H*.118,w:P?CW:CW*.5,size:P?28*U:50*U,most:1});
+    const sums=d.tools.map((_,t)=>rows.reduce((a,r)=>a+r.v[t],0)),all=sums.reduce((a,x)=>a+x,0)||1;
+    if(d.tools.length>1){
+      const e=el('div','t legend');
+      d.tools.forEach((name,t)=>{const s=el('span','',`${name} ${share(sums[t]/all*100)}`),i=el('i');i.style.background=toolColor(name,t);s.prepend(i);e.append(s)});
+      e.style.cssText=`left:${L}px;top:${P?H*.145:H*.2}px;font-size:${P?15*U:22*U}px`;b.box.append(e);b.cue(e,.05);
+    }
+    // 用得最多的模型：单独占右上一块
+    const model=d.models?.[0];
+    if(model){
+      const mx=P?L:L+CW*.52,mw=R-mx,t=landed+.1;
+      const a=b.say(d.modelLine,t,{x:mx,y:P?H*.2:H*.122,w:mw,size:P?15*U:22*U,align:P?'left':'right'});
+      b.say(share(model[3]),t,{x:P?R-CW*.36:mx,y:P?a.top-6*U:a.top+a.tall+52*U,w:P?CW*.36:mw,size:P?46*U:84*U,font:NUM,color:YE,align:'right',lh:1.05});
+      b.say(model[0],t,{x:mx,y:a.top+a.tall+(P?3:4)*U,w:P?CW*.62:mw,h:(P?52:52)*U,size:P?clamp(CW*.62/widthOf(model[0],1),18*U,23*U):42*U,align:P?'left':'right',least:P?14:18,lh:1.15});
+    }
+    // 最高的那一周
+    if(best&&high>1){
+      const text=`${best.m} 月 ${best.d} 日这周最高 · ${amount(best.sum)}${suffix?` ${suffix}`:''}`,size=P?15*U:22*U,w=widthOf(text,size)+24*U,tag=el('div','t',text);
+      const x=clamp(best.x-w/2,L-6*U,R-w+6*U),th=size*1.75;
+      tag.style.cssText=`left:${x}px;top:${top-th-(P?8:11)*U}px;width:${w}px;height:${th}px;font-size:${size}px;line-height:${th}px;text-align:center;color:${NA};background:${YE};border-radius:${th}px`;
+      const tail=el('i');tail.style.cssText=`position:absolute;left:${best.x-x-6*U}px;top:100%;border:${6*U}px solid transparent;border-top-color:${YE}`;tag.append(tail);
+      b.box.append(tag);b.cue(tag,min(landed,best.done+.15),{dur:.3});
+    }
+    if(d.partial){
+      const r=rows.at(-1),h=max(bw*.5,base-r.top);
+      b.over=(c,s)=>{ // 没过完的一周：虚线框
+        c.globalAlpha*=smooth((s-landed+.3)/.4);c.strokeStyle=CR;c.lineWidth=max(1.2,2*U);c.setLineDash(P?[3,3]:[6,5]);
+        const e=min(3*U,step*.12),rr=min(bw/2+e,h);
+        c.beginPath();c.roundRect(r.x-bw/2-e,base-h-e,bw+e*2,h+e,[rr,rr,0,0]);c.stroke();
+      };
+      if(P){ // 手机上右边只剩一条窄缝，竖着写
+        const e=b.put([...d.partial].join('\n'),{x:R-16*U,y:0,w:16*U,size:12*U,least:12,align:'center'});
+        e.replaceChildren(...[...d.partial].map(ch=>el('div','',ch)));e.style.lineHeight=1.12;
+        e.style.top=max(top,base-d.partial.length*12*U*1.12-2)+'px';b.cue(e,landed);
+      }
+      else b.say(d.partial,landed,{x:r.x+step/2+8*U,y:base-min(h,40*U)/2,w:side-4*U,from:'middle',size:18*U});
+    }
+    b.hit=(x,y)=>{const j=floor((x-x0)/step);if(j<0||j>=n||y<top||y>base)return null;const r=rows[j];
+      return{text:`${r.m} 月 ${r.d} 日 · ${d.tools.map((t,i)=>`${t} ${amount(r.v[i])}${suffix}`).join(' · ')}`,x:r.x,y:max(top,r.top)}};
+    b.end=landed+(model?.65:.4);
+  }
+};
+
+/* ---------------- 7 做成的事：一列小火车，做成几件就几节车厢 ---------------- */
+pages.done={
+  bg:SK,ink:NA,bar:NA,hold:2.8,
+  build(b,d){
+    const items=need(d.items,'做成的事'),n=items.length,span=7+n*5.8,c=min((P?W*.93:CW)/span,P?H*.05:H*(n===1?.078:.072)),x0=(W-span*c)/2,rail=P?H*.76:H*.745,rand=random(2);
+    const speed=(P?46:80)*U,go=s=>speed*s,start=.5,beat=1.6,at=j=>start+j*beat;
+    const X=v=>x0+v*c,Y=v=>rail-v*c;
+    const block=(x1,x2,y1,y2,k,color,more)=>b.add({x:X((x1+x2)/2),y:Y((y1+y2)/2),w:(x2-x1)*c,h:(y2-y1)*c,k,c:color,...more});
+    const wheel=(x,r,hub=RED)=>{
+      const y=r,roll=(q,s)=>{q.r+=go(s)/(r*c)};
+      block(x-r,x+r,y-r,y+r,CI,NA,{z:5});block(x-r*.66,x+r*.66,y-r*.66,y+r*.66,CI,CR,{z:5});
+      for(const a of [0,PI/2])block(x-r*.6,x+r*.6,y-r*.1,y+r*.1,SQ,NA,{z:5,r:a,act:roll});
+      block(x-r*.24,x+r*.24,y-r*.24,y+r*.24,CI,hub,{z:5});
+    };
+    // 远处三座小山
+    const hills=[[.13,.46,.2,'#2fa574'],[.86,.5,.26,'#2fa574'],[.5,.62,.13,'#54bd8f']];
+    for(const [x,w,h,color] of hills){
+      const tall=H*h*(P?.5:.8);
+      b.add({x:W*x,y:rail-tall/2,w:max(W,H*.8)*w,h:tall,k:HA,c:color,z:-2,act:(q,s)=>{q.x-=s*5*U}});
+    }
+    const skins=[RED,YE,BL],trims=[YE,RED,PK],mounds=['..####...','.######..','########.','#########'];
+    items.forEach(([title,note],j)=>{
+      const x=j*5.8,color=skins[j%3],t=at(j);
+      wheel(x+1.25,.62,color);wheel(x+3.95,.62,color);
+      block(x+5,x+6,.85,1.05,SQ,NA,{z:1});
+      block(x,x+5.2,.72,1.12,SQ,NA,{z:4});block(x+.05,x+5.15,1.1,2.55,SQ,color,{z:4});block(x-.12,x+5.32,2.42,2.74,SQ,trims[j%3],{z:4});
+      for(let i=0;i<4;i++)block(x+.35+i*1.15,x+1.4+i*1.15,1.28,2.3,[QU,HA,QU,LE][(i+j)%4],i%2?CR:trims[j%3],{z:4,r:[0,0,PI/2,0][i]});
+      // 车上的货：说到这一件的时候从车厢里冒出来
+      const load=carve(9,4,(u,v)=>mounds[v][j%2?8-u:u]==='#').map(m=>({x:X(x+.35+(m.x+.5)*.5),y:Y(2.6+(3.5-m.y)*.5),s:c*.5,k:m.k,r:m.r}));
+      const rim=Y(1.9),rise=(q,s)=>{const p=back((s-t-abs(q.x-X(x+2.6))/c*.05)/.65);q.y=mix(rim,q.y,p);q.x=mix(X(x+2.6),q.x,.7+.3*p)};
+      const wares=[YE,PK,CR,NA,GR,RED,BL].filter(v=>v!==color);
+      load.filter(m=>m.k!==SQ).forEach((m,i)=>b.add({x:m.x,y:m.y,w:m.s,h:m.s,k:m.k,r:m.r,c:wares[i%wares.length],z:2,act:rise}));
+      b.addAll(weave(load.filter(m=>m.k===SQ),70,{base:wares,top:wares,seed:40+j}),{z:2,act:rise});
+      // 字放在对应的车厢上方；手机放不下，就排成一列，用颜色对上
+      const top=Y(4.95);
+      if(P){
+        const y=H*.17+j*H*(n>2?.135:.16),bar=el('div','t');b.box.append(bar);b.cue(bar,t);
+        const a=b.say(title,t,{x:L+20*U,y,w:CW-20*U,h:H*.066,size:25*U,lh:1.16}),z=b.say(note,t,{x:L+20*U,y:a.top+a.tall+4*U,w:CW-20*U,h:H*.05,size:15*U,font:LITE,weight:600,least:12});
+        bar.style.cssText+=`left:${L}px;top:${y+3*U}px;width:${7*U}px;height:${z.top+z.tall-y-4*U}px;background:${color}`;
+      }else{
+        const w=n===1?CW*.62:min(5.5*c,CW/n),left=X(x);
+        const s=b.say(note,t,{x:left,y:top-18*U,w,h:H*.11,from:'bottom',size:21*U,font:LITE,weight:600,lh:1.32,least:14});
+        b.say(title,t,{x:left,y:s.top-6*U,w,h:H*.13,from:'bottom',size:n===1?50*U:35*U,lh:1.15});
+      }
+    });
+    // 火车头，车头朝右
+    const e=n*5.8;
+    wheel(e+1.35,.95);wheel(e+3.45,.95);wheel(e+5.35,.6);
+    block(e+.1,e+6.1,.95,1.45,SQ,NA,{z:4});
+    block(e+2.3,e+5.5,1.4,3.2,SQ,RED,{z:4});block(e+5.45,e+6.05,1.4,3.2,BU,RED,{z:4});
+    block(e+3.3,e+3.52,1.4,3.2,SQ,YE,{z:4});block(e+4.6,e+4.82,1.4,3.2,SQ,YE,{z:4});
+    block(e+.1,e+2.4,1.4,4.3,SQ,BL,{z:4});block(e+.55,e+1.95,2.75,3.85,CA,CR,{z:4});block(e-.2,e+2.7,4.25,4.62,SQ,NA,{z:4});
+    block(e+3.6,e+4.4,3.15,3.65,HA,YE,{z:3});block(e+4.95,e+5.5,3.1,4.1,SQ,NA,{z:3});block(e+4.7,e+5.75,4,4.36,SQ,YE,{z:4});
+    block(e+5.85,e+6.3,2.5,2.95,CI,YE,{z:5});block(e+6,e+6.95,.3,1.25,TR,YE,{z:4,r:PI/2});
+    // 烟一团一团往后飘
+    for(let i=0;i<9;i++)b.add({x:X(e+5.22),y:Y(4.4),w:c,h:c,k:CI,c:CR,z:2,act:(q,s)=>{
+      const u=(s*.42+i/9)%1,z=c*(.25+1.15*sin(u*PI)**.8);q.x-=c*3.4*u**1.3;q.y-=c*(2.1*u+.2);q.w=q.h=max(.1*c,z*(1-u*.25))}});
+    // 铁轨、枕木和路边的花，一起往后退
+    b.add({x:W/2,y:rail+c*.09,w:W*1.02,h:c*.18,c:NA,z:3});
+    const m=ceil(W/(c*1.3))+1;for(let i=0;i<m;i++)b.add({x:0,y:rail+c*.34,w:c*.62,h:c*.3,c:'#3f6fc0',z:3,act:(q,s)=>{const w=m*c*1.3;q.x=((i*c*1.3-go(s))%w+w)%w-c*.65}});
+    const ground=strip(rail+c*.55,H,P?30:38),cell=ground[0].s;
+    const more=ground.filter(t=>t.x<cell).map(t=>({...t,x:t.x+W})); // 右边多铺一格，往左滚的时候接得上
+    b.fill(ground.concat(more),{base:[GR,'#0f9c68','#087048'],top:['#0f9c68',YE,PK,RED,'#087048',GR],seed:27},{act:(q,s,t)=>{
+      const w=W+cell,x=((t.cx-go(s)+cell/2)%w+w)%w-cell/2;q.x+=x-t.cx;
+    }});
+    b.say(d.line,.05,{x:P?L:max(L,x0),y:P?H*.088:H*.115,w:CW,size:P?29*U:52*U,most:1});
+    b.end=at(n-1)+.75;
+  }
+};
+
+/* ---------------- 8 聊得最多的一场对话①：长龙，聊一天长一节 ---------------- */
+/* 一条路：给出走了多远，就知道在哪、朝哪 */
+function road(points){
+  const len=[0];for(let i=1;i<points.length;i++)len.push(len[i-1]+hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+  const total=len.at(-1),m=ceil(total/3),X=new Float32Array(m+1),Y=new Float32Array(m+1);
+  for(let i=0,j=0;i<=m;i++){
+    const a=i/m*total;while(j<len.length-2&&len[j+1]<a)j++;
+    const f=(a-len[j])/(len[j+1]-len[j]||1);X[i]=mix(points[j][0],points[j+1][0],f);Y[i]=mix(points[j][1],points[j+1][1],f);
+  }
+  return{total,at(a,p){
+    const v=clamp(a/total)*m,i=min(m-1,floor(v)),f=v-i,i0=max(0,i-2),i1=min(m,i+3);
+    p.x=mix(X[i],X[i+1],f);p.y=mix(Y[i],Y[i+1],f);p.a=atan2(Y[i1]-Y[i0],X[i1]-X[i0]);return p;
+  }};
+}
+pages.long={
+  bg:RED,ink:CR,bar:NA,hold:3,
+  build(b,d){
+    const days=d.days?.length?d.days:[need(d.count,'句数')],n=days.length,sum=days.reduce((x,y)=>x+y,0)||1;
+    // 开场盘成一盘，头先出来，往右一路游过去，身体跟着头走过的路
+    const few=n<8,thick=P?H*(few?.06:.052):H*.088,mid=P?H*(d.end?.6:.63):H*(d.end?.565:.6),swing=P?H*.075:H*.088,waves=P?(few?1:1.5):1.6,endX=P?W-thick*1.9:R-thick*1.3;
+    const guess=(endX-L)*(P?1.5:1.1),turnR=sqrt(guess*thick*1.06/PI+(thick*.4)**2),cx=L+turnR+(P?0:thick*.3);
+    const path=[],turns=(turnR-thick*.4)/(thick*1.06);
+    for(let i=0;i<=500;i++){const a=-PI/2-(1-i/500)*turns*TAU,r=mix(thick*.4,turnR,i/500);path.push([cx+cos(a)*r,mid-swing+turnR+sin(a)*r])}
+    for(let i=1;i<=500;i++){const u=i/500;path.push([mix(cx,endX,u),mid-swing*cos(u*waves*TAU)*(1-.15*u)])}
+    const way=road(path),coil=road(path.slice(0,501)).total,open=way.total-coil;
+    const body=open*clamp(.74+.04*n,.74,1.1),stop=min(way.total,coil+(open+body)/2);
+    const begin=.75,long=clamp(2.6+n*.08,2.8,5),head=s=>mix(coil+thick*.2,stop,smooth(clamp((s-begin)/long))*.35+inout((s-begin)/long)*.65);
+    // 每天一节，聊得多的那天长一点
+    const part=days.map(v=>.35/n+.65*v/sum);let run=0;const from=part.map(p=>{const a=run;run+=p;return a});
+    const skins=[[YE,OR],[CR,'#ffd6ae'],[PK,'#ff8fae'],[SK,'#74b2f2']];
+    const dayOf=u=>{let j=0;while(j<n-1&&from[j+1]<=u)j++;return j};
+    const spot={x:0,y:0,a:0},wave=(a,s)=>sin(a*.011-s*2.4)*thick*.09*smooth((a-coil)/(thick*3));
+    const ride=(q,s,back2,side,turn)=>{ // 离头 back2 远、偏离中线 side 的一块
+      const a=max(0,head(s)-back2),p=way.at(a,spot),v=side+wave(a,s),c=cos(p.a),e=sin(p.a);q.x=p.x-e*v;q.y=p.y+c*v;q.r=p.a+turn;
+    };
+    const girth=u=>min(1,.25+(1-u)*2.6)*(u<.04?.9:1); // 越到尾巴越细
+    // 背上的鳍：一天一片，聊得少也至少八片
+    const fins=n>7?from:Array.from({length:8},(_,j)=>j/8);
+    fins.forEach((u,j)=>b.add({x:0,y:0,w:thick*.42,h:thick*.42,k:TR,c:j%2?NA:GR,z:1,act:(q,s)=>{
+      const f=girth(u);ride(q,s,thick*.75+u*body,-thick*(.5*f+.08),-PI/4*3);q.w=q.h=thick*.46*(.4+.6*f);
+    }}));
+    // 头：头骨、上下颌、眼睛、角、鬃毛、须
+    const face=(fx,fy,w,h,k,c,r=0,z=6)=>b.add({x:0,y:0,w:w*thick,h:h*thick,k,c,z,act:(q,s)=>{
+      const p=way.at(head(s),spot),v=wave(head(s),s),a=p.a*.8,co=cos(a),si=sin(a),x=fx*thick,y=fy*thick;q.x=p.x-sin(p.a)*v+x*co-y*si;q.y=p.y+cos(p.a)*v+x*si+y*co;q.r=a+r}});
+    for(let i=0;i<6;i++){const a=PI*(.62+i*.152);face(cos(a)*.72,sin(a)*.72,.66,.66,LE,[GR,YE,SK,PK,NA,CR][i],a+PI/4,3)}
+    face(-.02,-.86,.62,.62,LE,CR,-PI*.45,4);face(-.36,-.8,.52,.52,LE,YE,-PI*.5,4);
+    face(0,0,1.36,1.3,CI,YE);face(.62,.3,.95,.42,BU,NA);face(.62,.12,1.06,.6,BU,YE);
+    for(let i=0;i<3;i++)face(.52+i*.2,.46,.15,.15,TR,CR,PI/4*3);
+    face(.96,.02,.16,.16,CI,RED);face(.1,-.2,.52,.52,CI,CR);face(.18,-.18,.28,.28,CI,NA);face(.23,-.23,.09,.09,CI,CR);
+    face(-.18,.32,.3,.3,CI,PK);face(1.25,.36,.7,.2,LE,CR,.35);face(1.2,-.12,.6,.18,LE,CR,-.5);
+    for(let i=0;i<3;i++)b.add({x:0,y:0,w:thick*.7,h:thick*.7,k:LE,c:[GR,YE,PK][i],z:0,act:(q,s)=>ride(q,s,thick*.75+body*1.012,(i-1)*thick*.2,PI/4+PI+(i-1)*.5)}); // 尾巴
+    // 身体：一排排鳞片，从尾巴往头叠
+    const across=P?5:6,scales=b.rest,columns=ceil(scales/across);
+    for(let i=0;i<scales;i++){
+      const col=floor(i/across),row=i%across,u=1-(col+.5)/columns,j=dayOf(u),v=(row+.5+(col%2?.25:-.25))/across-.5,f=girth(u);
+      b.add({x:0,y:0,w:1,h:1,k:CI,c:skins[j%4][(row+col)%2],z:2,act:(q,s)=>{ride(q,s,thick*.75+u*body,v*thick*.92*f,0);q.w=q.h=thick/across*1.75*(.35+.65*f)}});
+    }
+    const outAt=u=>{let a=begin,z=begin+long;for(let i=0;i<18;i++){const m=(a+z)/2;head(m)-thick*.75-u*body>coil?z=m:a=m}return z}; // 这一节几秒出来
+    const seen=from.map((u,j)=>j===n-1?begin+long*.96:outAt(min(.98,u+part[j]*.5)));
+    const done=begin+long;
+    const title=b.say(d.line,.05,{x:L,y:P?H*.088:H*.115,w:P?CW:CW*.6,size:P?28*U:52*U,most:1});
+    const day=b.say(d.date,.2,{x:L,y:title.top+title.tall+(P?8:14)*U,w:CW*.5,size:P?16*U:23*U,color:YE});
+    if(d.quote)b.say(d.quote,.45,{x:L,y:day.top+day.tall+(P?4:6)*U,w:P?CW:CW*.56,h:P?H*.085:H*.115,size:P?23*U:40*U,lh:1.2});
+    const big=P?84*U:158*U,us=P?28*U:44*U,uw=widthOf(d.unit,us);
+    const corner=P?{x:L,y:H*.29,w:CW*.7,align:'left'}:{x:R-CW*.44,y:H*.095,w:CW*.44,align:'right'};
+    const num=b.put(need(d.count,'句数'),{...corner,size:big,font:NUM,color:CR,lh:1});
+    if(!P)num.style.left=R-CW*.44-uw-12*U+'px';b.cue(num,.7,{dur:.3});
+    const unit=b.say(d.unit,.7,{x:P?L+num.ink+8*U:R-uw,y:num.top+num.tall*.87,w:uw+4,from:'bottom',size:us});
+    b.say(d.sub,done+.1,{x:P?L:R-CW*.46,y:num.top+num.tall+(P?0:6)*U,w:P?CW:CW*.46,size:P?15.5*U:23*U,align:P?'left':'right',font:LITE,weight:600});
+    if(d.end)b.say(d.end,done+1,{x:L,y:P?H*.8:H*.815,w:CW,h:P?H*.085:H*.1,from:'middle',size:P?25*U:48*U,align:'center',color:YE});
+    let sums=0;const running=days.map(v=>sums+=v);
+    b.words=s=>{let j=-1;while(j<n-1&&s>=seen[j+1])j++;b.roll(num,String(j===n-1?d.count:j<0?0:min(d.count,running[j])),P&&unit)};
+    b.end=done+(d.end?1.55:.6);
+  }
+};
+
+/* ---------------- 9 生活：一朵向日葵 ---------------- */
+pages.life={
+  bg:PK,ink:NA,bar:NA,hold:3,
+  build(b,d){
+    const cx=P?W*.5:R-CW*.215,cy=P?H*.685:H*.485,Rm=P?min(W*.47,H*.23):min(H*.405,CW*.26),sway=s=>s*.045+.03*sin(s*.9);
+    const orbit=(q,s,grow)=>{ // 整朵慢慢转，花瓣从花盘后面长出来
+      const a=sway(s),x=(q.x-cx)*grow,y=(q.y-cy)*grow;q.x=cx+x*cos(a)-y*sin(a);q.y=cy+x*sin(a)+y*cos(a);q.r+=a;
+    };
+    const quoteAt=.55,lineAt=quoteAt+2.3;
+    for(const [ring,far,size,shift,c1,c2] of [[0,.86,.38,.5,RED,'#e8391b'],[1,.8,.36,0,OR,OR],[2,.68,.35,.5,YE,YE]])for(let k=0;k<18;k++)for(let j=0;j<2;j++){
+      const a=(k+shift)/18*TAU,t=.12*ring+k*.022,z=j?.42:1; // 每片花瓣上再叠一道细的
+      const o=Rm*(far-j*.05),side=Rm*size*z,color=j?[YE,YE,CR][ring]:k%2?c1:c2;
+      b.add({x:cx+cos(a)*o,y:cy+sin(a)*o,w:side,h:side,r:a+PI/4,k:LE,c:color,act:(q,s)=>{
+        const p=back((s-t)/.75);orbit(q,s,mix(.72,1,p));q.w*=mix(.55,1,p);q.h*=mix(.55,1,p);
+      }});
+    }
+    b.add({x:cx,y:cy,w:Rm*1.22,h:Rm*1.22,k:CI,c:NA,act:(q,s)=>orbit(q,s,1)});
+    const n=b.rest;
+    for(let k=0;k<n;k++){ // 花籽按黄金角排开，出最后一句时从里往外亮一圈
+      const q0=sqrt((k+.5)/n),a=k*2.399963,color=q0>.86?YE:q0>.62?(k%3?RED:OR):q0>.36?(k%2?PK:YE):CR,dim=q0>.62?'#3b4f9f':'#5468b4';
+      b.add({x:cx+cos(a)*q0*Rm*.585,y:cy+sin(a)*q0*Rm*.585,w:Rm*(.022+.016*q0),h:Rm*(.022+.016*q0),k:CI,c:dim,act:(q,s)=>{orbit(q,s,1);turnOver(q,s,quoteAt+q0*1.9,color,CI,.4)}});
+    }
+    const w=P?CW:CW*.47,day=b.say((d.date||'').replaceAll('-','.'),.2,{x:L,y:P?H*.1:H*.17,w,size:P?22*U:34*U,font:NUM,color:'#d92e12'});
+    const e=b.say(need(d.quote,'原话'),quoteAt,{x:L,y:P?day.top+day.tall+10*U:H*.475,w,h:P?H*.21:H*.42,size:P?46*U:84*U,from:P?'top':'middle',lh:1.17,least:22});
+    if(d.line)b.say(d.line,lineAt,{x:L,y:P?e.top+e.tall+12*U:H*.76,w,size:P?18*U:29*U});
+    b.end=lineAt+.55;
+  }
+};
+
+/* ---------------- 10 年度词：先是一面墙，几句原话说完，墙自己排成那个词 ---------------- */
+pages.word={
+  bg:GR,ink:CR,bar:NA,hold:2.8,
+  build(b,d){
+    const size=[...d.text].length,most=P?(size<3?1:size<5?2:size<7?3:4):4; // 一行最多几个字
+    const parts=d.text.split(/(?<=[，。、！？,.!?\s])/).map(v=>[...v.trim()]).filter(v=>v.length); // 先按标点断行
+    const rowsOfText=parts.flatMap(v=>Array.from({length:ceil(v.length/most)},(_,j)=>v.slice(j*most,(j+1)*most)));
+    const lines=rowsOfText.length,per=max(...rowsOfText.map(v=>v.length));
+    const areaY=P?H*.165:H*.2,areaH=P?H*.545:H*.555,big=min((P?CW:CW*.98)/per,areaH/lines);
+    // 字先画大，用累加表数每格有多少墨，挑出刚好用得完积木的格数
+    const px=220,pw=per*px,ph=lines*px,c=document.createElement('canvas');c.width=pw;c.height=ph;const k=c.getContext('2d',{willReadFrequently:true});
+    k.font=`700 ${px*.97}px ${LITE}`;k.textAlign='center';k.textBaseline='middle';
+    rowsOfText.forEach((v,row)=>v.forEach((ch,j)=>k.fillText(ch,(j+.5+(per-v.length)/2)*px,(row+.53)*px)));
+    const data=k.getImageData(0,0,pw,ph).data,acc=new Float64Array((pw+1)*(ph+1));
+    for(let y=0;y<ph;y++){let line=0;for(let x=0;x<pw;x++){line+=data[(y*pw+x)*4+3];acc[(y+1)*(pw+1)+x+1]=acc[y*(pw+1)+x+1]+line}}
+    const grid=cs=>{const cell=px/cs,cols=per*cs,rows=lines*cs,on=[];
+      const sum=(x,y)=>acc[y*(pw+1)+x];
+      for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+        const x1=round(x*cell),x2=round((x+1)*cell),y1=round(y*cell),y2=round((y+1)*cell);
+        const v=sum(x2,y2)-sum(x2,y1)-sum(x1,y2)+sum(x1,y1);on.push(v/(255*(x2-x1)*(y2-y1))>.5);
+      }
+      return{on,cols,rows,cs,n:on.filter(Boolean).length}};
+    let pickd=grid(12);for(let cs=13;cs<=40;cs++){const v=grid(cs);if(v.n>N)break;pickd=v}
+    const {on,cols,rows,cs}=pickd,s=big/cs,x0=(W-cols*s)/2,y0=areaY+(areaH-rows*s)/2,rand=random(21);
+    const ink=carve(cols,rows,(x,y)=>on[y*cols+x]).map(t=>{const q=rand();return{x:x0+(t.x+.5)*s,y:y0+(t.y+.5)*s,w:s,h:s,k:t.k,r:t.r,c:q<.66?CR:q<.87?YE:PK,z:1}});
+    const dots=ink.filter(t=>t.k===SQ); // 剩下的点在笔画上
+    for(let i=0;ink.length<N;i++){
+      const t=dots[floor(rand()*dots.length)]||ink[i];ink.push({...t,w:s*.55,h:s*.55,k:CI,c:i%2?PK:YE,z:2});
+    }
+    // 开场是铺满屏的一面墙，墙上的每一块就近去拼字
+    const wc=max(6,floor(sqrt(N*W/H))),wr=ceil(N/wc),cw=W/wc,ch=H/wr,greens=['#0a7f54','#0c9562','#087049','#0f9f69'];
+    const wall=ink.map((_,i)=>{const q=rand();return{x:(i%wc+.5)*cw,y:(floor(i/wc)+.5)*ch,w:cw,h:ch,k:q<.4?SQ:q<.72?QU:q<.86?LE:HA,r:floor(rand()*4)*PI/2,c:greens[floor(rand()*4)]}});
+    const quotes=d.quotes||[],hold=1.55,change=quotes.length?.15+quotes.length*hold:.35,to=pair(wall,ink);
+    ink.forEach((t,i)=>{
+      const f=wall[to[i]],lag=hypot(f.x-W/2,f.y-H/2)/hypot(W,H)*.5,late=rand()*.46; // 翻面错开，不会一下子全变薄
+      b.add({...t,act:(q,sec)=>{
+        const p=clamp((sec-change-lag)/.85),m=inout(p);
+        q.x=mix(f.x,t.x,m);q.y=mix(f.y,t.y,m);q.w=mix(f.w,t.w,m);q.h=mix(f.h,t.h,m);
+        const w=clamp((p-.06-late)/.46);if(w<.5){q.k=f.k;q.r=f.r;q.c=f.c}q.f=max(.05,abs(cos(w*PI)));
+      }});
+    });
+    quotes.forEach(([date,text],j)=>{
+      const t=.15+j*hold,size=P?38*U:78*U,o={x:P?L:W/2-CW*.42,w:P?CW:CW*.84,align:'center'},gone=t+hold-.32;
+      const e=b.say(text,t,{...o,y:H*.47,h:H*.3,size,from:'middle',dur:.3});
+      b.say(date,t,{...o,y:e.top-(P?10:16)*U,from:'bottom',size:P?17*U:26*U,color:YE,font:LITE,weight:700});
+      for(const line of e.children)if(line.textContent.includes(d.text)){const [a,...z]=line.textContent.split(d.text);line.replaceChildren(a,el('span','mark',d.text),z.join(d.text))}
+      for(const cue of b.cues.slice(-2)){cue.gone=gone;cue.dur=.3}
+    });
+    b.say(d.line,change+.55,{x:L,y:P?H*.095:H*.115,w:CW,size:P?25*U:40*U,align:'center'});
+    b.say(d.sub,change+1.35,{x:L,y:P?clamp(y0+rows*s+H*.045,H*.6,H*.745):H*.785,w:CW,size:P?46*U:62*U,align:'center',color:YE,lh:1.1});
+    b.end=change+1.85;
+  }
+};
+
+/* ---------------- 11 从第一天到后来：两大块拼片，隔了多少天写在凸出来的圆里，扣上以后整张变暖 ---------------- */
+pages.trust={
+  bg:SK,ink:NA,bar:NA,hold:3,
+  sky:(b,s)=>{const p=smooth((s-b.lock)/.8)*2;return p<1?blendColor(SK,CR,p):blendColor(CR,YE,p-1)}, // 从天蓝经过米白变暖，不经过绿
+  build(b,d){
+    const c=P?CW/11:min(CW*.46/16,H*.56/13),cols=P?11:16,rows=P?round(H*.3/c):13,pw=cols*c,ph=rows*c;
+    const midX=W/2,midY=P?H*.505:H*.54,apart=P?H*.03:min(W*.045,(W-pw*2)/2-12);
+    const close=4.2,lock=b.lock=close+.62,then=2.75;
+    // 两块之间的空隙：慢慢靠近，最后一下扣上
+    const gap=s=>apart*(1-.35*smooth((s-1.8)/2.2))*(1-inout((s-close)/.62));
+    const shove=(q,s,side)=>{const v=gap(s)*side;if(P)q.y+=v;else q.x+=v};
+    const warm=t=>lock+hypot(t.x-midX,t.y-midY)/hypot(pw,ph)*.75; // 从接缝往外，一片片变暖
+    const cold=[SK,CR,'#4a68f6',NA],hot=[YE,PK,CR,OR];
+    for(const side of [-1,1]){
+      const x0=P?midX-pw/2:side<0?midX-pw:midX,y0=P?(side<0?midY-ph:midY):midY-ph/2,base=side<0?BL:'#5f88dc',edge=[];
+      for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+        const seam=P?(side<0?y===rows-1:y===0):(side<0?x===cols-1:x===0),oy=y===0||y===rows-1,ox=x===0||x===cols-1;
+        const corner=ox&&oy&&!seam,t={x:x0+(x+.5)*c,y:y0+(y+.5)*c,w:c,h:c,k:corner?QU:SQ,r:corner?[0,PI/2,-PI/2,PI][(x?1:0)+(y?2:0)]:0,c:base,z:side<0?4:0};
+        const at=side<0?warm(t):then+(P?(y/rows):(x/cols))*.45,mine=side<0?RED:'#d8300f';
+        b.add({...t,act:(q,s)=>{turnOver(q,s,at,mine);shove(q,s,side)}});
+        if((P?ox||oy&&!seam:oy||ox&&!seam)&&!corner)edge.push({x:t.x,y:t.y,s:c});
+      }
+      // 四周一圈花边
+      weave(edge,P?200:260,{top:[0,1,2,3],seed:side+50}).forEach(t=>b.add({...t,c:cold[t.c],z:side<0?5:1,act:(q,s)=>{
+        turnOver(q,s,side<0?warm(t)+.06:then+(P?0:(t.x-x0)/pw)*.45+.1,hot[t.c]);fiddle(q,s,t);shove(q,s,side)}}));
+    }
+    // 凸出来的一头，和正好装得下它的缺口。缺口永远是底色，看着就是个洞
+    const at=v=>P?{x:midX,y:midY+v*c}:{x:midX+v*c,y:midY},size=(l,w)=>P?{w:w*c,h:l*c}:{w:l*c,h:w*c};
+    const bulb=at(1.6),lug=[[bulb,{w:3.6*c,h:3.6*c,k:CI}],[at(.25),{...size(1,1.8),k:SQ}]];
+    for(const [p,z] of lug)b.add({...p,...z,c:SK,z:2,act:(q,s)=>{q.c=b.sky(s);shove(q,s,1)}});
+    for(const [p,z] of lug)b.add({...p,...z,c:BL,z:4,act:(q,s)=>{turnOver(q,s,warm(p),RED);shove(q,s,-1)}});
+    b.fill(strip(H*(P?.895:.9),H,P?26:30),{base:['#93c4f5','#bfe0ff'],top:['#bfe0ff','#93c4f5',CR,YE,'#7fb3ec'],seed:14},{z:-1,act:fiddle});
+
+    // 两句原话各在自己那一块里，上下居中；右边（手机是下边）那句躲开凸出来的圆
+    const say=([date,text],side,t,color)=>{
+      const pad=c*1.5,clear=side>0?c*3.4:pad,wrap=el('div','t');wrap.style.cssText='inset:0;width:100%;height:100%';b.box.append(wrap);
+      const x=P?midX-pw/2+pad:side<0?midX-pw+pad:midX+clear+c*.4,w=P?pw-pad*2:side<0?pw-pad-c*.8:pw-pad-clear-c*.4;
+      const y=P?(side<0?midY-ph+pad:midY+clear):midY-ph/2+pad,h=P?ph-clear-(side<0?c*.6:pad):ph-pad*2;
+      const small=P?15*U:24*U,space=(P?6:16)*U;
+      const q=b.put(text,{x,y,w,h:h-small*1.24-space,size:P?31*U:62*U,color:CR,lh:1.2,most:P?4:3});
+      const a=b.put(date,{x,y,w,size:small,color,font:LITE,weight:700});
+      const top=y+(h-q.tall-a.tall-space)/2;a.style.top=top+'px';q.style.top=top+a.tall+space+'px';
+      a.style.opacity=q.style.opacity=1;wrap.append(a,q);b.cue(wrap,t,{dur:.5});return wrap;
+    };
+    const one=say(d.first,-1,.3,'#cfe4ff'),two=say(d.then,1,then+.25,YE);
+    const days=b.say(d.gap,1.7,{x:bulb.x-c*1.4,y:bulb.y,w:c*2.8,h:c*2.9,from:'middle',align:'center',size:P?28*U:44*U,color:CR,lh:1.12,least:12});
+    if(d.line)b.say(d.line,.05,{x:L,y:P?H*.092:H*.105,w:CW,size:P?28*U:60*U,align:'center',most:1});
+    b.words=s=>{const v=gap(s),move=k=>P?`translateY(${k*v}px)`:`translateX(${k*v}px)`;one.style.transform=days.style.transform=move(-1);two.style.transform=move(1)};
+    b.end=lock+1;
+  }
+};
+
+/* ---------------- 12 你不在时：天上的星星一颗颗落下来，落成一段段活 ---------------- */
+pages.away={
+  bg:NA,ink:CR,bar:BL,hold:2.8,
+  build(b,d){
+    const y0=P?H*.45:H*.475,y1=P?H*.765:H*.755,laneH=min((y1-y0)/d.lanes,(d.lanes<4?(P?54:92):(P?38:58))*U),top=y0+(y1-y0-laneH*d.lanes)/2,bar=laneH*.7;
+    const begin=.45,sweep=3.9,night=s=>smooth(clamp((s-begin)/sweep))*.2+clamp((s-begin)/sweep)*.8,rand=random(33),names=C.tools||C.weeks?.tools||[];
+    const somewhere=()=>{let p;do p={x:rand()*W,y:H*.1+rand()*(y0-H*.14)};while(P?p.y<H*.25&&p.x<W*.8:p.x<L+CW*.47&&p.y<H*.41);return p}; // 星星躲开标题
+    const X=v=>L+v/d.total*CW;
+    for(const [from,to,lane,tool] of d.night){
+      const x1=X(max(0,from)),w=max(P?1.6:2.5,X(min(d.total,to))-x1),t=begin+sweep*from/d.total,z=(3+rand()*rand()*8)*U,star=somewhere();
+      b.add({x:x1+w/2,y:top+(lane+.5)*laneH,w,h:bar,k:BU,c:toolColor(names[tool]||'',tool),z:2,act:(q,s,a)=>{
+        const p=clamp((s-t)/.6),m=inout(p);if(p>=1)return; // 还没轮到的，是天上的一颗星
+        q.x=mix(star.x,a.x,m);q.y=mix(star.y,a.y,m);q.w=mix(z,a.w,m);q.h=mix(z,a.h,m);
+        if(p<.5){q.k=CI;q.c=z>6*U?YE:CR}if(p>0)q.f=max(.05,abs(cos(p*PI)));
+      }});
+    }
+    // 月亮：一夜里从左边走到右边
+    const cells=15,ms=P?H*.17:H*.31,mx=s=>P?mix(W*.62,W*.8,night(s)):mix(L+CW*.62,L+CW*.88,night(s)),my=s=>(P?H*.3:H*.3)-sin(night(s)*PI*.62)*H*(P?.03:.07);
+    const hang=(q,s)=>{q.x+=mx(s);q.y+=my(s)},shade={x:ms*.17,y:-ms*.1,r:ms*.4};
+    b.add({x:0,y:0,w:ms,h:ms,k:CI,c:YE,z:3,act:hang});
+    b.add({x:shade.x,y:shade.y,w:shade.r*2,h:shade.r*2,k:CI,c:NA,z:5,act:hang});
+    const c=ms/cells,face=rowsOf(-ms/2,-ms/2,cells,cells,c).filter(t=>hypot(t.x,t.y)<ms/2-c*.62&&hypot(t.x-shade.x,t.y-shade.y)>shade.r-c*.2);
+    b.addAll(weave(face,min(b.rest,face.length*4),{top:[OR,'#ffe08a',CR,OR,RED],seed:6}),{z:4,act:(q,s,t)=>{fiddle(q,s,t);hang(q,s)}});
+    // 一直亮着的星星，再剩下的铺在底下
+    for(let i=0,m=min(60,b.rest);i<m;i++){
+      const z=(3+rand()*6)*U,e=rand()*TAU,at=somewhere();
+      b.add({...at,w:z,h:z,k:rand()<.3?LE:CI,c:[CR,SK,YE][i%3],act:(q,s)=>{q.w=q.h=z*(.75+.35*sin(s*2+e))}});
+    }
+    b.fill(strip(H*(P?.885:.885),H,P?28:32),{base:['#26397f','#2f4597','#152052'],top:['#26397f','#2f4597','#3a53b0',BL,'#152052'],seed:44},{act:fiddle});
+
+    b.under=(k,s)=>{ // 每个 AI 一条跑道
+      k.fillStyle='#ffffff14';for(let i=0;i<d.lanes;i++){k.beginPath();k.roundRect(L,top+(i+.5)*laneH-bar/2,CW,bar,[0,bar/2,bar/2,0]);k.fill()}
+    };
+    b.over=(k,s)=>{ // 走到几点了
+      const p=clamp((s-begin)/sweep),o=smooth((s-begin+.3)/.3)*(1-smooth((s-begin-sweep-.35)/.4));if(!o)return;
+      k.globalAlpha*=o;k.fillStyle=YE;k.fillRect(L+p*CW-U,top-(P?6:10)*U,2*U,laneH*d.lanes+(P?12:20)*U);
+    };
+    const [before,after='']=(d.line||'').split(String(need(d.hours,'小时数'))),size=P?25*U:50*U,big=P?92*U:170*U;
+    const a=b.say(before,.05,{x:L,y:P?H*.09:H*.115,w:P?CW:CW*.6,size,most:1});
+    const n=b.put(String(d.hours),{x:L-big*.04,y:a.top+a.tall-(P?2:4)*U,w:CW*.5,size:big,font:NUM,color:YE,lh:1.02});b.cue(n,.05);
+    b.say(after.trim(),.05,{x:L+n.ink-big*.04+(P?8:16)*U,y:n.top+n.tall*.87,w:CW*.4,from:'bottom',size:P?28*U:50*U});
+    const small=P?15*U:22*U;
+    b.say(d.from,.25,{x:L,y:top-(P?8:14)*U,w:CW*.3,from:'bottom',size:small});
+    b.say(d.to,begin+sweep-.1,{x:R-CW*.3,y:top-(P?8:14)*U,w:CW*.3,from:'bottom',size:small,align:'right'});
+    const used=names.filter((_,j)=>d.night.some(v=>v[3]===j));
+    if(names.length>1&&used.length>1){
+      const e=el('div','t legend');
+      names.forEach((name,j)=>{
+        const s=el('span','',name),i=el('i');i.style.background=toolColor(name,j);i.style.borderRadius='0 1em 1em 0';s.prepend(i);e.append(s);
+      });
+      e.style.cssText=`left:${L}px;width:${CW}px;justify-content:center;top:${top-(P?8:14)*U-small*1.24}px;font-size:${small}px;line-height:1.24`;b.box.append(e);b.cue(e,.25);
+    }
+    b.say(d.sub,begin+sweep+.45,{x:L,y:P?H*.79:H*.795,w:CW,h:H*.085,size:P?19*U:32*U,align:P?'left':'center'});
+    b.end=begin+sweep+1;
+  }
+};
+
+/* ---------------- 13 结尾①日出：来过几天就有几块，拼成太阳升起来 ---------------- */
+const ENDING_LINE='你来过的每一天，都在这束光里。';
+/* 太阳的光：以地平线中点为圆心，从里到外一圈一圈排 count 块。天数少就一整圈一块，天数多就排成拱 */
+function sunRays(count,r1,r2){
+  if(count<=5)return Array.from({length:count},(_,i)=>{const r=mix(r1,r2,(i+1)/count);return{ring:i,rings:count,whole:1,r,w:r*2,h:r}});
+  const side=sqrt(PI*(r2*r2-r1*r1)/2/count),rings=max(1,round((r2-r1)/side)),thick=(r2-r1)/rings;
+  const mids=Array.from({length:rings},(_,i)=>r1+(i+.5)*thick),all=mids.reduce((a,x)=>a+x,0),counts=mids.map(m=>floor(count*m/all));
+  for(let left=count-counts.reduce((a,x)=>a+x,0),i=rings-1;left>0;left--,i=(i-1+rings)%rings)counts[i]++;
+  return mids.flatMap((m,ring)=>Array.from({length:counts[ring]},(_,j)=>({ring,rings,r:m,a:-PI+(j+.5)/counts[ring]*PI,w:PI*m/counts[ring],h:thick})));
+}
+pages.ending={
+  bg:NA,ink:CR,bar:BL,hold:.6,
+  sky:(b,s)=>s<b.dawn+1.7?blendColor(NA,PK,smooth((s-b.dawn)/1.7)):blendColor(PK,SK,smooth((s-b.dawn-1.9)/1.9)),
+  build(b,d){
+    const ground=H*(P?.76:.79),cx=W/2,r1=P?W*.33:H*.285,r2=P?min(W*.8,H*.43):H*.62,days=max(1,C.days?.count||1);
+    const dawn=b.dawn=2.4,gather=2.9,grown=dawn+3.4;
+    const rise=s=>(1-out((s-dawn)/2.6))*(H-ground+r1*1.05); // 太阳还差多少才升到位；天亮前整个在屏幕外，不会从地面的花纹缝里漏出来
+    // 每来过一天是一块：天亮前在地平线上排成一条亮边，天亮时一块块飞到自己那一圈
+    const rays=sunRays(days,r1*1.07,r2),tones=[[YE,'#ffd966'],[OR,RED],[CR,'#ffe2a8'],[PK,'#ff8fae'],[YE,OR]];
+    rays.forEach((t,i)=>{
+      const at=dawn+.35+gather*(days>1?i/(days-1):0)*.8,color=t.whole?[YE,CR,OR,CR,RED][t.ring%5]:tones[t.ring%5][i%2];
+      const wait={x:cx+(i+.5-days/2)*min(W*.09,W/days),s:min(30*U,max(9*U,W/days))};
+      const x=t.whole?cx:cx+cos(t.a)*t.r,y=t.whole?ground-t.h/2:ground+sin(t.a)*t.r,w=t.whole?t.w:t.w*.93+.5,h=t.whole?t.h:t.h*.93;
+      b.add({x,y,w,h,k:t.whole?HA:CA,r:t.whole?0:t.a+PI/2,c:color,z:-10-t.ring,act:(q,s,a)=>{
+        const p=clamp((s-at)/.8),m=back(p);if(p>=1)return;
+        q.x=mix(wait.x,a.x,m);q.y=mix(ground-wait.s*.45,a.y,m);q.w=mix(wait.s,a.w,m);q.h=mix(wait.s,a.h,m);q.r=a.r*out(p);
+      }});
+    });
+    const heart=[[1,OR],[.93,RED]];
+    for(const [z,c] of heart)b.add({x:cx,y:ground,w:r1*2*z,h:r1*2*z,k:CI,c,z:-1,act:(q,s)=>{q.y+=rise(s)}});
+    // 地面：天黑的时候是深蓝的，太阳出来，从中间往两边亮起来
+    const lit=[GR,YE,RED,BL,CR,PK,'#0f9c68'],dim=['#26397f','#2f4597','#152052','#22346f','#3a53b0','#1a2862','#2a3f8c'];
+    weave(strip(ground,H,P?30:36),b.rest,{base:[0,1,2,3,6],top:[0,1,2,3,4,5,6],seed:77}).forEach(t=>b.add({...t,c:dim[t.c],act:(q,s)=>{
+      turnOver(q,s,dawn+.5+abs(t.x-cx)/W*2.6+(t.y-ground)/H,lit[t.c]);if(s<b.end)spin(q,t,PI/2*smooth((s-dawn-.5-abs(t.x-cx)/W*2.6)/.9))}}));
+
+    const words=(text,at,o)=>b.say(text,at,{x:L,w:CW,align:'center',from:'middle',...o});
+    words(d.thanks,.2,{y:H*.4,size:P?44*U:96*U,color:CR,gone:dawn-.15});
+    /* 数据里给了一句（一条记录都没有的人），就写在太阳外面那一圈里一直留着；没给就在天上放自己那句，没来过一天的不放 */
+    const inside=d.line&&days===1,line=inside
+      ?words(d.line,dawn+1.35,{x:cx-min(CW/2,r2*.68),w:min(CW,r2*1.36),y:ground-(r1*1.07+r2)/2+r2*(P?0:.04),h:(r2-r1)*.62,size:P?25*U:37*U,color:NA,lh:1.36})
+      :words(d.line||(C.days?.count?ENDING_LINE:''),dawn+.35,{y:P?H*.17:H*.1,h:H*.12,size:P?28*U:46*U,color:CR,lh:1.3,gone:grown+.5});
+    const year=b.put(d.year,{x:cx-r1,y:ground-r1*.12,w:r1*2,from:'bottom',align:'center',size:r1*.58,font:NUM,color:CR,lh:1});b.cue(year,grown+.25,{dur:.5});
+    words(d.wish,grown+1.05,{y:P?H*.17:H*.1,size:P?46*U:72*U,color:NA});
+    b.words=s=>{app.style.color=s>dawn+1.3?NA:CR;if(!inside)line.style.color=blendColor(CR,NA,smooth((s-dawn-.5)/.6))};
+    b.end=grown+2;
+  }
+};
+
+/* ================================================================
+   翻页：上一页的每一块都找一个近的、大小差不多的去处，1.1 秒里直接飞过去。
+   ================================================================ */
+/* 返回 to：B 的第 j 块由 A 的第 to[j] 块变来 */
+function pair(A,B){
+  const n=B.length,order=T=>T.map((t,i)=>[t.x+t.y*.6,i]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]),a=order(A),b=order(B),to=new Int32Array(n),rand=random(7);
+  b.forEach((j,i)=>{to[j]=a[i]});
+  const big=t=>max(t.w,t.h),cost=(i,j)=>(A[i].x-B[j].x)**2+(A[i].y-B[j].y)**2+2.5*(big(A[i])-big(B[j]))**2;
+  for(let k=0;k<26000;k++){ // 随便挑两块，换了更近就换
+    const i=floor(rand()*n),j=floor(rand()*n);
+    if(cost(to[i],i)+cost(to[j],j)>cost(to[j],i)+cost(to[i],j)){const v=to[i];to[i]=to[j];to[j]=v}
+  }
+  return to;
+}
+const TRAVEL=1.1,LEAD=.85; // 翻页 1.1 秒；快到位的时候（0.85 秒）这一页自己的动作就接上
+const blank=()=>Array.from({length:N},()=>({x:0,y:0,w:0,h:0,r:0,k:0,c:CR,f:1}));
+const live=blank(),spare=blank(),ranks=new Float32Array(N),queue=Array.from({length:N},(_,i)=>i);
+const keys=C.order?.length?C.order:Object.keys(pages).filter(k=>C[k]),lastPage=keys.length-1,SUMMARY=!!C.summary?.stats?.length; // 没有数就没有总结图，share.js 也是这么判断的
+let i=0,page=null,t=0,paused=media.matches,still=media.matches,turn=null,sky=RED,shown=[],last=0,frame=0;
+const cache=new Map(),ready=key=>{if(!cache.has(key))cache.set(key,new Page(key));return cache.get(key)};
+const duration=p=>LEAD+p.end+p.def.hold;
+const clock=()=>still?page.end:clamp(t-LEAD,0,1e3);
+const blocked=()=>!!(GUARD.down||window.SUM||window.SW?.opened?.());
+
+/* ---------- 放不出来的页：记下来，往后翻、往前翻都绕开它，进度条上也不留格子。一页都放不了才换成文字版 ---------- */
+const bad=new Set();let trouble=null;
+const good=()=>keys.map((_,j)=>j).filter(j=>!bad.has(j)),ended=()=>!good().some(j=>j>i);
+function spoil(j,e){
+  if(bad.has(j))return;
+  bad.add(j);trouble=e;cache.delete(keys[j]);console.warn(`${keys[j]} 这一页放不出来，跳过：`,e);
+  $('track').children[j].hidden=true;if(page)tally();
+}
+/* 从第 j 页开始，往 step 的方向找第一页搭得出来的；没有就是 -1 */
+function near(j,step){
+  for(;j>=0&&j<=lastPage;j+=step)if(!bad.has(j))try{ready(keys[j]);return j}catch(e){spoil(j,e)}
+  return -1;
+}
+/* 正在放的这一页中途出错：接着放下一页，后面没有了就回到前面一页 */
+function broken(e){spoil(i,e);turn=null;if(!shown.length)page=null;return go(i)}
+function tally(){
+  const list=good(),end=i>=list.at(-1),sum=end&&SUMMARY;
+  $('num').textContent=`${list.indexOf(i)+1} / ${list.length}`;$('prev').disabled=i<=list[0];$('next').disabled=end&&!sum;$('next').setAttribute('aria-label',sum?'看总结图':'下一页');
+}
+
+/* 翻到一半的样子：u 是翻页进度，把上一页的那一块和这一页的这一块掺在一起 */
+function mingle(u){
+  for(let j=0;j<N;j++){
+    const q=live[j],a=turn.was[turn.to[j]],lag=turn.lag[j],v=clamp((u*TRAVEL-lag)/(TRAVEL-.2)),p=inout(v);
+    const swap=a.k!==q.k||a.c!==q.c;
+    q.x=mix(a.x,q.x,p);q.y=mix(a.y,q.y,p);q.w=mix(a.w,q.w,p);q.h=mix(a.h,q.h,p);
+    let spinBy=(q.r-a.r)%TAU;if(spinBy>PI)spinBy-=TAU;if(spinBy<-PI)spinBy+=TAU;q.r=a.r+spinBy*p;
+    const f=mix(a.f,q.f,p);
+    if(swap){const w=clamp((v-.06-lag*2.2)/.48);if(w<.5){q.k=a.k;q.c=a.c}q.f=f*max(.04,abs(cos(w*PI)))}else q.f=f;
+    ranks[j]=mix(turn.to[j],j,p);
+  }
+  queue.sort((x,y)=>ranks[x]-ranks[y]); // 谁压着谁，也跟着慢慢换过来
+  return queue.map(j=>live[j]);
+}
+function paint(c,scale,color,tiles,inks){
+  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle=color;c.fillRect(0,0,c.canvas.width,c.canvas.height);
+  const ink=name=>{for(const [p,s,o] of inks)if(p[name]&&o>.01){c.save();c.setTransform(scale,0,0,scale,0,0);c.globalAlpha=o;p[name](c,s);c.restore()}};
+  ink('under');for(const q of tiles)paintTile(c,q,scale);ink('over');
+}
+function draw(){try{render();GUARD.ok();return true}catch(e){broken(e);return false}}
+function render(){
+  const s=clock(),u=turn?clamp(t/TRAVEL):1;
+  page.pose(s,live);
+  const own=page.sky(s),inks=[[page,s,turn?smooth((u-.6)/.4):1]];
+  if(turn&&u<1){shown=mingle(u);sky=blendColor(turn.sky,own,smooth(u));if(turn.page)inks.push([turn.page,turn.s,1-smooth(u*4.5)])}
+  else{shown=live;sky=own}
+  paint(g,D,sky,shown,inks);
+  $('old').style.opacity=turn?1-smooth(t/.24):0;
+  // 字等积木快到位了再出；停着翻过来的页，字直接是出完的样子
+  $('copy').style.opacity=turn?smooth((u-(still?.55:.5))/.35):1;
+  page.text(s);
+  app.classList.toggle('settled',s>=page.end-.05);
+  if(turn&&u>=1){turn=null;$('old').replaceChildren()}
+  const bar=$('track').children[i].firstChild;bar.style.transform=`scaleX(${still?1:clamp(t/duration(page))})`;
+}
+function leave(){ // 记下此刻每一块的样子，新的一页从这里变过去
+  return{was:shown.map(q=>({...q})),sky,page:bad.has(i)?null:page,s:clock()};
+}
+function depart(from){
+  const target=page.tiles.map((_,j)=>j);page.pose(clock(),spare);
+  const to=pair(from.was,spare),rand=random(i+3);
+  turn={...from,to,lag:target.map(()=>rand()*.2)};
+}
+/* 翻到第 j 页，坏页就顺着往下找；没翻成返回 false */
+function go(j,{cut=false}={}){
+  if(!W||GUARD.down||j<0||j>lastPage)return false; // 没有 W 是还没量过窗口
+  const lost=!page||bad.has(i),step=!lost&&j<i?-1:1;let k=near(j,step);
+  if(k<0){k=near(j-step,-step);if(!lost&&(k-i)*step<=0)k=-1} // 那一头全坏了，就停在离它最近的一页；不能翻着翻着回到原地
+  if(k<0){if(lost)GUARD.plain(trouble);return false}
+  try{show(k,cut);return true}catch(e){i=k;return broken(e)}
+}
+function show(j,cut){
+  const first=!page,change=first||j!==i,from=first?null:leave();
+  if(!first&&change)stopGuide();
+  i=j;page=ready(keys[i]);still=paused;t=0;turn=null;
+  const d=page.def;app.className=page.key;app.style.color=d.ink;app.style.setProperty('--bar',d.bar);app.style.setProperty('--chip',d.chip||'transparent');
+  if(change){if(from?.page&&!cut)$('old').replaceChildren(from.page.box);$('copy').replaceChildren(page.box)}
+  if(!cut&&!media.matches){
+    if(first){ // 打开时先是铺满屏的一面花墙，再从墙里拼出第一页
+      const was=blank(),n=P?12:round(W/58),size=W/n;
+      weave(rowsOf(0,0,n,ceil(H/size),size),N,{base:[YE,NA,PK,CR,RED],top:[YE,NA,PK,CR,RED],seed:2}).forEach((q,k)=>Object.assign(was[k],{...q,f:1}));
+      depart({was,sky:d.bg,page:null,s:0});
+    }else depart(from);
+  }
+  $('tip').hidden=true;tally();
+  [...$('track').children].forEach((b,k)=>{b.toggleAttribute('aria-current',k===i);b.firstChild.style.transform=`scaleX(${k<i?1:0})`});
+  mark();
+  run();
+  setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{if(i===j)near(j+1,1)}),1500); // 趁空先搭好下一页，翻的时候不卡
+}
+function mark(){const at='#s='+i;if(location.hash!==at)try{history.replaceState(null,'',at)}catch{location.hash=at}}
+function tick(now){
+  frame=0;if(document.hidden||GUARD.down)return;
+  if(last)t+=min(.05,(now-last)/1000);last=now;
+  if(!paused&&t>=duration(page)){
+    if(!ended()&&blocked())t=duration(page);
+    else if(go(i+1))return;
+    else{t=duration(page);if(draw()){paused=true;icons()}return} // 最后一页放完就停住不动
+  }
+  try{guide()}catch{GUIDE.show=null;GUIDE.jobs=[]} // 引导放不出来不耽误片子
+  if(draw()&&(!paused||turn))frame=requestAnimationFrame(tick);
+}
+function run(){cancelAnimationFrame(frame);frame=0;last=0;icons();if(!page||GUARD.down)return;if(draw()&&(!paused||turn)&&!document.hidden)frame=requestAnimationFrame(tick)}
+function toggle(){
+  if(paused&&page&&ended()&&!still&&t>=duration(page))return replay();
+  paused=!paused;
+  if(!paused&&still&&page){const from=leave();still=false;t=0;if(!media.matches)depart(from)} // 停着翻过来的页，按播放就从这一页开头放
+  run();
+}
+function replay(){paused=false;if(page&&(i<=good()[0]||!go(0))){const from=leave();still=false;t=0;depart(from);run()}}
+
+/* ---------- 封面上「换风格」的引导归 styles.js，这里只让它跟着片子的钟走，暂停时一起停 ---------- */
+function guide(){
+  if(page.key!=='cover'||media.matches)return;
+  if(GUIDE.show&&t>=GUIDE.start){
+    GUIDE.show();GUIDE.show=null;
+    const box=$('sw-g');if(box)GUIDE.jobs=[...box.getAnimations({subtree:true}),...$('sw-b').getAnimations()].map(a=>{a.pause();return{a,end:a.effect.getComputedTiming().endTime}});
+  }
+  const at=(t-GUIDE.start)*GUIDE.rate;
+  for(const {a,end} of GUIDE.jobs)if(a.playState!=='idle')a.currentTime=min(end,max(0,at*1000));
+  if(at>=GUIDE.length&&GUIDE.jobs.length)stopGuide();
+}
+function stopGuide(){GUIDE.show=null;GUIDE.jobs.forEach(({a})=>a.cancel());GUIDE.jobs=[];$('sw-g')?.remove()}
+if(openedAt()===0){
+  const real=window.setTimeout;
+  addEventListener('load',()=>{window.setTimeout=(fn,ms,...more)=>{
+    if(fn.name!=='guide'||ms!==2600&&ms!==600)return real(fn,ms,...more);
+    if(!media.matches)GUIDE.show=fn;return 0;
+  }},{once:true,capture:true});
+  addEventListener('DOMContentLoaded',()=>addEventListener('load',()=>{window.setTimeout=real},{once:true}));
+}
+
+/* ---------- 存图：不管放到哪，存下来的都是这一页出完的样子 ---------- */
+/* share.js 先复制整个页面（字），再问画布要图。复制前把字摆成出完的，它一口气读完以后再还原 */
+document.body.cloneNode=function(deep){
+  if(page){page.text(page.end);$('copy').style.opacity=1;$('old').style.opacity=0;queueMicrotask(()=>draw())}
+  return Node.prototype.cloneNode.call(this,deep);
+};
+art.toDataURL=(...a)=>{
+  const k=max(2,D),c=el('canvas');c.width=round(W*k);c.height=round(H*k);
+  page.pose(page.end,spare);paint(c.getContext('2d'),k,page.sky(page.end),spare,[[page,page.end,1]]);
+  return c.toDataURL(...a);
+};
+/* 总结图顶上那张封面：按年份现画，不用写死的图 */
+window.flowCover=()=>{
+  const w=1080,h=392,c=el('canvas');c.width=w*1.5;c.height=h*1.5;const {digits,border}=coverArt(w,h,false,0);
+  paint(c.getContext('2d'),1.5,RED,[...border,...digits].map(q=>({f:1,...q})),[]);return c.toDataURL('image/jpeg',.94);
+};
+
+/* ---------- 操作 ---------- */
+const svg=(d,fill)=>`<svg viewBox="0 0 24 24" ${fill?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"'}><path d="${d}"/></svg>`;
+function icons(){
+  const name=paused?'播放':'暂停';if($('play').ariaLabel===name&&$('play').firstChild)return;
+  $('play').innerHTML=paused?svg('M7 4v16l13-8Z',1):svg('M6 4h4.5v16H6ZM13.5 4H18v16h-4.5Z',1);$('play').setAttribute('aria-label',name);$('play').title=name+'（空格）';
+}
+$('prev').innerHTML=svg('m15 5-7 7 7 7');$('next').innerHTML=svg('m9 5 7 7-7 7');$('replay').innerHTML=svg('M4.5 10a8 8 0 1 1 1 6M4.5 4v6h6');
+const next=()=>{if(!go(i+1)&&i<lastPage)window.SHOW_SUM?.()},prev=()=>go(i-1);
+$('play').onclick=toggle;$('replay').onclick=replay;$('next').onclick=next;$('prev').onclick=prev;
+keys.forEach((key,j)=>{
+  const b=el('button'),name=C[key]?.line||C[key]?.title||C[key]?.year||key;
+  b.setAttribute('aria-label',name);b.title=name;b.append(el('em'));b.onclick=()=>go(j);$('track').append(b);
+});
+
+/* 滚轮：滚一下只翻一页。触控板松手后的惯性是一串越来越小的数，要和「又推了一下」分开 */
+let wheelAt=-1e9,wheelSum=0,wheelDir=0,wheelLast=0,tail=1e9,wheelLock=false,turnedAt=-1e9;
+addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.metaKey||!e.deltaY||abs(e.deltaX)>abs(e.deltaY))return;
+  const now=performance.now(),gap=now-wheelAt,dir=Math.sign(e.deltaY),v=abs(e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?H:1);
+  wheelAt=now;
+  if(blocked()){wheelLock=true;turnedAt=now;wheelLast=v;return}
+  e.preventDefault();
+  const reverse=dir!==wheelDir&&v>=4;
+  if(wheelLock&&now-turnedAt>95)tail=min(tail,v);
+  const push=now-turnedAt>170&&v>max(9,tail*2.2)&&v>wheelLast,notch=gap>65&&v>=40&&abs(v-wheelLast)<.1;
+  if(gap>165||reverse||push||notch){wheelSum=0;wheelLock=false}
+  wheelLast=v;if(wheelLock)return;
+  wheelDir=dir;wheelSum+=v;if(wheelSum<12)return;
+  wheelLock=true;turnedAt=now;tail=1e9;$(dir>0?'next':'prev').click();
+},{passive:false});
+let press=null,swiped=false;
+const onButton=e=>e.composedPath().some(n=>n.tagName==='BUTTON'||n.tagName==='FOOTER');
+app.addEventListener('pointerdown',e=>{swiped=false;press=onButton(e)?null:[e.clientX,e.clientY]});
+app.addEventListener('pointerup',e=>{
+  if(!press)return;const dx=e.clientX-press[0],dy=e.clientY-press[1];press=null;
+  if(max(abs(dx),abs(dy))>42){swiped=true;(abs(dx)>abs(dy)?dx:dy)<0?next():prev()}
+});
+app.addEventListener('pointercancel',()=>{press=null});
+app.addEventListener('click',e=>{
+  if(swiped||onButton(e)||blocked())return;
+  if(e.clientX<W*.28)prev();else next();
+});
+/* 停在格子、柱子上：显示那一天、那一周的数 */
+app.addEventListener('pointermove',e=>{
+  const tip=$('tip'),spot=e.pointerType==='mouse'&&!turn&&!onButton(e)&&page.hit?.(e.clientX,e.clientY);
+  if(!spot){tip.hidden=true;return}
+  tip.textContent=spot.text;tip.hidden=false;
+  tip.style.left=clamp(spot.x-tip.offsetWidth/2,8,W-tip.offsetWidth-8)+'px';tip.style.top=max(8,spot.y-tip.offsetHeight-10)+'px';
+});
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey||blocked())return;
+  const run={ArrowLeft:prev,ArrowUp:prev,PageUp:prev,ArrowRight:next,ArrowDown:next,PageDown:next,Home:replay,End:()=>go(lastPage),' ':toggle}[e.key];
+  if(run){e.preventDefault();run()}
+});
+addEventListener('hashchange',()=>{const j=openedAt();if(j!==i&&!go(j))mark()});
+let later;addEventListener('resize',()=>{clearTimeout(later);later=setTimeout(()=>{ // 重排以后接着原来那一秒放
+  if(!page||!innerWidth||!innerHeight)return;
+  const at=t,was=still;size();if(near(i,1)!==i)return void go(i);page=ready(keys[i]);$('copy').replaceChildren(page.box);$('old').replaceChildren();
+  turn=null;t=at;still=was;run();
+},120)});
+document.addEventListener('visibilitychange',run);
+media.addEventListener('change',()=>{if(media.matches){paused=still=true;turn=null}run()});
+
+function openedAt(){return min(lastPage,+(/^#s=(\d+)$/.exec(location.hash)||[0,0])[1])}
+function size(){measure();cache.clear();art.width=round(W*D);art.height=round(H*D)}
+document.title=[YEAR,C.cover?.title].filter(Boolean).join(' ');
+$('range').textContent=[C.from,C.to].filter(Boolean).map(v=>String(v).replaceAll('-','.')).join(' — ');
+/* 检查用：直接看第 j 页第 s 秒 */
+window.__at=(j,s)=>{paused=true;go(j,{cut:true});still=s==null;t=LEAD+(s||0);turn=null;draw();return[page.end,duration(page),page.tiles.length]};
+window.__tiles=()=>shown;
+/* 这两种字是本机字体，浏览器用到才去取；等它们到了再量字 */
+const begin=()=>{
+  if(!innerWidth||!innerHeight)return addEventListener('resize',begin,{once:true}); // 窗口还没有大小，等有了再放
+  size();if(!go(openedAt()))GUARD.plain('没有能放的页');
+};
+Promise.race([Promise.all([document.fonts.load('900 40px Fat','我的'),document.fonts.load('900 40px Num','20')]),new Promise(r=>setTimeout(r,800))]).then(begin,begin);
+})();
+</script>
+</body>
+</html>

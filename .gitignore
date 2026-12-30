@@ -1,0 +1,10 @@
+# 真实记录做出来的东西一律不进仓库
+content.js
+data.json
+candidates.json
+story*.json
+digest.md
+2026-ai-report*/
+year-2026*/
+.DS_Store
+node_modules/
