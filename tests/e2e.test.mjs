@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const SCRIPTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skill', 'scripts'), TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), '2026-e2e-test-')));
 const open = (d) => { try { fs.chmodSync(d, 0o700); for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) open(path.join(d, e.name)); } catch { /* 没有就算了 */ } };
 test.after(() => { open(TMP); fs.rmSync(TMP, { recursive: true, force: true }); });
+// Mac 上走用户真正走的 run.sh（系统自带的脚本程序）；YEAR_RUN=node 时改用 Node 跑同一套
+const VIA_NODE = process.env.YEAR_RUN === 'node' || process.platform !== 'darwin', ENTRY = VIA_NODE ? [process.execPath, path.join(SCRIPTS, 'run.mjs')] : ['/bin/bash', path.join(SCRIPTS, 'run.sh')];
 const POSIX = process.platform !== 'win32' && process.getuid?.() !== 0;
 
 let seq = 0; const uid = () => `${(++seq).toString(16).padStart(8, '0')}-0000-4000-8000-000000000000`, iso = (t) => new Date(t).toISOString();
@@ -36,7 +38,7 @@ function computer(files, { name = `用户 ${++seq}`, env = {}, cwd } = {}) {
   const put = (o) => { for (const [f, body] of Object.entries(o)) { const p = path.join(home, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof body === 'string' ? body : body.map((x) => `${JSON.stringify(x)}\n`).join('')); } }; put(files);
   const tmp = path.join(home, 'tmp'), here = cwd ? path.join(home, cwd) : home; fs.mkdirSync(tmp); fs.mkdirSync(here, { recursive: true });
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|CODEX)/.test(k)));
-  const run = (...a) => { const r = spawnSync(process.execPath, [path.join(SCRIPTS, 'run.mjs'), ...a], { cwd: here, encoding: 'utf8', timeout: 60000, env: { ...clean, HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp, TZ: 'Asia/Shanghai', ...env } }); return { code: r.status, out: r.stdout, text: r.stdout + r.stderr }; };
+  const run = (...a) => { const r = spawnSync(ENTRY[0], [ENTRY[1], ...a], { cwd: here, encoding: 'utf8', timeout: 60000, env: { ...clean, HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp, TZ: 'Asia/Shanghai', ...env } }); return { code: r.status, out: r.stdout, text: r.stdout + r.stderr }; };
   const work = path.join(home, '.cache', 'year-2026'), report = path.join(home, '2026-ai-report');
   const json = (n, d = work) => JSON.parse(fs.readFileSync(path.join(d, n), 'utf8')), content = (d = report) => JSON.parse(fs.readFileSync(path.join(d, 'content.js'), 'utf8').replace(/^window\.CONTENT=/, '').replace(/;\s*$/, ''));
   return { home, put, run, work, report, json, content, scan: (now = '2026-11-02T21:30', ...a) => run('scan', '--now', now, ...a), build: (...a) => run('build', '--no-open', ...a) };
@@ -86,7 +88,7 @@ const NONE = {
   '所有记录都没有权限读': [{ ...under(claudeYear(), '.claude'), ...under(codexYear(), '.codex') }, {}, deny('.claude/projects', '.codex/sessions'), /Claude 有 1 个[^\n]*没有权限[^]*Codex 有 1 个[^\n]*没有权限/],
   'Node 太旧，记录又都压缩过': [Object.fromEntries(['a', 'b', 'c'].map((x) => [`.codex/sessions/2026/05/06/rollout-${x}.jsonl.zst`, 'x'])), { NODE_OPTIONS: `--require=${oldNode}` }, null, /Codex 有 3 个[^\n]*Node [\d.]+ 读不了，装 22\.15 以上/],
 };
-for (const [who, [files, env, before, told, quiet]] of Object.entries(NONE)) test(`${who}：不用写 story.json 就做得出来，只有封面和结尾，没有和没读到分得开`, { skip: !!before && !POSIX }, () => {
+for (const [who, [files, env, before, told, quiet]] of Object.entries(NONE)) test(`${who}：不用写 story.json 就做得出来，只有封面和结尾，没有和没读到分得开`, { skip: (!!before && !POSIX) || (!!env.NODE_OPTIONS && !VIA_NODE) }, () => {
   const pc = computer(files, { env }); before?.(pc); const a = pc.scan(), lost = !!told || !!quiet, digest = fs.readFileSync(path.join(pc.work, 'digest.md'), 'utf8'); assert.equal(a.code, 0, a.text); assert.match(a.out, lost ? /^没有读到 2026 年的记录/ : /^没有找到 2026 年的记录/); assert.match(digest, lost ? /^没有读到/m : /^没有找到/m);
   const b = pc.build(); assert.equal(b.code, 0, b.text); const c = pc.content(); assert.deepEqual(c.order, ['cover', 'ending']); assert.match(c.ending.line, lost ? /^这次没有读到 2026 年的记录/ : /^这台电脑上还没有 2026 年的记录/);
   for (const t of [a.text, digest, b.text]) if (told) assert.match(t, told); else assert.doesNotMatch(t, /提醒：(Claude|Codex|有)/); // 少了什么、怎么补，三处都要说
@@ -147,7 +149,7 @@ test('读不了 Claude、Codex 正常：照做 Codex 的，页面里不提 Claud
   const a = pc.scan(); assert.equal(a.code, 0, a.text); assert.match(a.text, /提醒.*\.claude.*没有权限/); story(pc); const b = pc.build(); assert.equal(b.code, 0, b.text); assert.match(b.text, /\.claude.*没有权限/); const c = pc.content(); assert.equal(c.rewind.total, 72); assert.doesNotMatch(JSON.stringify(c), /Claude/);
 });
 
-test('Node 太旧：没压缩的照算，压缩过的说清楚少了几个', () => {
+test('Node 太旧：没压缩的照算，压缩过的说清楚少了几个', { skip: !VIA_NODE }, () => {
   const pc = computer({ ...under(claudeYear(), '.claude'), '.codex/sessions/2026/05/06/rollout-a.jsonl.zst': 'x', '.codex/archived_sessions/rollout-b.jsonl.zst': 'x' }, { env: { NODE_OPTIONS: `--require=${oldNode}` } });
   const a = pc.scan(); assert.equal(a.code, 0, a.text); story(pc); const b = pc.build(); assert.equal(b.code, 0, b.text); assert.equal(pc.content().rewind.total, 72); for (const x of [a, b]) assert.match(x.text, /Codex 有 2 个文件或目录没读到，数字可能偏少.*22\.15 以上/);
 });
@@ -171,7 +173,10 @@ test('材料和网页只有自己能打开', { skip: !POSIX }, () => {
 });
 
 test('脚本不联网：没有一处用到网络模块；能起别的程序的只有打开浏览器那一处', () => {
-  for (const f of fs.readdirSync(SCRIPTS)) { const t = fs.readFileSync(path.join(SCRIPTS, f), 'utf8'); assert.doesNotMatch(t, /from '(node:)?(https?|http2|net|tls|dgram|dns)'|\bfetch\(|XMLHttpRequest|new WebSocket/, f); if (f !== 'build.mjs') assert.doesNotMatch(t, /child_process/, f); }
+  const src = (f) => fs.readFileSync(path.join(SCRIPTS, f), 'utf8'), WIN = ['run.ps1', 'win.html']; // Windows 那两个文件在本机两头通信，另外看
+  for (const f of fs.readdirSync(SCRIPTS).filter((x) => !WIN.includes(x))) { const t = src(f); assert.doesNotMatch(t, /from '(node:)?(https?|http2|net|tls|dgram|dns)'|\bfetch\(|XMLHttpRequest|new WebSocket|NSURLSession|dataWithContentsOfURL/, f); if (f !== 'build.mjs') assert.doesNotMatch(t.replace("'node:child_process': {}", ''), /child_process/, f); }
+  assert.deepEqual([...new Set([...src('mac.js').matchAll(/\btask\(('[^']+'|\w+)/g)].map((m) => m[1]))].sort(), ["'/bin/ps'", "'/usr/bin/env'", "'/usr/bin/osascript'", 'JSC', 'cmd'], 'Mac 上只起这几个：查内存、打开浏览器、帮忙读文件');
+  for (const f of WIN) assert.doesNotMatch(src(f).replace(/https?:\/\/(127\.0\.0\.1|www\.microsoft\.com)/g, ''), /https?:\/\/[\w$]|Invoke-WebRequest|Net\.WebClient|DownloadFile|DownloadString|0\.0\.0\.0|IPAddress\]::Any\b/i, f);
 });
 
 // ---------- 说了不放的，绕一圈也不能回来 ----------

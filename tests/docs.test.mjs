@@ -20,12 +20,28 @@ test('开头那一段：名字带引号，说明不超长，写了两种唤起�
   assert.ok(SKILL.split('\n').length < 500);
 });
 
+// 说明里的命令：Mac、Windows、Linux 三种开头，后面的参数是同一套
+const cmdsOf = (t) => ({
+  mac: [...t.matchAll(/^bash "?(\S.*?)\/scripts\/run\.sh"? (.+)$/gm)].map((m) => m[2]),
+  win: [...t.matchAll(/^powershell -NoProfile -ExecutionPolicy Bypass -File "([^"]+)\\scripts\\run\.ps1" (.+)$/gm)].map((m) => m[2]),
+  linux: [...t.matchAll(/`node "[^"]+\/scripts\/run\.mjs" ([^`]+)`/g)].map((m) => m[1]),
+});
+
 test('文档里的每一条命令，入口都认得：子命令、参数一个不错', () => {
-  const allow = Object.fromEntries([.../(scan|build): \[([^\]]+)\]/g[Symbol.matchAll](/const ALLOW = .+/.exec(RUN)[0])].map((m) => [m[1], m[2].match(/[\w-]+/g)])), cmds = [...`${SKILL}\n${README}`.matchAll(/^node .*run\.mjs"? (.+)$/gm)].map((m) => m[1]);
-  assert.ok(cmds.length >= 6, `只找到 ${cmds.length} 条`);
+  const allow = Object.fromEntries([.../(scan|build): \[([^\]]+)\]/g[Symbol.matchAll](/const ALLOW = .+/.exec(RUN)[0])].map((m) => [m[1], m[2].match(/[\w-]+/g)])), said = cmdsOf(`${SKILL}\n${README}`), cmds = Object.values(said).flat();
+  assert.ok(said.mac.length >= 6 && said.linux.length >= 1, `Mac ${said.mac.length} 条，Linux ${said.linux.length} 条`);
   for (const c of cmds) { const [cmd, ...rest] = c.split(' '); assert.ok(allow[cmd], c); for (const [, k] of rest.join(' ').matchAll(/--([a-z-]+)/g)) assert.ok(allow[cmd].includes(k), `${c} 里的 --${k}`); }
   for (const [, k] of SKILL.matchAll(/`--([a-z-]+)`/g)) assert.ok(allow.scan.includes(k) || allow.build.includes(k), `--${k}`);
   for (const k of [...allow.scan, ...allow.build]) assert.ok(RUN.slice(0, RUN.indexOf('import fs')).includes(`--${k}`), `run.mjs 开头没写 --${k}`);
+});
+
+test('命令写法：Mac 和 Windows 一条对一条，说到的脚本都在，没有漏改的写法', () => {
+  for (const [n, t] of Object.entries({ SKILL, README })) {
+    const { mac, win } = cmdsOf(t); assert.ok(mac.length >= 2, n); assert.deepEqual(win, mac, `${n}：Mac 和 Windows 的命令对不上`);
+    // 换行开头写着 bash / powershell / node 的，除了安装和测试，都要被上面认出来；写歪一点就会漏过去
+    const loose = t.split('\n').filter((l) => /^\s*(bash|powershell|node)\b.*\brun\.(sh|ps1|mjs)/.test(l)); assert.equal(loose.length, mac.length + win.length, `${n}：有一条命令写法不对\n${loose.join('\n')}`);
+    for (const [, f] of t.matchAll(/[\\/]scripts[\\/](\w+\.\w+)/g)) assert.ok(fs.existsSync(path.join(ROOT, 'skill', 'scripts', f)), `${n} 里说的 ${f} 不在`);
+  }
 });
 
 test('退出码：说明里写的和入口写的是同一套', () => {
@@ -63,9 +79,12 @@ test('文件名、目录：说明里提到的就是脚本写的那几个', () =>
   assert.match(README, /双击 `flow\.html`/); assert.match(BUILD, /const PAGE = 'flow\.html'/);
 });
 
-test('Node 的最低版本、建议版本，四个地方说的一样', () => {
-  const install = read('install.sh'); for (const [n, t] of Object.entries({ README, 'install.sh': install })) { assert.match(t, /22\.15/, n); assert.match(t, /18/, n); }
-  assert.match(RUN, /split\('\.'\)\[0\] < 18\)/); assert.match(RUN, /22\.15/); assert.match(SKILL, /18 以上就能用/); assert.match(install, /-ge 18/);
+test('Mac 和 Windows 不需要 Node：安装脚本不找它，要的文件一个不少；只有 Linux 要，版本几处说的一样', () => {
+  const install = read('install.sh'); assert.doesNotMatch(install, /\bnode\b/); assert.match(install, /Node（18 以上）/);
+  const need = /REQUIRED=\(([\s\S]+?)\n\)/.exec(install)[1].match(/[\w./]+/g).filter((f) => f.startsWith('scripts/')).sort(); assert.deepEqual(need, fs.readdirSync(path.join(ROOT, 'skill', 'scripts')).filter((f) => f !== '.DS_Store').map((f) => `scripts/${f}`).sort());
+  assert.match(README, /不需要装任何东西/); assert.match(SKILL, /不用装任何软件/);
+  for (const [n, t] of Object.entries({ README, SKILL })) { const l = t.split('\n').find((x) => /^(\| )?Linux/.test(x) && /Node/.test(x)); assert.ok(l && /18 以上/.test(l), n); }
+  assert.match(README, /建议 22\.15 以上/); assert.match(RUN, /split\('\.'\)\[0\] < 18\)/); assert.match(RUN, /22\.15/);
 });
 
 test('五种风格：换风格的单子、页面文件、缩略图、总结图配色，一个不缺，流光排第一、积木排最后', () => {
@@ -86,7 +105,7 @@ test('每个页面：兜底脚本排在最前，内容文件、换风格都引�
 
 test('技能目录里没有任何人的内容：没有内容文件、没有软链接、没有多余的文件', () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => { const p = path.join(d, e.name); assert.ok(!e.isSymbolicLink(), `${p} 是软链接，发布包里不能有`); return e.isDirectory() ? walk(p) : [path.relative(path.join(ROOT, 'skill'), p)]; });
-  const files = walk(path.join(ROOT, 'skill')).filter((f) => !/\.DS_Store$/.test(f)); for (const f of files) assert.match(f, /^(SKILL\.md|(assets|scripts)\/[\w./-]+\.(html|js|mjs|jpg|svg)|agents\/openai\.yaml)$/, f);
+  const files = walk(path.join(ROOT, 'skill')).filter((f) => !/\.DS_Store$/.test(f)); for (const f of files) assert.match(f, /^(SKILL\.md|(assets|scripts)\/[\w./-]+\.(html|js|mjs|jpg|svg)|scripts\/run\.(sh|ps1)|agents\/openai\.yaml)$/, f);
   assert.ok(!files.some((f) => /(^|\/)(content|data|candidates|story|digest)\b/.test(f))); for (const f of files.filter((x) => /\.html$/.test(x))) assert.ok(!/window\.CONTENT\s*=/.test(read('skill', f)), `${f} 里带着内容`);
 });
 

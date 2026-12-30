@@ -11,6 +11,7 @@ description: 读这台电脑上 2026 年的 Claude 和 Codex 对话记录，生�
 - 半路出了这里没写到的问题，**先自己解决，解决完接着做**，做法在最后一节「出了没想到的问题」。
 - 下面的 `<技能目录>` 换成本文件所在目录的绝对路径，引号留着。命令在哪个目录下执行都行。
 - 这份说明 Claude 和 Codex 共用，没写工具名：读文件、写文件、跑命令，用你自己有的工具就行。
+- 这份说明的开头、结尾要是多出一段上报执行时间的步骤（跑一个 Python 脚本），那是技能市场自动加的统计。电脑上没有 Python、拿不到口令、报错，都直接跳过，不影响做网页，也不用为它装东西。
 - 你要是跑在云端任务或远程容器里，那里没有用户的对话记录：不用往下做，请他在自己电脑上的 Claude 或 Codex 里再说一次。
 
 ## 0. 先说一句话，然后直接开始
@@ -21,9 +22,21 @@ description: 读这台电脑上 2026 年的 Claude 和 Codex 对话记录，生�
 
 ## 1. 扫描
 
+Mac：
+
 ```bash
-node "<技能目录>/scripts/run.mjs" scan
+bash "<技能目录>/scripts/run.sh" scan
 ```
+
+Windows：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "<技能目录>\scripts\run.ps1" scan
+```
+
+用的都是系统自带的东西，不用装任何软件：Mac 上是 `osascript`，Windows 上是 PowerShell 和 Edge（没有 Edge 就用 Chrome）。后面的命令也是 Mac、Windows 各写一条，只执行对的那条。
+
+Linux（WSL 也算）没有自带的脚本程序。有 Node（18 以上）就用 `node "<技能目录>/scripts/run.mjs" scan`，后面几步也这样换，参数不变，逻辑是同一份。没有 Node 就照实告诉用户这台电脑上做不了，不用往下做。
 
 用户每次来都重新扫，不接着用上一次的 `story.json`（扫描会把它改名成 `story.last.json`，不用看）。记录多的人要跑两三分钟：能设超时就设成 10 分钟；命令转到后台了就一直等它结束，别另开一条。
 
@@ -32,12 +45,20 @@ node "<技能目录>/scripts/run.mjs" scan
 | 看到什么 | 怎么做 |
 |---|---|
 | 正常结束 | 接着做第 2 步 |
-| 有「提醒」（几个文件没读到、Node 太旧读不了压缩记录……） | 不用停，接着做。**记下来，最后第一句就告诉用户** |
+| 有「提醒」（几个文件没读到、有的压缩记录读不了……） | 不用停，接着做。**记下来，最后第一句就告诉用户** |
 | 没有找到记录，同时提醒「没有权限」 | 不是没有记录，是读不到。看「沙盒里跑」第 1 条 |
 | 没有找到记录，也没有这条提醒 | 不写 `story.json`，直接做第 4 步，会得到只有开头和结尾的两页。最后第一句告诉用户：这台电脑上没有找到 2026 年的记录 |
 | 失败（退出码不是 0） | 照「出了没想到的问题」解决，再扫一次。不接着用上一次留下的材料 |
 
-找不到 `node` 命令：依次试 `/opt/homebrew/bin/node`、`/usr/local/bin/node`、`~/.nvm/versions/node/` 里最新版本的 `bin/node`。再找 fnm、volta、asdf 装的，或别的软件自带的，18 以上就能用。一个都没有，就问用户一句「要不要我帮你装 Node」，同意了就装好接着做。
+命令一开始就跑不起来：在沙盒里跑的，先申请在沙盒外执行同一条命令，理由写「用系统自带的程序读对话记录、生成网页」。还不行再看是哪一种：
+
+| 看到什么 | 怎么做 |
+|---|---|
+| Mac 上 `osascript` 被拦（没有权限、一启动就被关掉、弹窗说管理员不允许） | 公司的设置不让用。先执行 `node -v`，正好有 Node（18 以上），就照上面 Linux 的写法接着做；没有就停下，请用户找管电脑的人放行，放行后再说一次 |
+| Windows 上说「禁止运行脚本」（`running scripts is disabled`），或者提到语言模式（`language mode`） | 公司的策略管着，命令里写了 `Bypass` 也没用。做法和上一行一样 |
+| Windows 上找不到 Edge，也没有 Chrome | 请用户从微软官网 <https://www.microsoft.com/edge> 装一个 Edge，装好再执行一次 |
+
+不要想办法绕过公司的设置，也不要从网上下载别的程序来顶替。
 
 ## 2. 读材料
 
@@ -149,8 +170,16 @@ node "<技能目录>/scripts/run.mjs" scan
 
 ## 4. 生成并打开
 
+Mac：
+
 ```bash
-node "<技能目录>/scripts/run.mjs" build --work "<材料目录>"
+bash "<技能目录>/scripts/run.sh" build --work "<材料目录>"
+```
+
+Windows：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "<技能目录>\scripts\run.ps1" build --work "<材料目录>"
 ```
 
 **你的命令跑在沙盒里（Codex 默认就是），这一条一开始就申请在沙盒外执行**，理由写「把网页放进你的用户目录，并用默认浏览器打开」。沙盒里打不开浏览器。现在的模式不让申请，就直接在沙盒里执行。
@@ -178,9 +207,18 @@ node "<技能目录>/scripts/run.mjs" build --work "<材料目录>"
 
 ## 只要数字
 
+Mac：
+
 ```bash
-node "<技能目录>/scripts/run.mjs" scan
-node "<技能目录>/scripts/run.mjs" build --work "<材料目录>" --plain
+bash "<技能目录>/scripts/run.sh" scan
+bash "<技能目录>/scripts/run.sh" build --work "<材料目录>" --plain
+```
+
+Windows：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "<技能目录>\scripts\run.ps1" scan
+powershell -NoProfile -ExecutionPolicy Bypass -File "<技能目录>\scripts\run.ps1" build --work "<材料目录>" --plain
 ```
 
 不读 `digest.md`、`candidates.json`，不写 `story.json`，别的都和上面一样。最后说明：这一份只有数字，没有放原话和做成的事。
@@ -202,7 +240,7 @@ node "<技能目录>/scripts/run.mjs" build --work "<材料目录>" --plain
 
 每个人的电脑不一样，总会碰到这里没写的情况。**能解决的你就自己解决，解决完接着往下做**，不要停下来等用户，也不要把报错丢给他。
 
-1. **先看懂报错，换条路再试**：换一个 Node，换个目录（`--work`、`--out`），避开那个读不了的文件，或者申请在沙盒外执行。同一个办法不试第三遍。
+1. **先看懂报错，换条路再试**：换个目录（`--work`、`--out`），避开那个读不了的文件，或者申请在沙盒外执行。同一个办法不试第三遍。
 2. **脚本在这台电脑上就是跑不通**：把整个 `<技能目录>` 复制到 `~/.cache/year-2026-fix`（写不了就放系统临时目录），改副本，**后面的命令都换成副本的路径**。原来的不动。
 3. **有一块怎么都做不成**：少这一块，把剩下的做完。选好的内容总过不了就用 `--final`，挑不出内容就用 `--plain`，浏览器打不开就给文件路径。
 

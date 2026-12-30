@@ -18,11 +18,16 @@ P="${TMP}/pkg"
 mkdir -p "${P}/skill/scripts" "${P}/skill/assets"
 cp "${PKG}/install.sh" "$P/"
 cp "${PKG}/skill/SKILL.md" "${P}/skill/"
-for f in run scan rules build; do echo 'export {};' > "${P}/skill/scripts/${f}.mjs"; done
+for f in run.mjs scan.mjs rules.mjs build.mjs shim.js zstd.js mac.js jsc.js run.ps1 win.html; do echo x > "${P}/skill/scripts/${f}"; done
+# 占位的入口：和真的一样，参数不认识就打印用法、退出码 2
+usage_sh() { printf '#!/bin/bash\necho "用法：scan [--claude-dir 目录]" >&2\nexit 2\n'; }
+usage_sh > "${P}/skill/scripts/run.sh"
 for f in flow.html blocks.html candy.html stars.html cat.html share.js styles.js art.js guard.js; do echo x > "${P}/skill/assets/${f}"; done
 mkdir "${P}/skill/assets/thumbs"; for f in flow stars cat candy blocks; do echo x > "${P}/skill/assets/thumbs/${f}.jpg"; done
 
 inst() { local h="$1"; shift; HOME="$h" /bin/bash "${P}/install.sh" "$@" 2>&1; }   # $1 = HOME
+# 换个系统名再装：$1 = 系统名  $2 = HOME。放在最前面的 uname 是假的
+as() { local d="${TMP}/sys-$1"; mkdir -p "$d"; printf '#!/bin/sh\necho "%s"\n' "$1" > "${d}/uname"; chmod +x "${d}/uname"; PATH="${d}:${PATH}" inst "$2" "${@:3}"; }
 empty() { [[ -z "$(ls -A "$1")" ]]; }
 
 # 生成网页时要的页面文件，安装时也都要查到，不然装完说没问题、一跑就缺文件
@@ -48,35 +53,44 @@ echo "$out" | grep -q '里缺: assets/thumbs/candy.jpg$' || fail "没说少了�
 empty "${TMP}/half/.claude" && [[ ! -e "${TMP}/half/.agents" ]] || fail "少文件时不应动任何东西"
 mv "${TMP}/a.jpg" "${P}/skill/assets/thumbs/candy.jpg"
 
-# ---- 1) Node 不满足：必须在动任何文件之前停下 ----
-# 只放安装要用的命令，这样 PATH 里真的没有 node
+# ---- 1) 电脑上没有 Node 也能装好；自检真的会跑一次脚本 ----
+# 系统自带的命令全放进来，只去掉 node，这样 PATH 里真的没有它
 mkdir -p "${TMP}/bin"
-for c in dirname cp rm mkdir mv ln find grep sed ls; do ln -s "$(command -v "$c")" "${TMP}/bin/${c}"; done
-mkdir -p "${TMP}/h1/.claude"
-out="$(PATH="${TMP}/bin" inst "${TMP}/h1")" && fail "没有 Node 应当停下"
-echo "$out" | grep -q '没找到 Node' || fail "没有 Node 时没说清楚: ${out}"
-[[ "$(ls -A "${TMP}/h1")" == ".claude" ]] && empty "${TMP}/h1/.claude" || fail "没有 Node 时不应写文件"
+ln -sf /bin/* /usr/bin/* "${TMP}/bin/"; rm -f "${TMP}/bin/"node*
+if PATH="${TMP}/bin" /bin/bash -c 'command -v node' >/dev/null; then fail "测试没准备好：PATH 里还有 node"; fi
+mkdir -p "${TMP}/h1/.claude" "${TMP}/h1/.codex"
+out="$(PATH="${TMP}/bin" as Darwin "${TMP}/h1")" || fail "没有 Node 应当能装: ${out}"
+[[ "$out" == *"脚本能跑"* && "$out" == *"装好了"* ]] || fail "没有 Node 时自检没过: ${out}"
+[[ -f "${TMP}/h1/.claude/skills/${SK}/SKILL.md" && -f "${TMP}/h1/.codex/skills/${SK}/SKILL.md" ]] || fail "没有 Node 时没装全"
+if echo "$out" | grep -qi 'node'; then fail "Mac 上不该提 Node: ${out}"; fi
+PATH="${TMP}/bin" as Darwin "${TMP}/h1" --doctor >/dev/null || fail "没有 Node 时检查应当通过"
 
-fake_node() { # $1 = 目录  $2 = 版本  $3 = 有没有 zstd（0 有 / 1 没有）
-  mkdir -p "$1"
-  printf '#!/bin/sh\ncase "$1" in\n  -p) echo "%s" ;;\n  -e) exit %s ;;\nesac\nexit 0\n' "$2" "$3" > "$1/node"
-  chmod +x "$1/node"
-}
-fake_node "${TMP}/n16" 16.20.0 1; mkdir -p "${TMP}/h2"
-out="$(PATH="${TMP}/n16:${PATH}" inst "${TMP}/h2")" && fail "Node 16 应当停下"
-echo "$out" | grep -q '太旧' || fail "Node 16 时没说清楚"
-empty "${TMP}/h2" || fail "Node 太旧时不应写文件"
+# 脚本跑不起来（比如公司不让用 osascript）：安装和检查都要说出来，还要带上它打印的那句
+mkdir -p "${TMP}/h2/.claude"; printf '#!/bin/bash\necho "osascript: Operation not permitted" >&2\nexit 1\n' > "${P}/skill/scripts/run.sh"
+out="$(as Darwin "${TMP}/h2")" && fail "脚本跑不起来，安装应当报出来"
+[[ "$out" == *"Operation not permitted"* && "$out" == *"跑不起来"* && "$out" != *"装好了"* ]] || fail "跑不起来时没说清楚: ${out}"
+as Darwin "${TMP}/h2" --doctor >/dev/null && fail "脚本跑不起来，检查不该通过"
+printf '#!/bin/bash\nexit 0\n' > "${P}/skill/scripts/run.sh"
+out="$(as Darwin "${TMP}/h2")" && fail "什么都没打印，不能算能跑"
+[[ "$out" == *"什么都没有"* ]] || fail "什么都没打印时没说清楚: ${out}"
+usage_sh > "${P}/skill/scripts/run.sh"
 
-# 23.5 比 22.15 大，但没有 zstd：能装，要提醒；电脑上真有压缩记录时说得更重
-fake_node "${TMP}/n23" 23.5.0 1; mkdir -p "${TMP}/h3/.codex/sessions/2026/05/01"
-out="$(PATH="${TMP}/n23:${PATH}" inst "${TMP}/h3")" || fail "Node 23.5 应当能装: ${out}"
-echo "$out" | grep -q '可以先用' || fail "没有压缩记录时应当说可以先用"
-touch "${TMP}/h3/.codex/sessions/2026/05/01/rollout-x.jsonl.zst"
-out="$(PATH="${TMP}/n23:${PATH}" inst "${TMP}/h3")" || fail "Node 23.5 二次安装失败"
-echo "$out" | grep -q '数字会偏少' || fail "有压缩记录时应当说数字会偏少"
-fake_node "${TMP}/n22" 22.15.0 0; mkdir -p "${TMP}/h3b/.claude"
-out="$(PATH="${TMP}/n22:${PATH}" inst "${TMP}/h3b")" || fail "Node 22.15 应当能装"
-if echo "$out" | grep -q '读不了'; then fail "Node 22.15 不应提醒读不了"; fi
+# Windows 的 Git Bash：走 run.ps1，路径换成 Windows 的写法（这里的 powershell、cygpath 是假的，没有实机测过）
+mkdir -p "${TMP}/win" "${TMP}/h3/.claude"
+cat > "${TMP}/win/cygpath" <<'X'
+#!/bin/sh
+printf '%s\n' 'C:\fake\run.ps1'
+X
+cat > "${TMP}/win/powershell" <<'X'
+#!/bin/sh
+printf '%s\n' "$*" > "$(dirname "$0")/args"; echo "  scan [--claude-dir x]"; exit 2
+X
+chmod +x "${TMP}/win/cygpath" "${TMP}/win/powershell"
+out="$(PATH="${TMP}/win:${PATH}" as MINGW64_NT-10.0-22631 "${TMP}/h3")" || fail "Git Bash 里应当能装: ${out}"
+[[ "$(cat "${TMP}/win/args")" == '-NoProfile -ExecutionPolicy Bypass -File C:\fake\run.ps1 --help' ]] || fail "调 PowerShell 的参数不对: $(cat "${TMP}/win/args")"
+# Linux：没有自带的脚本程序，照样装，说清楚要有 Node
+mkdir -p "${TMP}/h3b/.claude"; out="$(as Linux "${TMP}/h3b")" || fail "Linux 上应当能装: ${out}"
+[[ "$out" == *"要有 Node"* ]] || fail "Linux 上没说要有 Node: ${out}"
 
 # ---- 2) 安装包缺文件：停下，不留半成品 ----
 mkdir -p "${TMP}/h4"; mv "${P}/skill/scripts/scan.mjs" "${TMP}/scan.bak"
@@ -188,22 +202,28 @@ echo "installer OK（占位文件）"
 
 # ---- 14) 用真的 skill/ 装一次，再从装好的地方走到网页；用户名带空格、中文和 & ----
 H="${TMP}/林 & 花店"; mkdir -p "${H}/.claude" "${H}/.codex"
-if out="$(HOME="$H" /bin/bash "${PKG}/install.sh" 2>&1)"; then
-  HOME="$H" /bin/bash "${PKG}/install.sh" --doctor >/dev/null 2>&1 || fail "真的 skill/ 装完检查没过"
-  diff -r -x .DS_Store "${PKG}/skill" "${H}/.agents/skills/${SK}" >/dev/null || fail "真的 skill/ 装进去的和源文件不一样"
-  mkdir -p "${H}/.claude/projects/p"; printf '%s\n' '{"type":"user","uuid":"00000001-0000-4000-8000-000000000000","timestamp":"2026-05-06T02:00:00.000Z","sessionId":"a","version":"2.1.200","entrypoint":"cli","origin":{"kind":"human"},"message":{"role":"user","content":"帮我写一张开业海报"}}' > "${H}/.claude/projects/p/a.jsonl"
-  # 电脑上有几个 Node 就用几个各跑一遍：NODES="/a/node /b/node" bash tests/test_installer.sh
-  for n in ${NODES:-node}; do
-    for r in .claude .codex; do
-      for step in "scan --now 2026-12-28T17:45" "build --plain --no-open"; do
-        (cd / && env -u CLAUDE_CONFIG_DIR -u CODEX_HOME HOME="$H" USERPROFILE="$H" "$n" "${H}/${r}/skills/${SK}/scripts/run.mjs" $step) >"${TMP}/out.txt" 2>&1 || fail "$("$n" -v) 从 ${r} 里跑 ${step} 失败: $(cat "${TMP}/out.txt")"
-      done
+out="$(PATH="${TMP}/bin" HOME="$H" /bin/bash "${PKG}/install.sh" 2>&1)" || fail "真的 skill/ 装不上: ${out}"
+PATH="${TMP}/bin" HOME="$H" /bin/bash "${PKG}/install.sh" --doctor >/dev/null 2>&1 || fail "真的 skill/ 装完检查没过"
+diff -r -x .DS_Store "${PKG}/skill" "${H}/.agents/skills/${SK}" >/dev/null || fail "真的 skill/ 装进去的和源文件不一样"
+mkdir -p "${H}/.claude/projects/p"; printf '%s\n' '{"type":"user","uuid":"00000001-0000-4000-8000-000000000000","timestamp":"2026-05-06T02:00:00.000Z","sessionId":"a","version":"2.1.200","entrypoint":"cli","origin":{"kind":"human"},"message":{"role":"user","content":"帮我写一张开业海报"}}' > "${H}/.claude/projects/p/a.jsonl"
+
+walk() { # $1 = 怎么称呼它  $2 = 脚本名  $3… = 用什么跑；从 Claude、Codex 两个入口各走一遍
+  local name="$1" file="$2" r="" step=""; shift 2
+  go() { (cd / && env -u CLAUDE_CONFIG_DIR -u CODEX_HOME HOME="$H" USERPROFILE="$H" "$@") >"${TMP}/out.txt" 2>&1; }
+  # 先确认它认的是临时的 HOME。认错了，后面就会去读这台电脑上真实的记录、盖掉真实的网页
+  go "$@" "${H}/.claude/skills/${SK}/scripts/${file}" build --plain --no-open --work '~/没有这个' --out '~/也没有' && fail "${name} 没有材料应当报错"
+  grep -qF "${H}/没有这个" "${TMP}/out.txt" || fail "${name} 没认临时的 HOME，后面不敢再跑: $(cat "${TMP}/out.txt")"
+  rm -rf "${H}/2026-ai-report" "${H}/.cache/year-2026"
+  for r in .claude .codex; do
+    for step in "scan --now 2026-12-28T17:45" "build --plain --no-open"; do
+      go "$@" "${H}/${r}/skills/${SK}/scripts/${file}" $step || fail "${name} 从 ${r} 里跑 ${step} 失败: $(cat "${TMP}/out.txt")"
     done
-    grep -q '"count":1' "${H}/2026-ai-report/content.js" || fail "$("$n" -v) 做出来的网页不对"
-    diff -x content.js -x .2026.json -x .gitignore -x .DS_Store -r "${PKG}/skill/assets" "${H}/2026-ai-report" >/dev/null || fail "网页文件和技能里的不一样"
-    echo "  $("$n" -v)：从装好的地方走到网页 OK"
   done
-  echo "installer OK（真的 skill/）"
-else
-  fail "真的 skill/ 装不上: ${out}"
-fi
+  grep -q '"count":1' "${H}/2026-ai-report/content.js" || fail "${name} 做出来的网页不对"
+  diff -x content.js -x .2026.json -x .gitignore -x .DS_Store -r "${PKG}/skill/assets" "${H}/2026-ai-report" >/dev/null || fail "网页文件和技能里的不一样"
+  echo "  ${name}：从装好的地方走到网页 OK"
+}
+if [[ "$(uname -s)" == Darwin ]]; then walk "Mac 自带的（PATH 里没有 node）" run.sh env PATH="${TMP}/bin" /bin/bash; fi
+# Linux 用的入口也要能跑。电脑上有几个 Node 就用几个各跑一遍：NODES="/a/node /b/node" bash tests/test_installer.sh
+for n in ${NODES:-$(command -v node || true)}; do walk "Node $("$n" -v)" run.mjs "$n"; done
+echo "installer OK（真的 skill/）"

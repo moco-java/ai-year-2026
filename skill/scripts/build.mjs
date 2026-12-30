@@ -418,7 +418,7 @@ const launch = ([cmd, args]) => new Promise((done) => {
   const end = (ok) => { clearTimeout(t); done(ok); };
   p.on('error', () => end(false)); p.on('exit', (code) => end(code === 0)); p.unref();
 });
-async function openPage(file) { for (const x of openers(file)) if (await launch(x)) return true; return false; }
+async function openPage(file) { if (globalThis.YEAR) return globalThis.YEAR.open(file); for (const x of openers(file)) if (await launch(x)) return true; return false; }
 
 // ---------- 入口 ----------
 function read(file) { // 分得清「没有」和「坏了」

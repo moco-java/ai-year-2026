@@ -14,7 +14,7 @@ if (+process.versions.node.split('.')[0] < 18) die(1, `失败：Node ${process.v
 
 const VALUE = ['work', 'out', 'claude-dir', 'codex-dir', 'now'];
 const ALLOW = { scan: ['work', 'claude-dir', 'codex-dir', 'now'], build: ['work', 'out', 'plain', 'final', 'no-open'] };
-const USAGE = '用法：\n  node run.mjs scan  [--work 目录] [--claude-dir 目录] [--codex-dir 目录] [--now 时间]\n  node run.mjs build [--work 目录] [--out 目录] [--plain | --final] [--no-open]';
+const ME = globalThis.YEAR?.me || 'node run.mjs', USAGE = `用法：\n  ${ME} scan  [--work 目录] [--claude-dir 目录] [--codex-dir 目录] [--now 时间]\n  ${ME} build [--work 目录] [--out 目录] [--plain | --final] [--no-open]`;
 
 function parse([cmd, ...rest]) {
   if (!Object.hasOwn(ALLOW, cmd ?? '')) die(2, `命令写错了：${cmd ? `没有 ${cmd}` : '要写 scan 或 build'}`, USAGE);

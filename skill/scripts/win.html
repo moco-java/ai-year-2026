@@ -1,0 +1,120 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>生成年度报告</title>
+<script>
+'use strict';
+// 启动地址的片段不会随 HTTP 请求发出，取出口令后马上清掉。
+const key = location.hash.slice(1), origin = location.origin;
+history.replaceState(null, '', '/');
+
+// 只有在 Worker 里，同步请求才能直接拿到原始字节。
+function main(base, key, child) {
+  const utf8 = new TextDecoder(), chunk = 4 << 20;
+  const fail = (message, code = 'EIO') => Object.assign(new Error(message), { code });
+  function call(name, args, data) {
+    const x = new XMLHttpRequest();
+    x.open('POST', base + '/' + name, false);
+    x.responseType = 'arraybuffer';
+    x.setRequestHeader('X-Year-Key', key);
+    const head = JSON.stringify(args) + '\n';
+    try { x.send(new Blob(data ? [head, data] : [head], { type: 'application/octet-stream' })); }
+    catch { throw fail('和本机脚本的连接断了，请重新运行'); }
+    if (x.status === 200 && name === 'read') return new Uint8Array(x.response);
+    let value;
+    try { value = JSON.parse(utf8.decode(x.response)); }
+    catch { throw fail('本机脚本没有返回有效结果'); }
+    if (x.status !== 200) throw fail(value.message, value.code);
+    return value;
+  }
+  function read(p, start, length) {
+    const parts = [];
+    while (length > 0) {
+      const n = Math.min(length, chunk), bytes = call('read', [p, start, n]);
+      for (let i = 0; i < bytes.length; i += 32768)
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)));
+      if (bytes.length < n) break;
+      start += n; length -= n;
+    }
+    return parts.join('');
+  }
+  function write(p, bytes, mode, flag = 'w') {
+    // 空文件也要创建。后续块接着写，不能再截断或重复检查 wx。
+    let i = 0;
+    do {
+      const data = new Uint8Array(Math.min(chunk, bytes.length - i));
+      for (let j = 0; j < data.length; j++) data[j] = bytes.charCodeAt(i++);
+      call('write', [p, mode, flag], data);
+      flag = 'a';
+    } while (i < bytes.length);
+  }
+  async function run() {
+    const H = Object.assign(call('init', []), { read, write, chmod() {}, env: name => call('env', [name]) ?? undefined });
+    for (const name of ['stat', 'list', 'mkdir', 'rename', 'remove', 'copy', 'real', 'mkdtemp', 'print', 'open'])
+      H[name] = (...args) => call(name, args);
+    for (const name of ['zstd.js', 'shim.js']) {
+      const file = H.scripts + '\\' + name;
+      const bytes = call('read', [file, 0, chunk]);
+      (0, eval)(utf8.decode(bytes) + '\n//# sourceURL=' + name);
+    }
+    // 子线程复用 shim 的扫描入口。分批交回结果，避免把全年的记录攒成一个字符串。
+    if (child) {
+      self.onmessage = async ({ data: batch }) => {
+        let i = 0;
+        try { self.postMessage(await workYear(H, () => i < batch.length ? { id: i, job: batch[i++] } : null)); }
+        catch (e) { self.postMessage({ error: e.stack || String(e) }); }
+      };
+      return;
+    }
+    H.me = 'powershell -NoProfile -ExecutionPolicy Bypass -File .\\run.ps1';
+    H.memory = () => call('memory', []); // 本次浏览器进程树的峰值，单位 MiB
+    H.readAll = async (jobs, log, thaw) => {
+      const room = Math.floor(Math.max(H.freemem, H.totalmem / 4) / (300 << 20));
+      const n = Math.min(jobs.length, 6, Math.max(1, H.cpus - 2), Math.max(1, room));
+      const source = '(' + main + ')(' + JSON.stringify(base) + ',"' + key + '",true)';
+      const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+      let next = 0, told = Date.now();
+      const done = [], workers = [];
+      const start = () => new Promise((resolve, reject) => {
+        if (next === jobs.length) return resolve();
+        const w = new Worker(url);
+        workers.push(w);
+        let batch;
+        function feed() {
+          if (next === jobs.length) return resolve();
+          const from = next;
+          let bytes = 0;
+          do { bytes += jobs[next++].size || 0; }
+          while (next < jobs.length && next - from < 128 && bytes < (32 << 20));
+          batch = jobs.slice(from, next);
+          w.postMessage(batch);
+        }
+        w.onerror = e => reject(fail(e.message || '浏览器读文件时意外退出'));
+        w.onmessage = ({ data }) => {
+          try {
+            if (data.error) throw fail(data.error);
+            const records = thaw(data.slice(data.indexOf('\n') + 1));
+            if (records.length !== batch.length) throw fail('没有读完这批文件');
+            records.forEach((r, i) => done.push({ job: batch[i], r }));
+            if (Date.now() - told > 15000) { told = Date.now(); log(`读到第 ${done.length} 个文件，一共 ${jobs.length} 个`); }
+            feed();
+          } catch (e) { reject(e); }
+        };
+        feed();
+      });
+      try { await Promise.all(Array.from({ length: n }, start)); return done; }
+      finally { for (const w of workers) w.terminate(); URL.revokeObjectURL(url); }
+    };
+    return runYear(H);
+  }
+  if (child) { run().catch(e => self.postMessage({ error: e.stack || String(e) })); return; }
+  run().catch(e => {
+    call('print', ['运行失败：' + (e.stack || e) + '\n']);
+    return 1;
+  }).then(code => call('exit', [code]));
+}
+if (/^[0-9a-f]{64}$/.test(key)) {
+  const source = '(' + main + ')(' + JSON.stringify(origin) + ',"' + key + '")';
+  const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+}
+</script>

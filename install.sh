@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install.sh — 「2026」年终总结技能：安装 / 卸载 / 检查
 #
-# 只用到 Node（自带模块，不装依赖、不联网）。
+# 只用系统自带的命令，不用先装任何东西，也不联网。
 #
 # 用法:
 #   bash install.sh              # 安装 / 升级
@@ -20,6 +20,7 @@ PRIMARY_DIR="${HOME}/.agents/skills/${SKILL_NAME}"
 REQUIRED=(
   SKILL.md
   scripts/run.mjs scripts/scan.mjs scripts/rules.mjs scripts/build.mjs
+  scripts/shim.js scripts/zstd.js scripts/run.sh scripts/mac.js scripts/jsc.js scripts/run.ps1 scripts/win.html
   assets/flow.html assets/blocks.html assets/candy.html assets/stars.html assets/cat.html
   assets/styles.js assets/share.js assets/art.js assets/guard.js
   assets/thumbs/flow.jpg assets/thumbs/blocks.jpg assets/thumbs/candy.jpg assets/thumbs/stars.jpg assets/thumbs/cat.jpg
@@ -58,22 +59,19 @@ done
 
 run() { if [[ "$DRY_RUN" -eq 1 ]]; then echo "${C_DIM}[DRY-RUN]${C_RST} $*"; else "$@"; fi; }
 
-# 没有 Node、版本太低：返回非零。只是读不了压缩记录：提醒，仍返回 0。
-check_node() {
-  local ver="" major=""
-  command -v node >/dev/null 2>&1 || { err "没找到 Node。先装 Node 22.15 以上（https://nodejs.org），再重新运行"; return 1; }
-  ver="$(node -p 'process.versions.node' 2>/dev/null)" || { err "Node 运行不起来: $(command -v node)"; return 1; }
-  major="${ver%%.*}"
-  [[ "$major" =~ ^[0-9]+$ && "$major" -ge 18 ]] || { err "Node 太旧（当前 ${ver}），至少要 18，建议 22.15 以上"; return 1; }
-  ok "Node ${ver}"
-  # 直接问有没有这个功能，不比版本号：23.0～23.7 比 22.15 大，却没有
-  if ! node -e 'process.exit(typeof require("node:zlib").zstdDecompressSync === "function" ? 0 : 1)' 2>/dev/null; then
-    if [[ -n "$(find "${HOME}/.codex/sessions" "${HOME}/.codex/archived_sessions" -name '*.jsonl.zst' 2>/dev/null)" ]]; then
-      warn "这台电脑上有压缩过的 Codex 记录（.jsonl.zst），Node ${ver} 读不了，这部分不会算进去，数字会偏少。请升级到 22.15 以上"
-    else
-      warn "Node ${ver} 读不了压缩过的 Codex 记录（.jsonl.zst）。现在还没有这种文件，可以先用；建议升级到 22.15 以上"
-    fi
-  fi
+# 真的跑一次：参数写 --help 只会打印用法，不读记录、不写文件。打印得出来，说明系统自带的脚本程序能用，脚本也读得进来。
+# 认用法里的 --claude-dir，不认中文：Windows 上终端的编码不一定对得上
+check_run() { # $1 = 技能目录
+  local out=""
+  case "$(uname -s)" in
+    Darwin) out="$(/bin/bash "$1/scripts/run.sh" --help 2>&1)" || true ;;
+    MINGW*|MSYS*|CYGWIN*) out="$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$1/scripts/run.ps1")" --help 2>&1)" || true ;;
+    *) log "这个系统没有自带的脚本程序，要有 Node（18 以上）才能用，这里没有检查"; return 0 ;;
+  esac
+  if [[ "$out" == *--claude-dir* ]]; then ok "脚本能跑"; return 0; fi
+  err "脚本在这台电脑上跑不起来。它打印的是: ${out:-（什么都没有）}"
+  err "公司管理的电脑可能不让跑脚本（Mac 上是 osascript，Windows 上是 PowerShell），问一下管电脑的人能不能放行"
+  return 1
 }
 
 missing_files() { # $1 = 技能目录；打印缺的文件
@@ -99,8 +97,7 @@ same_dir() {
 
 # 动任何文件之前先过这一关：不满足就退出，电脑上不留半成品
 check_prereq() {
-  step "检查环境"
-  check_node || exit 1
+  step "检查安装包"
   local miss="" entry="" t=""
   miss="$(missing_files "$SRC_DIR")"
   [[ -z "$miss" ]] || { err "安装包不完整，${SRC_DIR} 里缺: $(echo $miss)"; exit 1; }
@@ -154,13 +151,9 @@ install_clients() {
 }
 
 smoke_test() {
-  step "检查脚本能不能加载"
-  local f=""
+  step "检查脚本能不能跑"
   [[ "$DRY_RUN" -eq 0 ]] || { log "预演，跳过"; return 0; }
-  for f in "${PRIMARY_DIR}"/scripts/*.mjs; do
-    node --check "$f" >/dev/null 2>&1 || { err "加载失败: ${f}"; exit 1; }
-  done
-  ok "脚本没有语法错误"
+  check_run "$PRIMARY_DIR" || { err "技能已经放好了，但现在还用不了"; exit 1; }
 }
 
 uninstall_main() {
@@ -182,11 +175,10 @@ uninstall_main() {
 doctor_main() {
   step "检查"
   local issues=0 miss="" entry="" cname="" cdir="" target=""
-  check_node || issues=$((issues+1))
   if [[ -d "$PRIMARY_DIR" ]]; then
     miss="$(missing_files "$PRIMARY_DIR")"
     if ! is_ours "$PRIMARY_DIR"; then err "${PRIMARY_DIR} 不是这个技能，是别的同名技能。先把它改名或移走，再 bash install.sh"; issues=$((issues+1))
-    elif [[ -z "$miss" ]]; then ok "技能: ${PRIMARY_DIR}"; else err "${PRIMARY_DIR} 里缺: $(echo $miss)"; issues=$((issues+1)); fi
+    elif [[ -z "$miss" ]]; then ok "技能: ${PRIMARY_DIR}"; check_run "$PRIMARY_DIR" || issues=$((issues+1)); else err "${PRIMARY_DIR} 里缺: $(echo $miss)"; issues=$((issues+1)); fi
   else
     err "还没装: ${PRIMARY_DIR}（先 bash install.sh）"; issues=$((issues+1))
   fi

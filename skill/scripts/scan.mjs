@@ -36,7 +36,8 @@ async function eachLine(file, onLine) {
     }
     if (p < b.length) parts.push(Buffer.from(b.subarray(p)));
   };
-  if (file.endsWith('.zst')) {
+  if (file.endsWith('.zst') && globalThis.YEAR) globalThis.YEAR.inflate(file, feed); // 没有 Node，用自己写的解压
+  else if (file.endsWith('.zst')) {
     await pipeline(fs.createReadStream(file), zlib.createZstdDecompress(), async (chunks) => { for await (const b of chunks) feed(b); });
   } else {
     const fd = fs.openSync(file, 'r'), buf = Buffer.allocUnsafe(4 << 20);
@@ -90,8 +91,8 @@ function parser(r) {
 }
 // 后面靠固定字样快速挑行，只认紧凑写法：带空格的先改写成紧凑的；不是 {" 开头、} 结尾的，类型后面不是引号的，多半坏了，也解析一下好记数
 const compact = (parse) => (b, whole) => {
-  const end = b.length - (b[b.length - 1] === 13 ? 2 : 1), i = b.indexOf(58), k = b.indexOf('"type":');
-  if (b[0] !== 123 || b[1] !== 34 || b[end] !== 125 || b[i - 1] !== 34 || b[i + 1] === 32 || k < 0 || b[k + 7] !== 34) {
+  const end = b.length - (b.at(-1) === 13 ? 2 : 1), i = b.indexOf(58), k = b.indexOf('"type":');
+  if (b.at(0) !== 123 || b.at(1) !== 34 || b.at(end) !== 125 || i < 1 || b.at(i - 1) !== 34 || b.at(i + 1) === 32 || k < 0 || b.at(k + 7) !== 34) {
     if (b.every((x) => x === 32 || x === 13)) return null; // 空行不算坏
     const d = parse(b, whole); if (!d) return null;
     b = Buffer.from(JSON.stringify(d));
@@ -264,6 +265,7 @@ if (!isMainThread && workerData?.year2026) {
 }
 
 function readAll(jobs, log) {
+  if (globalThis.YEAR?.readAll) return globalThis.YEAR.readAll(jobs, log);
   const done = []; let next = 0, told = Date.now();
   const run = () => new Promise((ok) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { year2026: true } }); let now = null;
@@ -386,7 +388,7 @@ export async function scan(options = {}) {
     const k = r.tool === 'codex' ? (r.sid ? `${r.sid}|${r.start}` : nameOf(job)) : r, had = once.get(k), end = (x) => x.spans.at(-1)?.[1] || 0;
     if (!had || end(r) > end(had)) once.set(k, r);
   }
-  const name = (r) => r.tool + r.sid, files = [...once.values()].sort((a, b) => (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : (a.start || 0) - (b.start || 0))); // 线程先后不定，排好序，同样的记录才会得到同样的结果
+  const name = (r) => r.tool + r.sid, files = [...once.values()].sort((a, b) => (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : (a.start || 0) - (b.start || 0) || (a.file < b.file ? -1 : 1))); // 线程先后不定，排好序，同样的记录才会得到同样的结果
 
   const warnings = [], safe = guard(warnings, log);
   const talk = safe('说过的话', () => collectTalk(files, { claudeDirs, codexDirs, P, skipped }), () => ({ msgs: [], convs: [], keys: [], bad: 0 })), { msgs } = talk;
@@ -1052,8 +1054,8 @@ export function report({ data, work, empty, looked, dirs, lines, files, seconds,
   return [
     empty ? `${data.sources.skipped.length || data.sources.torn ? `没有读到 ${YEAR} 年的记录，但有的文件读不了，不一定是真的没有` : `没有找到 ${YEAR} 年的记录`}。看过：${looked.join('、')}` : `${c.tools.join('、')}｜${c.from} 到 ${cutoff}｜${c.summary.stats.map((x) => `${x[0]} ${x[1]}`).join('｜')}`,
     ...(dirs.length ? [`读的是这几个目录：${dirs.join('、')}`] : []),
-    ...warnings.map((w) => `提醒：${w}`), `读了 ${files} 个文件，用了 ${seconds} 秒，内存最多 ${memory} MB`, `材料在 ${work}${empty ? '' : `，digest.md 有 ${lines} 行`}`,
+    ...warnings.map((w) => `提醒：${w}`), `读了 ${files} 个文件，用了 ${seconds} 秒${memory ? `，内存最多 ${memory} MB` : ''}`, `材料在 ${work}${empty ? '' : `，digest.md 有 ${lines} 行`}`,
   ];
 }
 let direct = false; try { direct = isMainThread && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url; } catch { /* 不是直接跑的 */ }
-if (direct) main(process.argv.slice(2)).catch((e) => { console.error(e instanceof ScanError ? `失败：${e.message}` : `失败，脚本出错了：${e.stack || e}`); process.exitCode = e.exitCode || 1; });
+if (direct) await main(process.argv.slice(2)).catch((e) => { console.error(e instanceof ScanError ? `失败：${e.message}` : `失败，脚本出错了：${e.stack || e}`); process.exitCode = e.exitCode || 1; });
