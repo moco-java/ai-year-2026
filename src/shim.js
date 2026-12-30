@@ -1,4 +1,4 @@
-// 电脑上没有 Node 也能跑：用系统自带的脚本程序执行这里的几个 .mjs。
+// 电脑上没有 Node 也能跑：用系统自带的脚本程序执行 skill/scripts 里的四个 .mjs。它们和这里的代码由 pack.mjs 提前拼成一个 year.js，跑的时候不再现拼。
 // 业务逻辑只有 .mjs 那一份。这里只顶替它们用到的那一小部分 node:fs、node:path、Buffer……，真正读写文件的是 H（Mac 是 mac.js，Windows 是 run.ps1 加 win.html）。
 // 「字节串」：每个字符是一个字节（0～255）的字符串。
 (function (G) {
@@ -119,17 +119,6 @@
     return fs;
   }
 
-  // ---------- 载入 .mjs ----------
-  // 认得的写法就这几种：开头一行一个 import；export 写在 const / let / function / class 前面，一行一个名字；import.meta.url；import(……)
-  const NAME = /^export (?:async )?(?:const|let|function\*?|class) ([\w$]+)/gm;
-  function rewrite(src, file) {
-    const names = [...src.matchAll(NAME)].map((m) => m[1]), needs = [];
-    const body = src.replace(/^#!.*/, '').replace(/^import (?:([\w$]+)|(\{[^}]*\})) from '([^']+)';/gm, (_, one, some, from) => { if (from.startsWith('./')) needs.push(from); return `const ${one || some.replace(/ as /g, ': ')} = __use('${from}');`; })
-      .replace(/^export /gm, '').replace(/import\.meta\.url/g, '__url').replace(/\bimport\(/g, '__load(');
-    // 有的 const 在后面才定义，等整个文件跑完再取
-    return { needs, code: `return (async () => { 'use strict';${body}\nreturn { ${names.join(', ')} }; })();\n//# sourceURL=${file}` };
-  }
-
   // 命令行里的一次执行。返回退出码
   function engine(H, extra) {
     const win = H.platform === 'win32', path = paths(win, () => H.cwd), fs = files(H, path), stop = {}, loaded = new Map();
@@ -141,7 +130,7 @@
     };
     const href = (p) => ({ href: `file://${p}` }), fromURL = (u) => String(u.href ?? u).replace(/^file:\/\//, '');
     const node = {
-      'node:fs': fs, 'node:path': path, 'node:crypto': crypto, 'node:zlib': { createZstdDecompress() {} }, 'node:stream/promises': {}, 'node:child_process': {},
+      'node:fs': fs, 'node:path': path, 'node:crypto': crypto, 'node:zlib': { createZstdDecompress() {} }, 'node:stream/promises': {},
       'node:os': { homedir: () => H.home, tmpdir: () => H.tmp, cpus: () => Array(H.cpus || 1), totalmem: () => H.totalmem || 0, freemem: () => H.freemem || 0 },
       'node:url': { fileURLToPath: fromURL, pathToFileURL: href }, 'node:worker_threads': { isMainThread: true, ...extra.threads },
     };
@@ -149,9 +138,9 @@
     async function load(what) {
       const file = path.join(H.scripts, path.basename(fromURL(what)));
       if (!loaded.has(file)) loaded.set(file, (async () => {
-        const { needs, code } = rewrite(fs.readFileSync(file, 'utf8'), path.basename(file)), got = {};
-        for (const n of needs) got[n] = await load(n);
-        return new Function('__use', '__load', '__url', 'process', 'Buffer', 'console', 'URL', code)((n) => got[n] || node[n], load, href(file).href, process, Bin, { log: say(H.print), error: say(H.warn || H.print) }, URL);
+        const part = G.YEAR_PARTS[path.basename(file)], got = {};
+        for (const n of part.needs) got[n] = await load(n);
+        return part.run((n) => got[n] || node[n], load, href(file).href, process, Bin, { log: say(H.print), error: say(H.warn || H.print) }, URL);
       })());
       return loaded.get(file);
     }

@@ -1,4 +1,4 @@
-// Mac 上帮忙读对话记录的进程，跑在系统自带的 jsc 里。它算得快，但不会列文件夹、查文件信息，所以只管读。由 mac.js 叫起来：
+// Mac 上帮忙读对话记录的进程，跑在系统自带的 jsc 里。它算得快，但不会列文件夹、查文件信息，所以只管读。由 year.js 叫起来：
 //   jsc jsc.js -- <脚本目录> <放任务清单的临时目录>
 const utf8 = (s) => decodeURIComponent(escape(s)), [scripts, desk] = [...arguments].map(utf8); // 命令行参数给的是字节
 let open = {}, lost = false, used = 0;
@@ -15,6 +15,6 @@ const H = {
   },
   lost() { const x = lost; lost = false; return x; },
 };
-load(`${scripts}/zstd.js`); load(`${scripts}/shim.js`);
+load(`${scripts}/year.js`);
 workYear(H, nextOf(JSON.parse(utf8(H.read(`${desk}/list`, 0, 1 << 30))), readline, (k) => writeFile(`${desk}/${k}`, '')))
   .then((t) => print(`${t}\n${typeof MemoryFootprint === 'function' ? Math.round(MemoryFootprint().peak / 1048576) : 0}`), () => print('倒了'));

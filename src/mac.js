@@ -1,18 +1,17 @@
 // Mac 上真正读写文件的那一层，跑在系统自带的 osascript 里（JavaScript for Automation）。由 run.sh 叫起来：
-//   osascript -l JavaScript mac.js <脚本目录> <当前目录> scan|build ……
+//   osascript -l JavaScript year.js <脚本目录> <当前目录> scan|build ……（这一份拼在 year.js 的最后）
 // 每个方法做什么，见 shim.js 开头；「字节串」是每个字符一个字节的字符串
 ObjC.import('Foundation');
 ObjC.import('stdlib');
-ObjC.bindFunction('rename', ['int', ['char *', 'char *']]);
-ObjC.bindFunction('getuid', ['int', []]);
-ObjC.bindFunction('getppid', ['int', []]);
-ObjC.bindFunction('umask', ['int', ['int']]);
-ObjC.bindFunction('sigignore', ['int', ['int']]);
+ObjC.import('stdio'); // rename
+ObjC.import('unistd'); // getuid、getppid
+ObjC.import('sys/stat'); // umask
+ObjC.import('signal'); // sigignore
 
 (function () {
   'use strict';
   const fm = $.NSFileManager.defaultManager, info = $.NSProcessInfo.processInfo, js = ObjC.unwrap, LATIN1 = 5, UTF8 = 4;
-  const all = ObjC.deepUnwrap(info.arguments), [scripts, cwd, ...args] = all.slice(all.findIndex((x) => /(^|\/)mac\.js$/.test(x)) + 1);
+  const all = ObjC.deepUnwrap(info.arguments), [scripts, cwd, ...args] = all.slice(all.findIndex((x) => /(^|\/)year\.js$/.test(x)) + 1);
   const env = (k) => js(info.environment.objectForKey(k)) || undefined;
 
   // 系统给的错误号换成 .mjs 认得的那几个
@@ -110,7 +109,7 @@ ObjC.bindFunction('sigignore', ['int', ['int']]);
       const desk = H.mkdtemp(`${H.tmp}/year-2026-read-`), team = []; let next = 0, mb = 0; // 帮手读完第几份，就在这里放一个叫那个号的空文件
       try {
         H.write(`${desk}/list`, unescape(encodeURIComponent(JSON.stringify(lots))), 0o600, 'w'); // 只有文件的位置和大小，没有里面的话
-        for (let i = 0; i < Math.min(count, lots.length); i++) { const pipe = $.NSPipe.pipe; team.push({ ...(fast ? task(JSC, [`${scripts}/jsc.js`, '--', scripts, desk], pipe) : task('/usr/bin/osascript', ['-l', 'JavaScript', `${scripts}/mac.js`, scripts, cwd, '--read', desk], pipe)), to: pipe.fileHandleForWriting, on: [] }); }
+        for (let i = 0; i < Math.min(count, lots.length); i++) { const pipe = $.NSPipe.pipe; team.push({ ...(fast ? task(JSC, [`${scripts}/jsc.js`, '--', scripts, desk], pipe) : task('/usr/bin/osascript', ['-l', 'JavaScript', `${scripts}/year.js`, scripts, cwd, '--read', desk], pipe)), to: pipe.fileHandleForWriting, on: [] }); }
         for (;;) {
           const ready = new Set(ObjC.deepUnwrap(fm.contentsOfDirectoryAtPathError(desk, null))), here = team.filter((w) => w.t.isRunning);
           for (const w of here) w.on = w.on.filter((k) => !ready.has(`${k}`));
@@ -134,9 +133,7 @@ ObjC.bindFunction('sigignore', ['int', ['int']]);
     return done;
   };
 
-  const load = (name) => (0, eval)(`${js($.NSString.stringWithContentsOfFileEncodingError(`${scripts}/${name}`, UTF8, null))}\n//# sourceURL=${name}`);
   const end = (code) => $.exit(code);
-  load('zstd.js'); load('shim.js');
   if (args[0] === '--read') {
     const from = $.NSFileHandle.fileHandleWithStandardInput; let got = '';
     const line = () => { let i; while ((i = got.indexOf('\n')) < 0) { const d = from.availableData; if (!Number(d.length)) return ''; got += text(d, UTF8); } const l = got.slice(0, i); got = got.slice(i + 1); return l; };

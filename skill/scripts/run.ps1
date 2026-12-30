@@ -374,7 +374,7 @@ public class YearHost : IDisposable {
     readonly TcpListener listener=new TcpListener(IPAddress.Loopback,0);
     readonly List<TcpClient> clients=new List<TcpClient>();
     readonly Stopwatch idle=new Stopwatch();
-    const string Policy="Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'\r\n";
+    const string Policy="Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'\r\n";
     static void Reply(Stream stream,string status,string mime,byte[] data,int n) {
         byte[] header=Encoding.ASCII.GetBytes("HTTP/1.1 "+status+"\r\nContent-Type: "+mime+
             "\r\nContent-Length: "+n+"\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\n"+Policy+"\r\n");

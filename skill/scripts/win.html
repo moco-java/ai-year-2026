@@ -5,10 +5,10 @@
 <script>
 'use strict';
 // 启动地址的片段不会随 HTTP 请求发出，取出口令后马上清掉。
-const key = location.hash.slice(1), origin = location.origin;
+const key = location.hash.slice(1);
 history.replaceState(null, '', '/');
 
-// 只有在 Worker 里，同步请求才能直接拿到原始字节。
+// 只有在 Worker 里，同步请求才能直接拿到原始字节，所以活都在那里干。Worker 的代码是技能里的 year.js 加上这个 main，地址和口令用消息递进去。
 function main(base, key, child) {
   const utf8 = new TextDecoder(), chunk = 4 << 20;
   const fail = (message, code = 'EIO') => Object.assign(new Error(message), { code });
@@ -52,12 +52,7 @@ function main(base, key, child) {
     const H = Object.assign(call('init', []), { read, write, chmod() {}, env: name => call('env', [name]) ?? undefined });
     for (const name of ['stat', 'list', 'mkdir', 'rename', 'remove', 'copy', 'real', 'mkdtemp', 'print', 'open'])
       H[name] = (...args) => call(name, args);
-    for (const name of ['zstd.js', 'shim.js']) {
-      const file = H.scripts + '\\' + name;
-      const bytes = call('read', [file, 0, chunk]);
-      (0, eval)(utf8.decode(bytes) + '\n//# sourceURL=' + name);
-    }
-    // 子线程复用 shim 的扫描入口。分批交回结果，避免把全年的记录攒成一个字符串。
+    // 子线程复用 year.js 的扫描入口。分批交回结果，避免把全年的记录攒成一个字符串。
     if (child) {
       self.onmessage = async ({ data: batch }) => {
         let i = 0;
@@ -71,14 +66,13 @@ function main(base, key, child) {
     H.readAll = async (jobs, log, thaw) => {
       const room = Math.floor(Math.max(H.freemem, H.totalmem / 4) / (300 << 20));
       const n = Math.min(jobs.length, 6, Math.max(1, H.cpus - 2), Math.max(1, room));
-      const source = '(' + main + ')(' + JSON.stringify(base) + ',"' + key + '",true)';
-      const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
       let next = 0, told = Date.now();
       const done = [], workers = [];
       const start = () => new Promise((resolve, reject) => {
         if (next === jobs.length) return resolve();
-        const w = new Worker(url);
+        const w = new Worker(self.location.href); // 和自己同一份代码
         workers.push(w);
+        w.postMessage({ base, key, child: true });
         let batch;
         function feed() {
           if (next === jobs.length) return resolve();
@@ -103,7 +97,7 @@ function main(base, key, child) {
         feed();
       });
       try { await Promise.all(Array.from({ length: n }, start)); return done; }
-      finally { for (const w of workers) w.terminate(); URL.revokeObjectURL(url); }
+      finally { for (const w of workers) w.terminate(); }
     };
     return runYear(H);
   }
@@ -113,8 +107,16 @@ function main(base, key, child) {
     return 1;
   }).then(code => call('exit', [code]));
 }
-if (/^[0-9a-f]{64}$/.test(key)) {
-  const source = '(' + main + ')(' + JSON.stringify(origin) + ',"' + key + '")';
-  const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+let worker;
+async function start() {
+  const post = (name, args) => fetch('/' + name, { method: 'POST', headers: { 'X-Year-Key': key }, body: new Blob([JSON.stringify(args) + '\n'], { type: 'application/octet-stream' }) });
+  try {
+    const { scripts } = await (await post('init', [])).json(), code = await post('read', [scripts + '\\year.js', 0, 4 << 20]);
+    if (!code.ok) throw new Error('技能里的 year.js 读不了，重新安装一次这个技能');
+    const go = '\nself.onmessage = ({ data }) => { self.onmessage = null; (' + main + ')(data.base, data.key, data.child); };';
+    worker = new Worker(URL.createObjectURL(new Blob([await code.blob(), go], { type: 'text/javascript' })));
+    worker.postMessage({ base: location.origin, key });
+  } catch (e) { await post('print', ['运行失败：' + (e.message || e) + '\n']); await post('exit', [1]); }
 }
+if (/^[0-9a-f]{64}$/.test(key)) start();
 </script>

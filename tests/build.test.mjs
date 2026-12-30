@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { validate, repair, clean, cleanCand, compose, toJS, width, openers, ORDER } from '../skill/scripts/build.mjs';
+import { validate, repair, clean, cleanCand, compose, toJS, width, ORDER } from '../skill/scripts/build.mjs';
 import { idOf } from '../skill/scripts/rules.mjs';
 
 const SCRIPTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skill', 'scripts');
@@ -520,13 +520,6 @@ test('总结图里坏掉的那几项去掉，不带进页面', () => {
   const { summary } = pages(m, good); assert.deepEqual(summary.stats, [['90', '天', '和 AI 聊过']]); assert.deepEqual(summary.best, []); assert.ok(!('instead' in summary)); assert.equal(summary.cost, '');
   Object.assign(m.data.content.summary, { stats: Array(4).fill(['90', '天', 'x']), best: Array(5).fill(['a', 'b', 'c']), instead: ['a', 'b', 'c'], cost: '约 2830 元' }); const s = pages(m, good).summary; assert.deepEqual([s.stats.length, s.best.length, s.instead, s.cost], [3, 4, ['a', 'b', 'c'], '约 2830 元']);
 });
-test('打开方式：三种系统都有，路径单独传，不拼进命令', () => {
-  const f = 'C:\\Users\\a b&c\\2026-ai-report\\flow.html';
-  assert.deepEqual(openers(f, 'win32'), [['rundll32.exe', ['url.dll,FileProtocolHandler', f]]]);
-  assert.deepEqual(openers('/x y.html', 'darwin', '/Applications/B.app'), [['open', ['-a', '/Applications/B.app', '/x y.html']], ['open', ['/x y.html']]]);
-  assert.deepEqual(openers('/x', 'linux')[0], ['xdg-open', ['/x']]);
-});
-
 // ---------- 从命令行走一遍：脚本复制到临时目录，配一份假模板 ----------
 const SKILL = path.join(TMP, 'skill');
 fs.cpSync(SCRIPTS, path.join(SKILL, 'scripts'), { recursive: true });
@@ -685,23 +678,8 @@ test('新网页换上了，用户的文件搬不过来：旧文件夹整个留�
 test('采集时的提醒跟着打印出来', () => {
   const m = clone(base); m.data.warnings = ['3 个文件读不了，数字可能偏少']; assert.match(room(m).run().text, /提醒：3 个文件读不了/);
 });
-test('打开浏览器：用替身验证，打不开也算做好了', { skip: process.platform === 'win32' }, () => {
-  const bin = fs.mkdtempSync(path.join(TMP, 'bin-')), rec = path.join(bin, 'rec');
-  const fake = (code) => { for (const n of ['open', 'xdg-open', 'gio', 'wslview', 'osascript']) fs.writeFileSync(path.join(bin, n), `#!/bin/sh\n${n === 'osascript' ? 'exit 1' : `printf '%s\\n' "$@" >> '${rec}'; exit ${code}`}\n`, { mode: 0o755 }); };
-  fake(0); const r = room(), x = r.run([], { PATH: bin }); assert.equal(x.code, 0, x.text); assert.match(x.text, /已经用浏览器打开/); assert.equal(fs.readFileSync(rec, 'utf8').trim(), x.last);
-  fake(1); const y = r.run([], { PATH: bin }); assert.equal(y.code, 0); assert.match(y.text, /没能自动打开/); assert.equal(y.last, x.last);
-  fs.rmSync(rec); fake(0); r.put('story.json', { ...good, wish: '' }); assert.equal(r.run([], { PATH: bin }).code, 4); assert.ok(!fs.existsSync(rec), '校验没过不能打开旧网页');
-});
-test('打开浏览器：打不开就换下一个，打开了就停', { skip: process.platform === 'win32' }, () => {
-  const APP = '/Applications/My Browser.app', page = (r) => path.join(r.out, 'flow.html');
-  for (const [name, platform, has, works, app, want] of [
-    ['macOS 默认浏览器打得开', 'darwin', OPENERS, 'open -a', APP, (f) => ['osascript', `open|-a|${APP}|${f}`]], ['macOS 默认浏览器打不开，换普通的 open', 'darwin', OPENERS, 'open', APP, (f) => ['osascript', `open|-a|${APP}|${f}`, `open|${f}`]], ['macOS 问不出默认浏览器', 'darwin', OPENERS, 'open', '', (f) => ['osascript', `open|${f}`]],
-    ['Linux 第一个就打得开', 'linux', OPENERS, 'xdg-open,gio,wslview', '', (f) => [`xdg-open|${f}`]], ['Linux 没装 xdg-open', 'linux', ['gio', 'wslview', 'osascript'], 'gio,wslview', '', (f) => [`gio|open|${f}`]], ['WSL', 'linux', OPENERS, 'wslview', '', (f) => [`xdg-open|${f}`, `gio|open|${f}`, `wslview|${f}`]],
-    ['macOS 全都打不开', 'darwin', OPENERS, '', APP, (f) => ['osascript', `open|-a|${APP}|${f}`, `open|${f}`]], ['Linux 全都打不开', 'linux', OPENERS, '', '', (f) => [`xdg-open|${f}`, `gio|open|${f}`, `wslview|${f}`]], ['一个打开命令都没有', 'linux', [], '', '', () => []],
-  ]) {
-    const r = room(), x = r.run([], { ...ON(platform), PATH: bin(has), WORKS: works, BROWSER_APP: app }); assert.equal(x.code, 0, `${name}：${x.text}`); assert.equal(x.last, page(r), name); assert.ok(fs.existsSync(x.last)); assert.deepEqual(x.opened, want(page(r)), name);
-    assert.match(x.text, works ? /已经用浏览器打开/ : /没能自动打开浏览器，请双击/, name);
-  }
+test('用 Node 跑时不去启动别的程序：网页照样做好，说清要自己打开', { skip: process.platform === 'win32' }, () => {
+  for (const platform of ['linux', 'darwin']) { const r = room(), x = r.run([], { ...ON(platform), PATH: bin(OPENERS), WORKS: OPENERS.join() }); assert.equal(x.code, 0, x.text); assert.equal(x.last, path.join(r.out, 'flow.html')); assert.ok(fs.existsSync(x.last)); assert.deepEqual(x.opened.filter(Boolean), []); assert.match(x.text, /没能自动打开浏览器，请双击/); }
 });
 test('说了 --no-open：正常做、--final、--plain 都不打开，也不去问默认浏览器', () => {
   const r = room(); for (const f of [[], ['--final'], ['--plain']]) { const x = r.run(['--no-open', ...f], { WORKS: 'open,open -a,xdg-open' }); assert.equal(x.code, 0, x.text); assert.deepEqual(x.opened, []); assert.doesNotMatch(x.text, /浏览器/); }

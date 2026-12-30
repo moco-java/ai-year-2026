@@ -18,7 +18,7 @@ P="${TMP}/pkg"
 mkdir -p "${P}/skill/scripts" "${P}/skill/assets"
 cp "${PKG}/install.sh" "$P/"
 cp "${PKG}/skill/SKILL.md" "${P}/skill/"
-for f in run.mjs scan.mjs rules.mjs build.mjs shim.js zstd.js mac.js jsc.js run.ps1 win.html; do echo x > "${P}/skill/scripts/${f}"; done
+for f in run.mjs scan.mjs rules.mjs build.mjs year.js jsc.js run.ps1 win.html; do echo x > "${P}/skill/scripts/${f}"; done
 # 占位的入口：和真的一样，参数不认识就打印用法、退出码 2
 usage_sh() { printf '#!/bin/bash\necho "用法：scan [--claude-dir 目录]" >&2\nexit 2\n'; }
 usage_sh > "${P}/skill/scripts/run.sh"

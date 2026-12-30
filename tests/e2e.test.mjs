@@ -172,11 +172,18 @@ test('材料和网页只有自己能打开', { skip: !POSIX }, () => {
   for (const d of [pc.work, pc.report]) assert.equal(fs.statSync(d).mode & 0o077, 0, `${d} 别人也能进`); for (const f of tree(pc.work).filter((x) => !x.endsWith('story.json'))) assert.equal(fs.statSync(f).mode & 0o077, 0, `${f} 别人也能读`);
 });
 
-test('脚本不联网：没有一处用到网络模块；能起别的程序的只有打开浏览器那一处', () => {
+test('脚本不联网；能起的别的程序就那几个', () => {
   const src = (f) => fs.readFileSync(path.join(SCRIPTS, f), 'utf8'), WIN = ['run.ps1', 'win.html']; // Windows 那两个文件在本机两头通信，另外看
-  for (const f of fs.readdirSync(SCRIPTS).filter((x) => !WIN.includes(x))) { const t = src(f); assert.doesNotMatch(t, /from '(node:)?(https?|http2|net|tls|dgram|dns)'|\bfetch\(|XMLHttpRequest|new WebSocket|NSURLSession|dataWithContentsOfURL/, f); if (f !== 'build.mjs') assert.doesNotMatch(t.replace("'node:child_process': {}", ''), /child_process/, f); }
-  assert.deepEqual([...new Set([...src('mac.js').matchAll(/\btask\(('[^']+'|\w+)/g)].map((m) => m[1]))].sort(), ["'/bin/ps'", "'/usr/bin/env'", "'/usr/bin/osascript'", 'JSC', 'cmd'], 'Mac 上只起这几个：查内存、打开浏览器、帮忙读文件');
+  for (const f of fs.readdirSync(SCRIPTS).filter((x) => !WIN.includes(x))) assert.doesNotMatch(src(f), /from '(node:)?(https?|http2|net|tls|dgram|dns)'|\bfetch\(|XMLHttpRequest|new WebSocket|NSURLSession|dataWithContentsOfURL/, f);
+  assert.deepEqual([...new Set([...src('year.js').matchAll(/\btask\(('[^']+'|\w+)/g)].map((m) => m[1]))].sort(), ["'/bin/ps'", "'/usr/bin/env'", "'/usr/bin/osascript'", 'JSC', 'cmd'], 'Mac 上只起这几个：查内存、打开浏览器、帮忙读文件');
   for (const f of WIN) assert.doesNotMatch(src(f).replace(/https?:\/\/(127\.0\.0\.1|www\.microsoft\.com)/g, ''), /https?:\/\/[\w$]|Invoke-WebRequest|Net\.WebClient|DownloadFile|DownloadString|0\.0\.0\.0|IPAddress\]::Any\b/i, f);
+});
+// 有的技能平台上架前会机器扫一遍，这几样有一处就不让过。真的不该有，也顺手挡住看着像的
+const RISKY = [[/Function\s*\(/, '拼出来再执行的代码'], [/\beval\b/, '拼出来再执行的代码'], [/unsafe-eval|importScripts/, '拼出来再执行的代码'], [/child_process|(^|[^.\w])exec\s*\(/m, '执行外部命令'], [/(A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}/, '像 AWS 密钥（图片编码里也可能碰巧出现，无损重存一次就没了）'], [/:\/\/[^\s/:@"'`]+:[^\s@/"'`]+@/, '带密码的地址']];
+test('技能里没有拼出来再执行的代码、外部命令和像密钥的东西', () => {
+  for (const [bad, i] of [['new Function("x")', 0], ['(0, eval)(x)', 1], ["import { spawn } from 'node:child_process'", 3], [' exec(t)', 3], [`AKIA${'A'.repeat(16)}`, 4], [`mysql://a:${'b'}@c`, 5]]) assert.match(bad, RISKY[i][0]);
+  const root = path.resolve(SCRIPTS, '..'), files = fs.readdirSync(root, { recursive: true }).filter((x) => /\.(m?js|html|sh|ps1|md|svg)$/.test(x)); assert.ok(files.length > 15);
+  for (const f of files) for (const [re, what] of RISKY) { const m = re.exec(fs.readFileSync(path.join(root, f), 'utf8')); assert.ok(!m, `${f}：${what} ${m?.[0].slice(0, 12)}`); }
 });
 
 // ---------- 说了不放的，绕一圈也不能回来 ----------

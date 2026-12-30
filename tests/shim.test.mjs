@@ -1,4 +1,4 @@
-// 不用 Node 的那条路：shim.js、zstd.js 和真的 Node 对拍；Mac 上再把 run.sh 整条走一遍，和 node run.mjs 的结果逐字节比。都是虚构数据
+// 不用 Node 的那条路：src/ 里的 shim.js、zstd.js 和真的 Node 对拍；Mac 上再把 run.sh 整条走一遍，和 node run.mjs 的结果逐字节比。都是虚构数据
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,20 +8,21 @@ import vm from 'node:vm';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { pack, rewrite, PARTS } from '../src/pack.mjs';
 
-const SCRIPTS = path.resolve(import.meta.dirname, '../skill/scripts'), TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'year 顶替-')));
+const SCRIPTS = path.resolve(import.meta.dirname, '../skill/scripts'), SRC = path.resolve(import.meta.dirname, '../src'), TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'year 顶替-')));
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
-const src = (f) => fs.readFileSync(path.join(SCRIPTS, f), 'utf8');
+const src = (f, dir = SCRIPTS) => fs.readFileSync(path.join(dir, f), 'utf8');
 // 在一个什么都没有的环境里跑，和系统自带的脚本程序一样；里面的几个函数从结尾处递出来
 const box = vm.createContext({}), PEEK = 'G.runYear = async (H) => {';
-assert.equal(src('shim.js').split(PEEK).length, 2); vm.runInContext(src('zstd.js'), box);
-vm.runInContext(src('shim.js').replace(PEEK, `G.peek = { rewrite, digest, paths, toBytes, toText, freeze: (r) => freeze(r), thaw: (t) => thaw(t) };\n${PEEK}`), box);
+assert.equal(src('shim.js', SRC).split(PEEK).length, 2); vm.runInContext(src('zstd.js', SRC), box);
+vm.runInContext(src('shim.js', SRC).replace(PEEK, `G.peek = { digest, paths, toBytes, toText, freeze: (r) => freeze(r), thaw: (t) => thaw(t) };\n${PEEK}`), box);
 const T = box.peek; let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; }, raw = (n) => Buffer.from(Array.from({ length: n }, () => rnd(256)));
 const same = (a, b, what) => { if (a !== b) assert.equal(a, b, what); }; // 比几十万次，assert 太慢
 
+test('year.js 是最新的：改了 .mjs 或 src/，要执行一次 node src/pack.mjs', () => assert.ok(src('year.js') === pack()));
 test('几个 .mjs 互相要的名字，不用 Node 时也都给得出来', () => {
-  const all = ['rules', 'build', 'scan', 'run'], gives = Object.fromEntries(all.map((f) => { const { code } = T.rewrite(src(`${f}.mjs`), f); assert.doesNotMatch(code, /^(import|export) /m, `${f}.mjs 里有认不得的写法`); return [f, code.slice(code.lastIndexOf('\nreturn { ') + 10, code.lastIndexOf(' }; })();')).split(', ')]; }));
+  const all = PARTS.map((f) => f.slice(0, -4)), gives = Object.fromEntries(all.map((f) => { const { names, body } = rewrite(src(`${f}.mjs`)); assert.doesNotMatch(body, /^(import|export) /m, `${f}.mjs 里有认不得的写法`); return [f, names]; }));
   let n = 0; for (const f of all) for (const m of src(`${f}.mjs`).matchAll(/^import \{([^}]*)\} from '\.\/(\w+)\.mjs'|const \{([^}]*)\} = await import\('\.\/(\w+)\.mjs'\)/gm)) for (const x of (m[1] || m[3]).split(',')) { n++; assert.ok(gives[m[2] || m[4]].includes(x.trim().split(/ as |:/)[0].trim()), `${f}.mjs 要 ${x}`); }
   assert.ok(n > 40);
 });
@@ -75,6 +76,14 @@ const broken = (name, edit) => { const d = path.join(TMP, name); fs.cpSync(SCRIP
 test('快的那个帮手一上来就倒、读到一半倒、说谎，都换 osascript 补上，结果不变', { skip: !MAC }, () => {
   const h = home('换帮手');
   for (const [k, code] of [['一上来就倒', 'throw new Error("x")'], ['什么都不交', 'print("")'], ['读到一半倒', src('jsc.js').replace('  read(p, start, n) {', '  read(p, start, n) {\n    if (/0000001[0-9]\\.jsonl/.test(p)) quit(3);')]].entries()) both(h, broken(`坏 ${k}`, (d) => fs.writeFileSync(path.join(d, 'jsc.js'), code[1])), k);
+});
+test('做好后用默认浏览器打开；打不开再试一次普通的打开；还是不行就请人双击', { skip: !MAC }, () => {
+  const h = home('打开', { files: 2 }), bin = path.join(TMP, '假 open'), rec = path.join(bin, '记录'), w = path.join(h, 'w'); fs.mkdirSync(bin); fs.writeFileSync(path.join(bin, 'open'), `#!/bin/sh\nprintf '%s|' "$@" >> "${rec}"; echo >> "${rec}"; case "$OK,$1" in 2,*|1,/*) exit 0;; esac; exit 1\n`, { mode: 0o755 });
+  assert.equal(go(SCRIPTS, 'mac', h, 'scan', '--work', w).code, 0);
+  for (const [ok, times] of [['2', 1], ['1', 2], ['0', 2]]) {
+    fs.rmSync(rec, { force: true }); const r = spawnSync('/bin/bash', [path.join(SCRIPTS, 'run.sh'), 'build', '--plain', '--work', w, '--out', path.join(h, 'o')], { encoding: 'utf8', cwd: TMP, env: { ...env, HOME: h, TMPDIR: TMP, OK: ok, PATH: `${bin}:/usr/bin:/bin` } }), page = path.join(h, 'o', 'flow.html');
+    assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, ok === '0' ? /没能自动打开浏览器，请双击/ : /已经用浏览器打开/); const seen = fs.readFileSync(rec, 'utf8').trim().split('\n'); assert.equal(seen.length, times); assert.match(seen[0], /^-a\|\/.+\.app\|/); assert.ok(seen.every((x) => x.endsWith(`${page}|`)));
+  }
 });
 test('主进程被停掉，帮手几秒内也都停，不会在后台一直占着', { skip: !MAC }, async () => {
   const h = home('半路停', { files: 2 }), big = path.join(h, '.codex/sessions/2026/03/01/rollout-big.jsonl'), row = `${JSON.stringify({ timestamp: at(1), type: 'event_msg', payload: { type: 'user_message', message: '这一句很普通 '.repeat(20) } })}\n`;

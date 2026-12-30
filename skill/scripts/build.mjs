@@ -1,7 +1,6 @@
 // 校验 AI 写的 story.json，和采集结果合成 content.js，连同页面模板一起放进输出目录，再用浏览器打开。
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SENSITIVE, HOME_JOB, MONEY, KIN, OTHERS, TOOLS, BANNED, mask, calls, core, hasWord, idOf } from './rules.mjs';
 
@@ -403,23 +402,6 @@ function place(js, outs, assets) {
   throw other(`找不到能写的文件夹：${errors.join('；')}。请允许写其中一个，或用 --out 指定`);
 }
 
-// ---------- 打开 ----------
-// macOS 上 .html 常被改成用编辑器打开，所以先问系统默认浏览器是哪个
-function macBrowser() {
-  try { return execFileSync('osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString("https://example.com")).path.js'], { timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8' }).trim(); } catch { return ''; }
-}
-export function openers(file, platform = process.platform, browser = platform === 'darwin' ? macBrowser() : '') {
-  if (platform === 'darwin') return [...(browser ? [['open', ['-a', browser, file]]] : []), ['open', [file]]];
-  if (platform === 'win32') return [['rundll32.exe', ['url.dll,FileProtocolHandler', file]]]; // 不经过 cmd，路径里有空格、& 也没事
-  return [['xdg-open', [file]], ['gio', ['open', file]], ['wslview', [file]]];
-}
-const launch = ([cmd, args]) => new Promise((done) => {
-  const p = spawn(cmd, args, { stdio: 'ignore', detached: true }), t = setTimeout(() => done(true), 6000); // 有的浏览器在前台跑，不退出就是已经打开
-  const end = (ok) => { clearTimeout(t); done(ok); };
-  p.on('error', () => end(false)); p.on('exit', (code) => end(code === 0)); p.unref();
-});
-async function openPage(file) { if (globalThis.YEAR) return globalThis.YEAR.open(file); for (const x of openers(file)) if (await launch(x)) return true; return false; }
-
 // ---------- 入口 ----------
 function read(file) { // 分得清「没有」和「坏了」
   let t; try { t = fs.readFileSync(file, 'utf8'); } catch (x) { return { gone: x.code === 'ENOENT', error: x.message }; }
@@ -449,7 +431,7 @@ export async function build({ work, outs, plain = false, final = false, open = t
   if (lost.length) log(`${story ? 'story.json 里不合格的已经丢掉' : 'story.json 没法用，这一份只有数字'}：\n${lost.map((l) => `- ${l}`).join('\n')}`);
   const broken = Object.entries(why).filter(([, w]) => w.startsWith('数据不对')).map(([p]) => NAME[p]);
   for (const w of [...data.warnings, broken.length ? `${broken.join('、')}的数据不对，没有放` : '', ...notes].filter(Boolean)) log(`提醒：${w}`);
-  if (open) log(await openPage(file) ? '已经用浏览器打开' : '没能自动打开浏览器，请双击打开下面这个文件');
+  if (open) log(globalThis.YEAR?.open(file) ? '已经用浏览器打开' : '没能自动打开浏览器，请双击打开下面这个文件'); // 用 Node 跑时不去启动别的程序，由 AI 按 SKILL.md 打开
   log(file);
   return { file, content };
 }

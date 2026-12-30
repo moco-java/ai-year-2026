@@ -17,7 +17,7 @@ const HOME = 'C:\\Users\\某 人', here = (p) => path.join(TMP, 'disk', p.replac
 test('run.ps1 开头有 BOM，不然 Windows 自带的 PowerShell 会把中文读成乱码', () => assert.equal(fs.readFileSync(path.join(ROOT, 'scripts/run.ps1')).subarray(0, 3).toString('hex'), 'efbbbf'));
 
 async function run(args) {
-  const key = crypto.randomBytes(32).toString('hex'), page = fs.readFileSync(path.join(ROOT, 'scripts/win.html')), out = []; let host = '', finish; const code = new Promise((r) => { finish = r; });
+  const key = crypto.randomBytes(32).toString('hex'), page = fs.readFileSync(path.join(ROOT, 'scripts/win.html')), policy = /const string Policy="Content-Security-Policy: (.+?)\\r\\n"/.exec(fs.readFileSync(path.join(ROOT, 'scripts/run.ps1'), 'utf8'))[1], out = []; let host = '', finish; const code = new Promise((r) => { finish = r; });
   const kind = (s) => (s.isSymbolicLink() ? 'link' : s.isDirectory() ? 'dir' : 'file');
   const ops = {
     init: () => ({ platform: 'win32', home: HOME, tmp: 'C:\\Temp', cwd: 'D:\\别的 目录', scripts: 'C:\\技能\\2026\\scripts', args, cpus: 6, totalmem: 2 ** 34, freemem: 2 ** 33, uid: null }),
@@ -29,9 +29,9 @@ async function run(args) {
     rename: (a, b) => { fs.renameSync(here(a), here(b)); return null; }, remove: (p) => { fs.rmSync(here(p), { recursive: true, force: true }); return null; }, copy: (a, b) => { fs.copyFileSync(here(a), here(b)); return null; },
   };
   const server = http.createServer(async (req, res) => {
-    const say = (status, x, mime = 'application/json') => { const b = Buffer.isBuffer(x) ? x : Buffer.from(JSON.stringify(x)); res.writeHead(status, { 'Content-Type': mime, 'Content-Length': b.length }); res.end(b); };
+    const say = (status, x, mime = 'application/json') => { const b = Buffer.isBuffer(x) ? x : Buffer.from(JSON.stringify(x)); res.writeHead(status, { 'Content-Type': mime, 'Content-Length': b.length, 'Content-Security-Policy': policy, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); res.end(b); };
     if (req.method === 'GET') return say(200, page, 'text/html; charset=utf-8');
-    if (req.headers['x-year-key'] !== key) return say(403, null);
+    if (req.headers['x-year-key'] !== key || req.headers.origin !== `http://${host}` || req.headers['sec-fetch-site'] !== 'same-origin' || !req.headers['content-length'] || req.headers['transfer-encoding']) return say(403, null); // 和 run.ps1 一样严
     const all = []; for await (const x of req) all.push(x); const b = Buffer.concat(all), cut = b.indexOf(10);
     try { say(200, ops[req.url.slice(1)](...JSON.parse(b.subarray(0, cut).toString()), b.subarray(cut + 1))); } catch (e) { say(400, { code: e.code || 'EIO', message: e.message }); }
   });

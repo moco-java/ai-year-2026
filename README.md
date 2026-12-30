@@ -112,7 +112,9 @@ Linux：把 Mac 那两条开头的 `bash` 换成 `node`，`run.sh` 换成 `run.m
 ## 改这个包
 
 - `skill/SKILL.md` 是给 AI 看的步骤；`skill/scripts/` 负责统计、校验、生成；`skill/assets/` 是五种风格的页面，不含任何人的内容。
-- 统计和生成的逻辑只有一份，在 `skill/scripts/` 的四个 `.mjs` 里。不用 Node 也能跑，靠的是外面包的一层：`shim.js` 顶替 Node 自带的那些功能，`zstd.js` 解压 Codex 的旧记录；Mac 从 `run.sh` 进、用 `mac.js` 读写文件、`jsc.js` 帮着读对话记录，Windows 从 `run.ps1` 进、用 `win.html`。`.mjs` 里用到了新的 Node 功能，`shim.js` 也要跟着补。
+- 统计和生成的逻辑只有一份，在 `skill/scripts/` 的四个 `.mjs` 里。Linux 用 Node 直接跑它们；Mac 和 Windows 跑的是 `year.js`，由 `src/pack.mjs` 把它们和 `src/` 里的三个文件拼成：`shim.js` 顶替 Node 自带的那些功能，`zstd.js` 解压 Codex 的旧记录，`mac.js` 在 Mac 上读写文件。**改了 `.mjs` 或 `src/`，都要执行一次 `node src/pack.mjs`**，忘了的话测试会报错；`.mjs` 里用到了新的 Node 功能，`shim.js` 也要跟着补。
+- Mac 从 `run.sh` 进，`jsc.js` 帮着读对话记录；Windows 从 `run.ps1` 进，用 `win.html`。
+- 脚本会启动的别的程序只有这些：Mac 上是系统自带的 `osascript`、`jsc`、`ps`、`open`，Windows 上是 Edge 或 Chrome。没有运行时拼出来再执行的代码，有测试守着。
 - frontmatter 里的 `name: "2026"` 要留着引号，不然会被当成数字。
 - `skill/` 里不要放软链接，有的安装工具不收。
 - 仓库里只放虚构的例子，不放任何人的真实记录。

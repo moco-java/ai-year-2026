@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 // 两个词挨着，中间常会凑出一个不相干的词：整体｜检查 里的「体检」、部分｜手机 里的「分手」。命中的那几个字从别的词中间切出来的，不算
 const cutter = new Intl.Segmenter('zh', { granularity: 'word' });
 const whole = (re) => {
-  const all = new RegExp(re.source, `${re.flags}g`), exec = (t) => {
+  const all = new RegExp(re.source, `${re.flags}g`), find = (t) => {
     if (!re.test(t)) return null;
     const seg = cutter.segment(t); all.lastIndex = 0;
     for (let m; (m = all.exec(t)); all.lastIndex = m.index + 1) {
@@ -13,7 +13,7 @@ const whole = (re) => {
     }
     return null;
   };
-  return { exec, test: (t) => exec(t) !== null };
+  return { exec: find, test: (t) => find(t) !== null };
 };
 
 // ---------- 私事 ----------
@@ -210,7 +210,7 @@ const SECRETS = [
   // 单说一个 key 的很多，后面那串里数字和字母来回换才算
   /(?<![A-Za-z-])key\s*(?:[:：=]{1,2}>?|[是为][:：]?|\bis\b)?\s*(?<v>(?=[\w.-]*\d[\w.-]*[A-Za-z][\w.-]*\d)[\w.-]{10,})/gi,
   /\bcurl\b[^\n]{0,400}?\s(?:-b|--cookie)[\s=]*["']?(?<v>[\w.-]+=[^\s;"'`]*(?:;\s*[\w.-]+=?[^\s;"'`]*)*)/g,
-  // 命令行里的写法：--api-key xxx、mysql -uroot -pxxx、curl -u 名字:xxx、mysql://名字:xxx@…
+  // 命令行里的写法：--api-key xxx、mysql -uroot -pxxx、curl -u 名字:xxx；下一条是写在数据库地址里的
   new RegExp(String.raw`(?<![\w-])--?(?:\w+-)*(?:${KEY}|token|password|passwd|pwd|secret)\s+(?!-)${V}`, 'gi'),
   new RegExp(String.raw`\b(?:(?:mysql\w*|mariadb\w*|mongo\w*|sshpass|login)\b[^\n]{0,200}?\s-p|redis-cli\b[^\n]{0,200}?\s-a|curl\b[^\n]{0,200}?\s(?:-u|--user)\s*["']?[^\s:"']+:)\s*(?!-)${V}`, 'g'),
   /:\/\/[^\s:@/]*:(?<v>[^\s@/]+)(?=@)/g,

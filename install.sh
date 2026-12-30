@@ -20,7 +20,7 @@ PRIMARY_DIR="${HOME}/.agents/skills/${SKILL_NAME}"
 REQUIRED=(
   SKILL.md
   scripts/run.mjs scripts/scan.mjs scripts/rules.mjs scripts/build.mjs
-  scripts/shim.js scripts/zstd.js scripts/run.sh scripts/mac.js scripts/jsc.js scripts/run.ps1 scripts/win.html
+  scripts/year.js scripts/run.sh scripts/jsc.js scripts/run.ps1 scripts/win.html
   assets/flow.html assets/blocks.html assets/candy.html assets/stars.html assets/cat.html
   assets/styles.js assets/share.js assets/art.js assets/guard.js
   assets/thumbs/flow.jpg assets/thumbs/blocks.jpg assets/thumbs/candy.jpg assets/thumbs/stars.jpg assets/thumbs/cat.jpg
