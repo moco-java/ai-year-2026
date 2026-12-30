@@ -64,9 +64,11 @@ const HIDDEN = '［已隐去］';
 const byRow = (x) => [[x[0], x[8]], ...(x[9] || [])]; // 一条回复拆成好几行，按行统计时每天各有多少
 const sentences = (t) => t.split(/(?<=[。！？!?；;\n]|\.\s)/), put = (list, more) => { for (const x of more) list.push(x); }; // 一次塞几万个参数会出错，一个个放
 const head = (t, n) => (t.length > n ? sentences(t.slice(0, n)).slice(0, -1).join('') : t); // 没说完的那句整个不要：切成半截的密码、手机号，后面就认不出来、打不了码了
+// 「密码」单独占一行、写在表格里的，值在旁边或下面，写法太多，从这行起都不要
+const LABEL = new RegExp(`^[^\\n。！？!?]{0,20}${KEYS}(?:[^\\n。！？!?]{0,6}|[^\\n。！？!?]{0,40}[:：][*\\s]*|[^\\n]*\\|[^\\S\\n]*)$`, 'im'), label = (t) => { const i = t.search(LABEL); return i < 0 ? t : t.slice(0, i); };
 // 本人又开口了，AI 前面最后说的那句就是这一轮的结果，记下来：几时说的、说了什么（有结果的才留正文；说了撤回、失败的，只留那之后又交出去的）、是 Codex 里这一场的第几条、有没有说撤回失败、撤回的那句。
 // 中间做成过什么要靠它，只看整场的结尾会把最后在忙的小事当成整件事。是接哪句话说的，这里还说不准（有重放的、抄来的、接着上一份写的），等 collectTalk 去完重再对
-const step = (r) => { const t = head(r.recap || r.lastText, 400), s = privacy(t) ? [] : sentences(t), b = s.findLastIndex(undone), rest = s.slice(b + 1); if (r.lastAt > r.stepAt) r.steps.push([r.lastAt, rest.some((x) => landed(x) > (b < 0 ? 0 : 1)) ? Buffer.from(rest.join('')).toString() : '', r.lastN || 0, b >= 0, Buffer.from(s.filter(gone).slice(0, 2).join('')).toString()]); r.stepAt = r.lastAt; }; // 复制一份，不然整段长回复都留在内存里
+const step = (r) => { const t = head(r.recap || r.lastText, 400), s = privacy(t) ? [] : sentences(label(t)), b = s.findLastIndex(undone), rest = s.slice(b + 1); if (r.lastAt > r.stepAt) r.steps.push([r.lastAt, rest.some((x) => landed(x) > (b < 0 ? 0 : 1)) ? Buffer.from(rest.join('')).toString() : '', r.lastN || 0, b >= 0, Buffer.from(s.filter(gone).slice(0, 2).join('')).toString()]); r.stepAt = r.lastAt; }; // 复制一份，不然整段长回复都留在内存里
 const opens = (r, text) => { step(r); r.making = makes(text); r.about = touchy(text, true) ? 4 : Math.max(0, (r.about || 0) - 1); r.opened = true; };
 const said = (r, id, t, text, key, first) => { const make = promised(text) ? 3 : makes(text) ? 2 : touchy(text, true) ? 1 : 0; put(r.hush ||= [], key ? told(key) : labelled(text)); r.keys.push(...secretsIn(text), ...given(answer(key)), ...[lone(text)].filter(Boolean)); if (key) text = HIDDEN; const c = clip(text); if (key) c[1] = key; r.msgs.push([id, t, ...c, privacy(key || text), first, clip(key)[0], make]); }; // key：回的是密码，原文只留着和提问历史对，不进材料；first：这份文件里 AI 还没说过话；make：3 说了密码下一条发，2 叫 AI 编密码，1 说到了密码
 // AI 的每一句都要看，不能只看最后留下的那句。中间的只认一看就是私事的：长回答里碰巧用到「密码」「体检」很常见。
@@ -535,7 +537,7 @@ const before = last?.tool === 'codex' && last.sid === r.sid && last.make; // 上
     // 排队等 AI 忙完才发出去的会晚一点，两分钟内是同一句的也算；更久的（六小时内，等一个长任务跑完）要一句对一句，对话里那句已经有主的不算，不然真说了两遍的会少一遍
     const near = (typed.get(sid) || []).filter((x) => { const d = x[0] - t; return d > -2 * MIN && d < 360 * MIN && twin(text, x[1]); }), same = near.find((x) => !x[2]) || near.find((x) => Math.abs(x[0] - t) < 2 * MIN); if (same) { same[2] = true; return; } // 两分钟内多出来的一遍，多半是按了 Esc 又重发，不算
     // 很早的记录没有会话编号，按项目和日期分，不能全堆成一场
-    const at = sid || `${tool}|${str(project)}|${dayOf(t)}`; if (!sid) talkOf(at, tool).base = `${tool}|${str(project)}`; if (wanted.get(sid)?.findLast((x) => x[0] <= t)?.[1]) { for (const v of told(full)) talkOf(at, tool).hush.add(v); keys.push(...given(answer(full))); add(at, tool, t, HIDDEN, full, privacy(full), 1, typed.has(sid)); return; } // AI 刚要过密码
+    const at = sid || `${tool}|${str(project)}|${dayOf(t)}`; if (!sid) talkOf(at, tool).base = `${tool}|${str(project)}`; if (wanted.get(sid)?.findLast((x) => x[0] <= t)?.[1]) { for (const v of told(full)) talkOf(at, tool).hush.add(v); keys.push(...given(answer(full))); add(at, tool, t, HIDDEN, full, privacy(full), promised(full) ? 3 : 1, typed.has(sid)); return; } // AI 刚要过密码
     add(at, tool, t, text, print, privacy(full), promised(full) ? 3 : +touchy(full, true), typed.has(sid)); for (const v of labelled(full)) talkOf(at, tool).hush.add(v); keys.push(...secretsIn(full), ...[lone(full)].filter(Boolean));
   };
   for (const dir of claudeDirs) lines(path.join(dir, 'history.jsonl'), (d) => history('claude', when(d.timestamp), d.display, d.sessionId, d.project));
@@ -604,7 +606,7 @@ const before = last?.tool === 'codex' && last.sid === r.sid && last.make; // 上
       }
       if (c.base) owed.set(c.base, [left, vow && all.size > 0 && [...all].some((m) => m.vow)]); // 没有会话编号的按天分：说了下一条发的，管到下一次来的那天。接着那句记下来（next），AI 后来说到也盖住
     }
-    for (const [t, v] of c.handed) if (!c.texts.some((m) => m.t < t && !m.hot && m.text.toLowerCase().includes(v.toLowerCase()))) c.hush.add(v); // 说密码之前本人就提到过的是软件名，不是密码
+    for (const [t, v] of c.handed) if (!c.texts.some((m) => m.t < t && !m.hot && hasWord(m.text.toLowerCase(), v.toLowerCase()))) c.hush.add(v); // 说密码之前本人就提到过的是软件名，不是密码
     if (c.hush.size) { // 回的密码再短，这一场里别处又提到也盖住：AI 接着说的「收到 1357」、标题、本人后来又说的
       const re = new RegExp(`(?<![A-Za-z0-9])(?:${[...c.hush].sort((a, b) => b.length - a.length).map(esc).join('|')})(?![A-Za-z0-9])`, 'gi'), hide = (t) => t.replace(re, HIDDEN);
       for (const x of [c, ...c.sides]) { x.title = hide(x.title); x.recap = hide(x.recap); x.lastText = hide(x.lastText); for (const s of x.steps) s[1] = hide(s[1]); } for (const s of c.backs) s[1] = hide(s[1]); for (const m of c.all) m.text = hide(m.text);
@@ -938,7 +940,6 @@ function candidates({ msgs, convs, keys }) {
   // 标题和 AI 的话里「其他」「对象」太常见，不能照原话那样查，只查私事、名字和密钥
   const fit = (t) => !latinName.test(t) && !SENSITIVE.test(t) && !SOLO.test(t) && !peopleRe.test(t) && !calledRe.test(t) && !calls(t) && !KIN.some((k) => t.includes(k)) && ![...wordsIn(t)].some(isNick);
   const cut = (t, n) => { t = oneLine(veil(str(t))); if (wide(t) <= n) return t; let w = 0; return `${[...t].filter((c) => (w += c.codePointAt(0) > 0x2e80 ? 1 : 0.5) <= n).join('').replace(/[\w.,０-９．]+$/, (x, i) => (i && /^[.,．]?[\w０-９]/.test(t.slice(i + x.length)) ? '' : x))}…`; }; // 按宽度截：英文按字母数截，一句话只剩六七个词。不把一个数、一个词切开：「123 人」切成「12…」就成了错的
-  const label = (t) => { const i = t.search(new RegExp(`^[^\\n。！？!?]{0,20}${KEYS}(?:[^\\n。！？!?]{0,6}|[^\\n。！？!?]{0,40}[:：][*\\s]*|[^\\n]*\\|[^\\S\\n]*)$`, 'im')); return i < 0 ? t : t.slice(0, i); }; // 「密码」单独占一行、写在表格里的，值在旁边或下面，写法太多，从这行起都不要
   const tail = (t) => sentences(label(str(t))).filter((x) => fit(x) && !secret.test(x)).join(''); // 有私事、有名字的那句去掉，别的留着当做成的证据
   const pick = (list, n) => { for (const m of list) { const t = m.private || m.hot ? '' : cut(m.text, n), s = t.replace(/…$/, ''); if (s && plain(s)) return t; } return ''; }; // 第一句提到别人，就用下一句
 

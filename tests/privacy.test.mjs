@@ -411,6 +411,12 @@ test('不是把密码发给 AI 的：产品要发验证码、发截图、发给�
   for (const kind of Object.keys(TALK)) for (const x of ['点击按钮后马上发送验证码', '注册时收不到验证码，我下一条发截图给你', 'We are going to send the verification code by email', '把初始密码单独发给每个用户']) assert.deepEqual(seenIn(await oneTalk(kind, [...five, ['me', x], ...NEXT.map((y) => ['me', y])])), FOURTH, `${kind} ${x}`);
   for (const x of ['付款的凭证我下一条发你', '报销用的凭证等会发你', '转账电子凭证稍后发你']) assert.deepEqual(seenIn(await oneTalk('claude', [...five, ['me', x], ...NEXT.map((y) => ['me', y])])), EVERY, x);
 });
+test('回的密码碰巧是前面某个词的一截，也盖住；整个词早就提过的才算软件名', async () => {
+  const go = async (before) => all(await oneTalk('claude', [['me', before], ...five, ['me', '压缩包有密码'], ['me', 'velvet'], ...FAR.map((y) => ['me', y]), ['me', 'velvet 还是不对']])).includes('velvet 还是不对'); assert.equal(await go('velveteen 那张图换掉'), false); assert.equal(await go('velvet 那张图换掉'), true);
+});
+test('AI 问了口令，本人说下一条发，这两句只在提问历史里：对话里后面的话都不用', async () => {
+  const t = (m) => `2026-05-06T10:${m}:00`, end = '那还是用「春暖花开」吧', go = async (x) => all(await run({ [C('a')]: [...chat('2026-05-06', FIVE), answers(t(30), '请把入场口令发给我'), answers(t(32), '看过了'), ...FAR.map((y, i) => says(t(34 + i), y)), says(t(40), end)], 'claude/history.jsonl': [[31, x], [33, '春暖花开']].map(([m, y]) => ({ display: y, timestamp: +new Date(t(m)), sessionId: 'a', project: '/home/lin/shop' })) })).includes(end); assert.equal(await go('入场口令我下一条发你'), false); assert.equal(await go('海报我下一条发你'), true);
+});
 test('没有会话编号的提问历史：零点前说口令下一条发，零点后发的那天也盖住；再下一次来的那天照常；别的项目不受影响', async () => {
   const line = (t, x, project) => ({ ...LINE.claude(t, x, undefined, project), sessionId: undefined }), day = (d, project) => [...NEXT, '还是用春暖花开试试'].map((x, i) => line(on(`09:0${i}`, d), `${x}，第 ${d} 版`, project));
   const go = async (x, project) => { const r = await run({ 'claude/history.jsonl': [...FIVE.map((y, i) => line(on(`23:0${i}`), y)), line(on('23:59'), x), line(on('00:01', '07'), '春暖花开', project), ...day('07', project), ...day('09')] }), t = all(r); assert.equal(r.total, 19); return [t.includes('第 07 版'), t.includes('第 09 版')]; };
