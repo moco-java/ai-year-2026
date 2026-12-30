@@ -1,4 +1,4 @@
-/* 风格切换：五版页面共用。每版只在 <body> 开头引这一行，换风格后停在同一屏。加一版只改 LIST。 */
+/* 风格切换：五版页面共用。每版只在 <body> 开头引这一行，换风格后从第一页重新放。加一版只改 LIST。 */
 (() => {
   const LIST = [
     { f: 'flow', name: '流光', say: '会变形的彩色金属', bg: '#131318f2', fg: '#f6f6f1', on: '#c8ff2e', wash: '#08080a' },
@@ -11,7 +11,6 @@
   const me = LIST.find((x) => x.f === file); if (!me) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 正在看第几屏：积木、软糖有全局变量 cur，其余三版写在地址里
-  // 五种风格页数、顺序都一样，换过去停在同一页
   const at = () => (typeof cur === 'number' ? cur : +((/s=(\d+)/.exec(location.hash) || [0, 0])[1]));
 
   window.SW_F = me.f; document.write('<script src="art.js?' + Date.now() + '"><\/script><script src="share.js?' + Date.now() + '"><\/script>'); // 保存图片和总结图
@@ -74,7 +73,7 @@ header #sw-f{margin-left:auto}#app .sub{white-space:pre-line}#app.tokens .sub{ma
     let gone = false;
     const change = (x, e) => {
       if (gone) return; gone = true;
-      const to = () => location.replace(`${x.f}.html?in${window.SUM ? '&sum' : ''}${window.SUM_PICK ? `&pick=${window.SUM_PICK}` : ''}#s=${at()}`);
+      const to = () => location.replace(`${x.f}.html?in${window.SUM ? '&sum' : ''}${window.SUM_PICK ? `&pick=${window.SUM_PICK}` : ''}#s=0`); // 换了风格从第一页重新放
       if (still) return to();
       const r = e.currentTarget.getBoundingClientRect(); const X = r.left + 50, Y = r.top + r.height / 2;
       wash(x.wash).animate([{ clipPath: `circle(0 at ${X}px ${Y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${X}px ${Y}px)` }], { duration: 460, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' }).onfinish = to;

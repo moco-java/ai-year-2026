@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="yr2a" x2=".35" y2="1">
+  <stop stop-color="#393154"/><stop offset=".52" stop-color="#121025"/><stop offset="1" stop-color="#080718"/>
+ </linearGradient>
+ <linearGradient id="yr2b" x1="0" y1="1" x2=".54" y2="0">
+  <stop stop-color="#8585ff"/><stop offset=".22" stop-color="#adfaff"/><stop offset=".42" stop-color="#fff"/><stop offset=".63" stop-color="#ccbaff"/><stop offset=".85" stop-color="#fff"/><stop offset="1" stop-color="#e0e3ff"/>
+ </linearGradient>
+ <linearGradient id="yr2c" x1=".23" y1="0" x2=".68" y2="1">
+  <stop stop-color="#ffa5f3"/><stop offset=".29" stop-color="#fff4a3"/><stop offset=".47" stop-color="#ffcf76"/><stop offset=".6" stop-color="#fffbd8"/><stop offset=".82" stop-color="#ff96ad"/><stop offset="1" stop-color="#da7dff"/>
+ </linearGradient>
+</defs>
+<rect x="2" y="2" width="124" height="124" rx="32" fill="url(#yr2a)" stroke="url(#yr2b)" stroke-width="3"/>
+<path fill="url(#yr2b)" d="M13 51C13 30 22 20 38 20C54 20 61 30 61 45C61 66 39 76 33 88H58V106H13C13 75 43 64 43 45Q43 36 37 36Q31 36 31 51Z"/>
+<path fill="url(#yr2c)" fill-rule="evenodd" d="M86 22H106L88 54C106 49 116 60 116 79C116 97 107 108 90 108C73 108 67 96 67 79C67 68 69 58 74 46ZM83 79Q83 92 91.5 92T100 79Q100 66 91.5 66T83 79Z"/>
+</svg>

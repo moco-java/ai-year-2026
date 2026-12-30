@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>2026</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>:root{--sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--song:"Songti SC","STSong","SimSun","NSimSun","Noto Serif CJK SC",serif;--latin:"Helvetica Neue",Arial,sans-serif;--serif:Baskerville,Georgia,"Times New Roman",serif;--ui:var(--latin);--g:clamp(22px,4.5vw,92px);--top:max(env(safe-area-inset-top),3.9vh,16px);--foot:max(env(safe-area-inset-bottom),4.2vh,18px);--ink:#fff;--a:var(--ink);--sm:clamp(13px,min(1.38vw,2.25vh),26px);--p:clamp(16px,min(1.76vw,3.3vh),38px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:var(--sans);background:#0a0b19;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
@@ -445,10 +445,12 @@ function film(s){
  // Keep the lower metal edge clear of the two caption lines.
  const space=P?1:smooth((s-reelStart)/.8)*(1-smooth((s-stop+.9)/.9))
  const pitch=P?W*.865:min(W*.545,H*.95),height=P?min(W*.74,H*.37):min(H*lerp(.374,.48,space),W*.37)
- const lift=H*.036+M*(.075*sin(.62+head*.48)-.042*cos(head*.48))
+ // 弯幅和中心补偿跟着倒带进度一起收放，让胶片起止都水平，停下时无需再转正。
+ const bend=M*4*q*(1-q)
+ const lift=H*.036+bend*(.075*sin(.62+head*.48)-.042*cos(head*.48))
  const cy=H*(P?.523:.535)-lift*(1-space),curve=x=>{
   const d=(x-W/2)/W
-  return cy+M*(.075*sin(d*4.3+.62+head*.48)-.042*cos(head*.48)-d*.24)
+  return cy+bend*(.075*sin(d*4.3+.62+head*.48)-.042*cos(head*.48)-d*.24)
  }
  return {pitch,height,head,curve}
 }
@@ -2390,13 +2392,17 @@ function snapshot(){
  v.twist=verts.twist.slice()
  v.light=verts.light||{ramp:palette[key],time:0,x:viewport.x,y:viewport.y,scale}
  v.page=key
+ // 从别的页刚翻过来、花还没开就又翻走时，快照里没有花瓣，不能按花瓣拆开。
+ v.petals=key==='long'?!source||t>=travel||!!source.petals:!!source?.petals&&t<travel*.4
  v.ember=ember
  v.open=openTube()||source?.open
  return v
 }
+const checkBend=5/16 // 对号和长弧从底部折角接合，避免两端反向穿过，挤在左边。
 // A closed loop has no fixed start. Match nearby sections once per turn
 // without changing their winding or shifting the endpoints of open tubes.
 function matchLoop(x,y,scale){
+ if(key==='away'&&source.page==='done'&&!source.open)return cu*checkBend
  if(key==='trust'&&source.page==='word')return cu/4
  if(key==='word'&&source.page==='trust')return 3*cu/4
  // Keep the wide, cropped word ring anchored at its existing seam.
@@ -2459,12 +2465,77 @@ function unfold(at,mix,scale){
   at[j+1]=my+k*at[j+1]-lift
  }
 }
+// 花瓣反复折回花心，整条线同时重建截面会把对号挤成一排棱块。沿两臂逐段交接表面，整体仍沿原路线移动。
+function blendCheck(mix,x,y,scale){
+ const v=verts,span=cv*6,forward=key==='long',q=forward?t/travel:1-t/travel
+ // 只对齐一次整圈采样，避免切到较稀的花瓣截面时逐圈错位，反光跳成锯齿。
+ const shift=source.shift??=round((v.twist[0]-source.twist[0])*cv/TAU)
+ // 用实画网格的平均位移补回各段的进度差，竖屏或中途反翻时也不会拉出长尾。
+ let dx=0,dy=0
+ for(let a=0;a<v.length;a+=span){
+  const b=a+span/2
+  dx+=scale*(v[a]+v[b])-source[a]-source[b]
+  dy+=scale*(v[a+1]+v[b+1])-source[a+1]-source[b+1]
+ }
+ dx=x+dx/(2*cu);dy=y+dy/(2*cu)
+ for(let i=0;i<cu;i++){
+  const f=smooth(2*q-sin(PI*i/(cu-1))),m=forward?f:1-f
+  const a=(1-m)/scale,tx=(mix-m)*dx/scale-a*x,ty=(mix-m)*dy/scale-a*y
+  const start=i*span,end=start+span
+  let k=start+(shift%cv+cv)%cv*6
+  v.twist[i]=lerp(source.twist[i]+shift*TAU/cv,v.twist[i],m)
+  for(let j=start;j<end;j+=6){
+   v[j]=a*source[k]+tx+m*v[j]
+   v[j+1]=a*source[k+1]+ty+m*v[j+1]
+   v[j+2]=a*source[k+2]+m*v[j+2]
+   if(!gpu)for(let ch=3;ch<6;ch++)v[j+ch]=source[k+ch]
+   k+=6;if(k===end)k=start
+  }
+ }
+}
+// 瓣尖到下一瓣根部是零半径的跳线，按 detail 重采样前的圈数定位接缝，两端相接前只在瓣内取切线。
+function joinPetals(mesh,scale,q,centers){
+ const rows=gpu?1536:cu,seed=24,n=min(petalCounts.length,gpu?42:14),stride=floor((rows-seed)/n)
+ const ring=i=>floor(i*(cu-1)/(rows-1))
+ const span=cv*6,tangent=new Float32Array(3*cu),join=new Float32Array(cu),taper=new Float32Array(cu)
+ const pos=(i,d)=>(mesh[i*span+d]+mesh[i*span+d+span/2])*.5*scale
+ const origin=[0,1,2].map(d=>(pos(0,d)+pos(ring(seed-1),d))*.5)
+ let start=0
+ for(let j=0;j<=n;j++){
+  const end=j===n?cu-1:ring(seed-.5+j*stride)
+  for(let i=start;i<=end;i++){
+   const u=(i-start)/(end-start),edge=min(u,1-u)
+   const phase=q-.34*2*min(i,cu-1-i)/(cu-1)
+   const cap=sin(clamp(edge/.36)*PI/2)
+   const k=smooth((phase-.175)/.15),fill=smooth((phase-.235)/.09)
+   const early=smooth((20-n)/15)*(1-smooth(edge/.5))
+   join[i]=lerp(k,smooth((q-.13)/.16),early)
+   taper[i]=lerp(cap,1,lerp(fill,smooth((q-.29)/.085),early))
+   for(let d=0;d<3;d++)centers[3*i+d]-=(1-q)*join[i]*(pos(i,d)-origin[d])
+  }
+  const w=min(5,round((end-start)*.33))
+  for(let i=start;i<=end;i++){
+   const a=max(i-w,start),b=min(i+w,end)
+   for(let d=0;d<3;d++)tangent[i*3+d]=(centers[3*b+d]-centers[3*a+d])/(b-a)
+  }
+  start=end+1
+ }
+ return {taper,tangent,join}
+}
 function blendMesh(mix,x,y,scale){
  const v=verts,offset=source.offset??=matchLoop(x,y,scale),span=cv*6
- const rim=key==='trust'&&source.page==='word'||key==='word'&&source.page==='trust'
+ const check=key==='done'?source.page:source.page==='done'?key:null
+ if(check==='long')return blendCheck(mix,x,y,scale)
+ // 对号接年度词时也要消掉大环上的急弯，否则四个拐角会围成方框。
+ const rim=check==='word'||key==='trust'&&source.page==='word'||key==='word'&&source.page==='trust'
  const arch=key==='trust'&&source.page==='away'||key==='away'&&source.page==='trust'
+ const aspect=check==='word'?1:.75
  const roundness=smooth(min(mix,1-mix)/.14)
- const old=(1-mix)*(1-roundness),fresh=mix*(1-roundness)*scale
+ const flower=source.page==='long'&&source.petals&&['life','word','trust','away'].includes(key)
+ const back=key==='long'&&source.page==='life'
+ // 圆滑的截面接近目标时，避免原始花尖再次压出折痕。
+ const old=flower&&mix>.5?0:(1-mix)*(1-roundness)
+ const fresh=back&&mix<.5?0:mix*(1-roundness)*scale
  const centers=new Float32Array(cu*3)
  for(let j=0;j<cu;j++){
   const k=j*span,l=k+span/2,p=j*3,a=(j+offset)%cu*span,b=a+span/2
@@ -2472,6 +2543,7 @@ function blendMesh(mix,x,y,scale){
   centers[p+1]=axisPoint((source[a+1]+source[b+1])*.5,y+scale*(v[k+1]+v[l+1])*.5,H,mix)
   centers[p+2]=lerp((source[a+2]+source[b+2])*.5,scale*(v[k+2]+v[l+2])*.5,mix)
  }
+ const petals=flower?joinPetals(source,1,mix,centers):back?joinPetals(v,scale,1-mix,centers):null
  if(arch)unfold(centers,mix,scale)
  // 年度词的大环有三道波，缩小时先消去急弯，保留长短轴。
  if(rim){
@@ -2487,7 +2559,13 @@ function blendMesh(mix,x,y,scale){
   const k=j*span,l=k+span/2,p=j*3,index=(j+offset)%cu,a=index*span,b=a+span/2
   const open=openTube()||source.open
   const prev=p?p-3:open?0:centers.length-3,next=p+3<centers.length?p+3:open?p:0
-  const dx=centers[next]-centers[prev],dy=centers[next+1]-centers[prev+1],dz=centers[next+2]-centers[prev+2]
+  let dx=centers[next]-centers[prev],dy=centers[next+1]-centers[prev+1],dz=centers[next+2]-centers[prev+2]
+  if(petals){
+   const k=smooth((petals.join[j]-.87)/.13)
+   dx=lerp(petals.tangent[p],dx*.5,k)
+   dy=lerp(petals.tangent[p+1],dy*.5,k)
+   dz=lerp(petals.tangent[p+2],dz*.5,k)
+  }
   const norm=hypot(dx,dy)||1,L=hypot(norm,dz)
   const ax=-dy/norm,ay=dx/norm,bx=-ay*dz/L,by=ax*dz/L,bz=norm/L
   const x0=(source[a]+source[b])*.5,y0=(source[a+1]+source[b+1])*.5,z0=(source[a+2]+source[b+2])*.5
@@ -2495,23 +2573,40 @@ function blendMesh(mix,x,y,scale){
   const r0=hypot(source[a]-x0,source[a+1]-y0,source[a+2]-z0)
   const r1=hypot(v[k]-x1,v[k+1]-y1,v[k+2]-z1)*scale
   const edge=clamp(min(j,cu-1-j)/(cu*.064))
-  const cap=arch?lerp(1,sqrt(edge*(2-edge)),smooth(min(mix,1-mix)/.067)):1
-  const radius=lerp(r0,r1,mix)*roundness*(rim?1-.19*roundness:1)
+  const cap=arch||check==='away'?lerp(1,sqrt(edge*(2-edge)),smooth(min(mix,1-mix)/.067)):1
+  let r=lerp(r0,r1,mix)
+  if(petals){
+   const q=flower?mix:1-mix,tube=(flower?r1:r0)*petals.taper[j]
+   const petal=(flower?r0:r1)*smooth(petals.taper[j]/.15)
+   r=lerp(lerp(petal,tube,q),tube*lerp(.47,1,q),petals.join[j])
+  }
+  const radius=r*roundness*(rim?1-.19*roundness:1)
   // Re-index each ring continuously to avoid a seam where its phase wraps.
   const twist=v.twist[j]
-  const shift=(twist-source.twist[index])*cv/TAU
+  // 回花时转动新截面的取样方向，避免在低密度的心形截面上逐圈插值，反光排成锯齿。
+  if(back&&mix<.14)v.twist[j]=source.twist[index]
+  const shift=(v.twist[j]-source.twist[index])*cv/TAU
   const whole=floor(shift),frac=shift-whole
   let from=a+(whole%cv+cv)%cv*6
-  const ca=cos(twist),sa=sin(twist)
+  const ca=cos(twist),sa=sin(twist),phase=v.twist[j]-twist,c=cos(phase),s=sin(phase)
   for(let n=0;n<cv;n++){
    const d=k+n*6,unit=circle[n]
-   const h=radius*(unit[0]*ca-unit[1]*sa*.75),g=radius*(unit[0]*sa+unit[1]*ca*.75)
+   const u=c*unit[0]-s*unit[1],w=s*unit[0]+c*unit[1]
+   const h=radius*(u*ca-w*sa*aspect),g=radius*(u*sa+w*ca*aspect)
    const next=from+6===a+span?a:from+6
    v[d]=(centers[p]-x+cap*(old*(lerp(source[from],source[next],frac)-x0)+fresh*(v[d]-x1)+ax*h+bx*g))/scale
    v[d+1]=(centers[p+1]-y+cap*(old*(lerp(source[from+1],source[next+1],frac)-y0)+fresh*(v[d+1]-y1)+ay*h+by*g))/scale
    v[d+2]=(centers[p+2]+cap*(old*(lerp(source[from+2],source[next+2],frac)-z0)+fresh*(v[d+2]-z1)+bz*g))/scale
    if(!gpu)for(let ch=3;ch<6;ch++)v[d+ch]=lerp(source[from+ch],source[next+ch],frac)
    from=next
+  }
+ }
+ if(petals){
+  for(const step of [span,-span]){
+   for(let j=step>0?span:v.length-span*2;j>=0&&j<v.length;j+=step){
+    const i=j/span,h=.69*roundness*petals.taper[i]*petals.taper[i-step/span]*petals.join[i]
+    for(let k=j;k<j+span;k+=6)for(let d=k;d<k+3;d++)v[d]+=h*(v[d-step]-v[d])
+   }
   }
  }
 }
@@ -2569,9 +2664,11 @@ function renderMetal(sec,mix){
  const still=winding||key==='ending'||key==='weeks'||key==='long'||key==='away'?0:1,spin=roll+mouse.x*(knotScreen?.052:.14)*still,tilt=pitch+mouse.y*.216*still
  const yaw=turn*sin(.83*t+.4)*still+mouse.x*.28*still
  const A=cos(spin),B=sin(spin),Y=cos(yaw),X=sin(yaw),F=cos(tilt),G=sin(tilt)
+ // 长弧折回对号时用同一处接缝，反光也跟着截面走。
+ const seam=key==='done'&&source?.page==='away'?TAU*checkBend:0
  const v=verts,step=TAU/cu,side=TAU/cv,ox=res*(x-left),oy=res*(y-top),sz=res*scale
  for(let j=0;j<cu;j++){
-  const u=step*j,[cx,cy,cz,r]=path(u,t),q=path(u+.00001,t)
+  const u=step*j+seam,[cx,cy,cz,r]=path(u,t),q=path(u+.00001,t)
   let tx=q[0]-cx,ty=q[1]-cy,tz=q[2]-cz,L=sqrt(tx*tx+ty*ty+tz*tz)||1
   tx/=L;ty/=L;tz/=L
   let norm=sqrt(tx*tx+ty*ty)||1,ax=-ty/norm,ay=tx/norm,bx=-ay*tz,by=ax*tz,bz=norm
@@ -2589,10 +2686,11 @@ function renderMetal(sec,mix){
  }
  if(source)blendMesh(mix,x,y,scale)
  v.light=lighting(sec,t,mix)
+ v.light.phase+=seam*mix
  const ramp=v.light.ramp,lim=ramp.length-1,open=openTube()
  
  for(let j=0;j<cu;j++){
-  const u=j*step*(knotScreen?.38:1),shade1=.8*sin(3*u-t),shade2=.4*sin(5*u+t)
+  const u=j*step*(knotScreen?.38:1)+seam*mix,shade1=.8*sin(3*u-t),shade2=.4*sin(5*u+t)
   for(let k=0;k<cv;k++){
    const id=(j*cv+k)*6
    const prev=j?id-6*cv:open?id:id+v.length-6*cv,next=j<cu-1?id+6*cv:open?id:id+6*cv-v.length,p=k?id-6:id+(cv-1)*6,q=k<cv-1?id+6:id-(cv-1)*6
@@ -2795,7 +2893,9 @@ function paint(s,c=ctx){
  const {x,y,scale,left,top,ww,hh}=viewport
  c.drawImage(poster,0,0,W,H)
  if(outgoing&&c===ctx)pen(c,1-smooth(t/230),()=>c.drawImage(outgoing.canvas,0,0,W,H))
- if(source||tScan<0||key==='long'&&s!==tScan||abs(tScan-s)>(gpu||key==='rewind'?.008:.026)){
+ // 切页同步画过第 0 帧，首次计时回调还在原点，复用这帧避免重复构网和上传。
+ const repeat=t===0&&(key==='done'||source?.page==='done')
+ if(source&&!repeat||tScan<0||key==='long'&&s!==tScan||abs(tScan-s)>(gpu||key==='rewind'?.008:.026)){
   renderMetal(previewTurn&&c===ctx?(pausedTime()-(lead[key]||0))/1000:s,mix);tScan=s
  }
  if(key!=='long')for(let [u,v,z,r]of stars){

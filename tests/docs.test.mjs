@@ -79,13 +79,14 @@ test('每个页面：兜底脚本排在最前，内容文件、换风格都引�
   for (const f of fs.readdirSync(ASSETS).filter((x) => /\.(html|js)$/.test(x))) {
     const t = fs.readFileSync(path.join(ASSETS, f), 'utf8'); const net = t.match(/\b(?:src|href)=["']?https?:|@import|url\(["']?https?:|\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|import\(/g); assert.equal(net, null, `${f} ${net}`);
     if (!f.endsWith('.html')) continue; const at = (x) => { const i = t.search(x); assert.ok(i >= 0, `${f} 没引 ${x}`); return i; };
-    const guard = at(/<script src=["']?guard\.js/), first = t.search(/<script\b/); assert.equal(guard, first, `${f}：guard.js 要是第一个脚本`); assert.ok(guard < at(/content\.js/)); at(/styles\.js/); assert.match(t, /GUARD\.ok\(\)/, f); assert.match(t, /<meta charset="?utf-8/i, f); assert.match(t, /name="?viewport/, f);
+    const guard = at(/<script src=["']?guard\.js/), first = t.search(/<script\b/); assert.equal(guard, first, `${f}：guard.js 要是第一个脚本`); assert.ok(guard < at(/content\.js/)); at(/styles\.js/); assert.match(t, /GUARD\.ok\(\)/, f); assert.match(t, /<meta charset="?utf-8/i, f); assert.match(t, /name="?viewport/, f); assert.ok(t.includes('<link rel="icon" type="image/svg+xml" href="icon.svg">'), `${f} 没引标签页图标`);
   }
+  const icon = read('skill', 'assets', 'icon.svg'); assert.match(icon, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox=/); assert.doesNotMatch(icon, /<script|<image|<text|href=|\son\w+=/);
 });
 
 test('技能目录里没有任何人的内容：没有内容文件、没有软链接、没有多余的文件', () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => { const p = path.join(d, e.name); assert.ok(!e.isSymbolicLink(), `${p} 是软链接，发布包里不能有`); return e.isDirectory() ? walk(p) : [path.relative(path.join(ROOT, 'skill'), p)]; });
-  const files = walk(path.join(ROOT, 'skill')).filter((f) => !/\.DS_Store$/.test(f)); for (const f of files) assert.match(f, /^(SKILL\.md|(assets|scripts)\/[\w./-]+\.(html|js|mjs|jpg)|agents\/openai\.yaml)$/, f);
+  const files = walk(path.join(ROOT, 'skill')).filter((f) => !/\.DS_Store$/.test(f)); for (const f of files) assert.match(f, /^(SKILL\.md|(assets|scripts)\/[\w./-]+\.(html|js|mjs|jpg|svg)|agents\/openai\.yaml)$/, f);
   assert.ok(!files.some((f) => /(^|\/)(content|data|candidates|story|digest)\b/.test(f))); for (const f of files.filter((x) => /\.html$/.test(x))) assert.ok(!/window\.CONTENT\s*=/.test(read('skill', f)), `${f} 里带着内容`);
 });
 
